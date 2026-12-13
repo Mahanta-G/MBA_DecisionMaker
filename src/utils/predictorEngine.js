@@ -1,0 +1,1173 @@
+export const TOTAL_CAT_MAX_MARKS = 170;
+
+const LEVELS = ["10th", "12th", "grad"];
+const LEVEL_LABELS = {
+  "10th": "Class 10",
+  "12th": "Class 12",
+  grad: "Graduation",
+};
+const COMPONENT_LABELS = {
+  cat: "CAT score",
+  varc: "VARC",
+  dilr: "DILR",
+  qa: "QA",
+  "10th": "Class 10",
+  "12th": "Class 12",
+  grad: "Graduation",
+  workEx: "Work experience",
+  gdpi: "GD/PI",
+};
+const DIFFICULTY_ORDER = {
+  Toddler: 0,
+  Easy: 1,
+  Normal: 2,
+  Hard: 3,
+  Hell: 4,
+  Unreachable: 5,
+};
+
+const isPresent = (value) => value !== null && value !== undefined && value !== "";
+
+const number = (value, fallback = 0) => {
+  if (!isPresent(value)) return fallback;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+};
+
+const clamp = (value, minimum, maximum) =>
+  Math.min(maximum, Math.max(minimum, value));
+
+const normalizeText = (value) =>
+  String(value ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+const normalizeCategory = (value) => {
+  const normalized = String(value ?? "").trim().toUpperCase();
+  return normalized || "GEN";
+};
+
+const normalizeLevel = (value) => {
+  const normalized = normalizeText(value);
+  if (["10", "10th", "class10", "x", "matric", "matriculation"].includes(normalized)) {
+    return "10th";
+  }
+  if (["12", "12th", "class12", "xii", "intermediate", "hsc"].includes(normalized)) {
+    return "12th";
+  }
+  if (
+    ["grad", "graduation", "graduate", "bachelor", "bachelors", "degree", "ug"].includes(
+      normalized,
+    )
+  ) {
+    return "grad";
+  }
+  return null;
+};
+
+const hasFlag = (value) => value === true || value === 1 || value === "1" || value === "yes";
+
+const isNonMale = (gender) =>
+  ["nonmale", "female", "woman", "women", "nonbinary", "other"].includes(
+    normalizeText(gender),
+  );
+
+const rows = (bundle, camelKey, tableKey) => {
+  const value = bundle?.[camelKey] ?? bundle?.[tableKey];
+  if (Array.isArray(value)) return value;
+  return value && typeof value === "object" ? [value] : [];
+};
+
+const matchingRows = (list, instituteId) =>
+  isPresent(instituteId)
+    ? list.filter(
+        (row) =>
+          isPresent(row?.institute_id) &&
+          String(row.institute_id) === String(instituteId),
+      )
+    : [];
+
+const findCategoryRow = (list, instituteId, category) => {
+  const instituteRows = matchingRows(list, instituteId);
+  const requestedCategory = normalizeCategory(category);
+  return (
+    instituteRows.find(
+      (row) => normalizeCategory(row?.category) === requestedCategory,
+    ) ??
+    instituteRows.find((row) => normalizeCategory(row?.category) === "GEN") ??
+    null
+  );
+};
+
+/**
+ * Pick the newest row for a category that actually contains a usable cutoff.
+ * Some source rows exist for a year with a null cutoff; those should not hide
+ * the last published value.
+ */
+const latestCutoff = (list, instituteId, category, valueKey) => {
+  const instituteRows = matchingRows(list, instituteId);
+  const requestedCategory = normalizeCategory(category);
+
+  const latestForCategory = (targetCategory) =>
+    instituteRows
+      .filter(
+        (row) =>
+          normalizeCategory(row?.category) === targetCategory &&
+          isPresent(row?.[valueKey]) &&
+          Number.isFinite(Number(row[valueKey])),
+      )
+      .sort((left, right) => number(right?.year) - number(left?.year))[0] ?? null;
+
+  return (
+    latestForCategory(requestedCategory) ??
+    (requestedCategory === "GEN" ? null : latestForCategory("GEN"))
+  );
+};
+
+const getScore = (profile, key) =>
+  isPresent(profile?.[key]) ? number(profile[key]) : null;
+
+const markTotal = (profile) => {
+  if (isPresent(profile?.overall_marks)) return number(profile.overall_marks);
+  return (
+    number(profile?.varc_marks) +
+    number(profile?.dilr_marks) +
+    number(profile?.qa_marks)
+  );
+};
+
+const scaledCatScore = (profile) =>
+  clamp((markTotal(profile) / TOTAL_CAT_MAX_MARKS) * 100, 0, 100);
+
+const scaledSectionalMark = (profile, section) =>
+  clamp(
+    (number(profile?.[`${section}_marks`]) / (TOTAL_CAT_MAX_MARKS / 3)) * 100,
+    0,
+    100,
+  );
+
+const academicValue = (profile, level) => {
+  const key =
+    level === "10th"
+      ? "class_10_percentage"
+      : level === "12th"
+        ? "class_12_percentage"
+        : "graduation_percentage";
+  return getScore(profile, key);
+};
+
+const isStandardizedPointType = (pointType) =>
+  normalizeText(pointType).startsWith("standard");
+
+// Percentage-band progression used by standardized academic slabs. Boundaries
+// are half-open so 59.99 falls in 55–60 and 60.00 moves into 60–65.
+const STANDARDIZED_ACADEMIC_BANDS = [
+  { min: 55, max: 60, fraction: 0.11 },
+  { min: 60, max: 65, fraction: 0.22 },
+  { min: 65, max: 70, fraction: 0.33 },
+  { min: 70, max: 75, fraction: 0.44 },
+  { min: 75, max: 80, fraction: 0.55 },
+  { min: 80, max: 85, fraction: 0.66 },
+  { min: 85, max: 90, fraction: 0.77 },
+  { min: 90, max: 95, fraction: 0.88 },
+  { min: 95, max: 100, fraction: 1 },
+];
+
+const standardizedAcademicFraction = (percentage, low, high) => {
+  const value = number(percentage, low);
+  if (!Number.isFinite(value) || value < low || value < 55) return 0;
+
+  // A 90–100 or 95–100 top slab receives the full slab points. A narrower
+  // 90–95 band still follows the 88% band rule below.
+  if ((low >= 90 && high > 95) || low >= 95) return 1;
+
+  const capped = Math.min(value, high);
+  if (capped >= 100) return 1;
+
+  const band = STANDARDIZED_ACADEMIC_BANDS.find(
+    (entry) => capped >= entry.min && capped < entry.max,
+  );
+  return band?.fraction ?? 0;
+};
+
+const nearestSlab = (levelSlabs, percentage) => {
+  const sorted = [...levelSlabs].sort(
+    (left, right) => number(left?.min_percentage) - number(right?.min_percentage),
+  );
+  if (!sorted.length) return null;
+
+  const matches = sorted.filter((row) => {
+    const low = Math.min(
+      number(row?.min_percentage),
+      number(row?.max_percentage, number(row?.min_percentage)),
+    );
+    const high = Math.max(
+      number(row?.min_percentage),
+      number(row?.max_percentage, number(row?.min_percentage)),
+    );
+    return percentage >= low && percentage <= high;
+  });
+
+  // Inclusive boundaries can make two bands match. The upper band is the more
+  // specific, progressive award at an exact boundary.
+  if (matches.length) return matches[matches.length - 1];
+
+  if (percentage < number(sorted[0]?.min_percentage)) return sorted[0];
+  const last = sorted[sorted.length - 1];
+  if (percentage > number(last?.max_percentage, number(last?.min_percentage))) {
+    return last;
+  }
+
+  return sorted.reduce((nearest, row) => {
+    const low = Math.min(
+      number(row?.min_percentage),
+      number(row?.max_percentage, number(row?.min_percentage)),
+    );
+    const high = Math.max(
+      number(row?.min_percentage),
+      number(row?.max_percentage, number(row?.min_percentage)),
+    );
+    const distance =
+      percentage < low ? low - percentage : percentage > high ? percentage - high : 0;
+    if (!nearest || distance < nearest.distance) return { row, distance };
+    return nearest;
+  }, null)?.row ?? null;
+};
+
+/**
+ * Resolve academic points for one level using the weightage-table maximum X as
+ * the source of truth. `academic_slabs` provides the achievement ratio only;
+ * it never becomes the final max when the stage weightage defines one.
+ */
+const getAcademicScore = (
+  profile,
+  slabs,
+  level,
+  evaluation,
+  authoritativeMaxPoints = 0,
+) => {
+  const percentage = academicValue(profile, level);
+  const maxPoints = Math.max(0, number(authoritativeMaxPoints));
+  const levelSlabs = slabs.filter(
+    (row) => normalizeLevel(row?.level) === level,
+  );
+  const slabMaxPoints = levelSlabs.length
+    ? Math.max(
+        ...levelSlabs.map((row) =>
+          Math.max(0, number(row?.[`points_awarded_${evaluation}`])),
+        ),
+        0,
+      )
+    : 0;
+
+  if (percentage === null) {
+    return {
+      points: 0,
+      score: 0,
+      ratio: 0,
+      percentage,
+      maxPoints,
+      slabMaxPoints,
+      slab: null,
+    };
+  }
+
+  // Weightage can define academic points for a level that has no slab row.
+  // In that case the standard 55–100 bracket progression is authoritative.
+  if (!levelSlabs.length) {
+    const ratio =
+      maxPoints > 0 ? standardizedAcademicFraction(percentage, 55, 100) : 0;
+    return {
+      points: maxPoints > 0 ? ratio * maxPoints : 0,
+      score: maxPoints > 0 ? ratio * 100 : 0,
+      ratio,
+      percentage,
+      maxPoints,
+      slabMaxPoints: 0,
+      slab: null,
+    };
+  }
+
+  const slab = nearestSlab(levelSlabs, percentage);
+  if (!slab) {
+    return {
+      points: 0,
+      score: 0,
+      ratio: 0,
+      percentage,
+      maxPoints,
+      slabMaxPoints,
+      slab: null,
+    };
+  }
+
+  const minimum = number(slab.min_percentage);
+  const maximum = number(slab.max_percentage, minimum);
+  const low = Math.min(minimum, maximum);
+  const high = Math.max(minimum, maximum);
+  const slabPoints = Math.max(
+    0,
+    number(slab?.[`points_awarded_${evaluation}`]),
+  );
+  const useBracket =
+    isStandardizedPointType(slab.point_type) || slabMaxPoints === 0;
+
+  const ratio = useBracket
+    ? standardizedAcademicFraction(percentage, low, high)
+    : slabMaxPoints > 0
+      ? clamp(slabPoints / slabMaxPoints, 0, 1)
+      : 0;
+  const awardedPoints = maxPoints > 0 ? ratio * maxPoints : 0;
+
+  return {
+    points: awardedPoints,
+    score: maxPoints > 0 ? ratio * 100 : 0,
+    ratio,
+    percentage,
+    maxPoints,
+    slabMaxPoints,
+    slab: {
+      min_percentage: low,
+      max_percentage: high,
+      point_type: slab.point_type ?? "absolute",
+      points_awarded_pi: number(slab.points_awarded_pi),
+      points_awarded_cs: number(slab.points_awarded_cs),
+    },
+  };
+};
+
+const workExperienceScore = (months) => {
+  const value = number(months);
+  if (!Number.isFinite(value) || value < 12 || value > 36) return 0;
+  if (value < 15) return 25;
+  if (value < 18) return 50;
+  if (value < 21) return 75;
+  if (value <= 24) return 100;
+  return Math.max(0, ((36 - value) / 12) * 100);
+};
+
+const hasProfessionalQualification = (profile) => {
+  if (hasFlag(profile?.has_prof_qualification)) return true;
+  const qualification = normalizeText(profile?.professional_qualification);
+  return qualification !== "" && qualification !== "none";
+};
+
+const hasNonEngineeringBackground = (profile) => {
+  if (hasFlag(profile?.is_non_engg)) return true;
+  const stream = normalizeText(profile?.academic_stream);
+  return stream !== "" && stream !== "engineering" && stream !== "engg";
+};
+
+const diversityFlags = (profile) => ({
+  gender: isNonMale(profile?.gender),
+  nonEngg: hasNonEngineeringBackground(profile),
+  profQualification: hasProfessionalQualification(profile),
+  masters: hasFlag(profile?.has_masters),
+  ini: hasFlag(profile?.is_ini),
+  leadership: hasFlag(profile?.has_diversity_leadership),
+});
+
+const classifyDiversityRow = (row) => {
+  const type = normalizeText(row?.diversity_type);
+  const condition = normalizeText(row?.conditional_value);
+  const text = `${type} ${condition}`;
+
+  const flags = {
+    gender:
+      text.includes("gender") ||
+      text.includes("nonmale") ||
+      text.includes("female") ||
+      text.includes("women"),
+    nonEngg:
+      text.includes("nonengg") ||
+      text.includes("nonengineer") ||
+      text.includes("nonengineering") ||
+      text.includes("isnonengg"),
+    profQualification:
+      (text.includes("prof") && text.includes("qualif")) ||
+      ["ca", "cfa", "cs", "icwa"].includes(condition),
+    masters: text.includes("master") || text.includes("postgrad"),
+    ini:
+      condition === "ini" ||
+      text.includes("nationalimportance") ||
+      text.includes("instituteofnationalimportance") ||
+      text.includes("isnational"),
+    leadership: text.includes("leadership") || text.includes("diversitylead"),
+  };
+
+  const matches = Object.entries(flags).filter(([, value]) => value);
+  return matches.length === 1 ? matches[0][0] : null;
+};
+
+const diversityMatches = (profile, row) => {
+  const category = classifyDiversityRow(row);
+  if (!category) return false;
+  return Boolean(diversityFlags(profile)[category]);
+};
+
+const collectDiversity = (profile, list, instituteId, evaluation) => {
+  const matchedRows = matchingRows(list, instituteId).filter((row) =>
+    diversityMatches(profile, row),
+  );
+  const pointsKey = evaluation === "pi" ? "bonus_points_pi" : "bonus_points_cs";
+  const bonus = matchedRows.reduce(
+    (total, row) => total + Math.max(0, number(row?.[pointsKey])),
+    0,
+  );
+
+  return {
+    matchedRows,
+    bonus,
+    breakdown: matchedRows.map((row) => ({
+      type: row.diversity_type ?? "Diversity",
+      condition: row.conditional_value ?? "",
+      points: Math.max(0, number(row?.[pointsKey])),
+    })),
+  };
+};
+
+const weightValue = (row, key) => Math.max(0, number(row?.[key]));
+
+/**
+ * Authoritative maximum academic points for each level in a stage.
+ * Individual class weights win; otherwise acad_profile_weight is split 1/3.
+ */
+export function getAcademicLevelWeights(weightRow) {
+  const levelWeights = {
+    "10th": weightValue(weightRow, "class_10_weight"),
+    "12th": weightValue(weightRow, "class_12_weight"),
+    grad: weightValue(weightRow, "grad_weight"),
+  };
+  const profileWeight = weightValue(weightRow, "acad_profile_weight");
+  const hasLevelWeights = Object.values(levelWeights).some((weight) => weight > 0);
+
+  if (profileWeight > 0 && !hasLevelWeights) {
+    LEVELS.forEach((level) => {
+      levelWeights[level] = profileWeight / LEVELS.length;
+    });
+  }
+
+  return levelWeights;
+}
+
+const componentWeights = (weightRow) => {
+  const weights = {};
+  const catWeight = weightValue(weightRow, "cat_score_weight");
+  const sectionWeights = {
+    varc: weightValue(weightRow, "varc_weight"),
+    dilr: weightValue(weightRow, "dilr_weight"),
+    qa: weightValue(weightRow, "qa_weight"),
+  };
+  const sectionTotal = Object.values(sectionWeights).reduce(
+    (total, weight) => total + weight,
+    0,
+  );
+
+  // Section weights are a decomposition of the CAT weight in the source data,
+  // not an additional CAT weight. Including both double-counts CAT.
+  if (sectionTotal > 0) {
+    Object.entries(sectionWeights).forEach(([section, weight]) => {
+      if (weight > 0) weights[section] = weight;
+    });
+  } else if (catWeight > 0) {
+    weights.cat = catWeight;
+  }
+
+  const levelWeights = getAcademicLevelWeights(weightRow);
+  Object.entries(levelWeights).forEach(([level, weight]) => {
+    if (weight > 0) weights[level] = weight;
+  });
+
+  if (weightValue(weightRow, "work_ex_weight") > 0) {
+    weights.workEx = weightValue(weightRow, "work_ex_weight");
+  }
+  if (weightValue(weightRow, "gdpi_weight") > 0) {
+    weights.gdpi = weightValue(weightRow, "gdpi_weight");
+  }
+  if (weightValue(weightRow, "diversity_weight") > 0) {
+    weights.diversity = weightValue(weightRow, "diversity_weight");
+  }
+
+  return weights;
+};
+
+const buildBreakdown = (calculation, diversityBonus = 0, diversityWeight = 0) => {
+  const factor = calculation.factor ?? 1;
+  const items = Object.entries(calculation.weights)
+    .filter(([key]) => key !== "diversity")
+    .map(([key, weight]) => {
+      const value = number(calculation.components[key]);
+      const rawContribution =
+        calculation.points?.[key] !== undefined
+          ? number(calculation.points[key])
+          : (value / 100) * weight;
+      return {
+        key,
+        label: COMPONENT_LABELS[key] ?? key,
+        weight,
+        value,
+        rawContribution,
+        contribution: rawContribution * factor,
+        maxContribution: weight * factor,
+        factor,
+        normalized: factor < 1,
+      };
+    });
+
+  // Diversity is an additive points component. Render it even when the
+  // applicant earns zero or the source row has no diversity weight.
+  items.push({
+    key: "diversity",
+    label: "Diversity",
+    weight: Math.max(0, diversityWeight),
+    value: Math.max(0, diversityBonus),
+    rawContribution: Math.max(0, diversityBonus),
+    contribution: Math.max(0, diversityBonus) * factor,
+    maxContribution: Math.max(0, diversityWeight) * factor,
+    factor,
+    normalized: factor < 1,
+    isDiversity: true,
+  });
+
+  return items;
+};
+
+const scoreComponents = ({
+  profile,
+  weightRow,
+  slabs,
+  evaluation,
+  catOption,
+  gdpiScore = 0,
+}) => {
+  const weights = componentWeights(weightRow);
+  const usePercentiles =
+    String(catOption ?? "").toLowerCase() === "percentile";
+  const components = {};
+  const points = {};
+
+  if (weights.cat) {
+    components.cat = usePercentiles
+      ? clamp(number(profile?.cat_overall), 0, 100)
+      : scaledCatScore(profile);
+  }
+  ["varc", "dilr", "qa"].forEach((section) => {
+    if (!weights[section]) return;
+    components[section] = usePercentiles
+      ? clamp(number(profile?.[`${section}_percentile`]), 0, 100)
+      : scaledSectionalMark(profile, section);
+  });
+  LEVELS.forEach((level) => {
+    if (!weights[level]) return;
+    const academic = getAcademicScore(
+      profile,
+      slabs,
+      level,
+      evaluation,
+      weights[level],
+    );
+    components[level] = academic.score;
+    points[level] = academic.points;
+  });
+  if (weights.workEx) {
+    components.workEx = workExperienceScore(profile?.work_ex_months);
+  }
+  if (weights.gdpi) {
+    components.gdpi = clamp(gdpiScore, 0, 100);
+  }
+
+  const totalWeight = Object.values(weights).reduce(
+    (total, weight) => total + weight,
+    0,
+  );
+  const weightedPoints = Object.entries(weights).reduce(
+    (total, [key, weight]) => {
+      if (key === "diversity") return total;
+      if (LEVELS.includes(key)) return total + number(points[key]);
+      return total + (number(components[key]) / 100) * weight;
+    },
+    0,
+  );
+  const factor = totalWeight > 100 ? 100 / totalWeight : 1;
+
+  return {
+    // Weighted non-diversity points, already scaled only when the raw weight
+    // pool exceeds 100. Diversity bonus points are added by the caller.
+    score: weightedPoints * factor,
+    weightedPoints,
+    factor,
+    normalized: totalWeight > 100,
+    components,
+    points,
+    weights,
+    totalWeight,
+    rawTotalWeight: totalWeight,
+  };
+};
+
+const sectionalsCheck = (profile, row) => {
+  const unmetCriteria = [];
+  if (!row) return unmetCriteria;
+  const checks = [
+    ["VARC percentile", "varc_percentile", row.min_varc],
+    ["DILR percentile", "dilr_percentile", row.min_dilr],
+    ["QA percentile", "qa_percentile", row.min_qa],
+    ["Class 10 percentage", "class_10_percentage", row.min_10],
+    ["Class 12 percentage", "class_12_percentage", row.min_12],
+    ["Graduation percentage", "graduation_percentage", row.min_grad],
+  ];
+  checks.forEach(([label, profileKey, threshold]) => {
+    if (!isPresent(threshold)) return;
+    const value = getScore(profile, profileKey);
+    const required = number(threshold);
+    if (value === null) {
+      unmetCriteria.push(`${label} not provided (minimum ${required})`);
+    } else if (value < required) {
+      unmetCriteria.push(`${label} ${value} is below the minimum ${required}`);
+    }
+  });
+  return unmetCriteria;
+};
+
+const makeBundle = (data, institute) => ({
+  ...data,
+  institute,
+});
+
+const normalizeCutoffType = (row) => {
+  const type = String(row?.cutoff_type ?? "").trim().toLowerCase();
+  if (type === "percentile" || type === "composite") return type;
+  return isPresent(row?.call_cutoff_score) ? "composite" : null;
+};
+
+const toHundredScale = (value) =>
+  value !== null && value > 0 && value <= 1 ? value * 100 : value;
+
+const normalizeCatOption = (value, fallback = "scaled") => {
+  const normalized = normalizeText(value);
+  if (normalized.includes("percent")) return "percentile";
+  if (
+    normalized.includes("scaled") ||
+    normalized.includes("score") ||
+    normalized.includes("marks")
+  ) {
+    return "scaled";
+  }
+  return fallback;
+};
+
+/**
+ * Build a year-by-year cutoff series for the requested category. Values are
+ * normalized individually, so an institute that changes between 0–1 and 0–100
+ * representations does not create a fake jump in the movement calculation.
+ */
+const cutoffHistory = (list, instituteId, category, valueKey) => {
+  const instituteRows = matchingRows(list, instituteId);
+  const requestedCategory = normalizeCategory(category);
+  const usableRows = instituteRows.filter(
+    (row) =>
+      isPresent(row?.[valueKey]) && Number.isFinite(Number(row[valueKey])),
+  );
+  const requestedRows = usableRows.filter(
+    (row) => normalizeCategory(row?.category) === requestedCategory,
+  );
+  const selectedRows = requestedRows.length
+    ? requestedRows
+    : usableRows.filter((row) => normalizeCategory(row?.category) === "GEN");
+
+  const byYear = new Map();
+  selectedRows.forEach((row) => {
+    // `number()` falls back to 0, so check the raw value before trusting a year.
+    const rawYear = Number(row?.year);
+    if (!isPresent(row?.year) || !Number.isFinite(rawYear)) return;
+    const year = rawYear;
+    const rawValue = number(row?.[valueKey]);
+    byYear.set(year, {
+      year,
+      value: toHundredScale(rawValue),
+      rawValue,
+      category: normalizeCategory(row?.category),
+      cutoffType: normalizeCutoffType(row),
+    });
+  });
+
+  return [...byYear.values()].sort((left, right) => left.year - right.year);
+};
+
+const movementSummary = (history) => {
+  if (!Array.isArray(history) || history.length === 0) {
+    return {
+      available: false,
+      history: [],
+      years: [],
+      spread: null,
+      averageMovement: null,
+      latestMovement: null,
+      buffer: null,
+    };
+  }
+
+  const values = history.map((row) => row.value);
+  const spread = Math.max(...values) - Math.min(...values);
+  if (history.length < 2) {
+    return {
+      available: false,
+      history,
+      years: history.map((row) => row.year),
+      spread,
+      averageMovement: null,
+      latestMovement: null,
+      buffer: null,
+    };
+  }
+
+  const movements = history
+    .slice(1)
+    .map((row, index) => row.value - history[index].value);
+  const absoluteMovements = movements.map((value) => Math.abs(value));
+  const averageMovement =
+    absoluteMovements.reduce((total, value) => total + value, 0) /
+    absoluteMovements.length;
+  const latestMovement = movements[movements.length - 1];
+  const buffer = Math.max(1, averageMovement, Math.abs(latestMovement));
+
+  return {
+    available: true,
+    history,
+    years: history.map((row) => row.year),
+    spread,
+    averageMovement,
+    latestMovement,
+    buffer,
+  };
+};
+
+export function evaluateInstitute(profile = {}, instituteBundle = {}) {
+  profile = profile ?? {};
+  instituteBundle = instituteBundle ?? {};
+
+  const institute =
+    instituteBundle.institute ??
+    (isPresent(instituteBundle.institute_id) ? instituteBundle : null);
+  const instituteId = institute?.institute_id;
+  const category = normalizeCategory(profile.category);
+
+  const slabs = matchingRows(
+    rows(instituteBundle, "academicSlabs", "academic_slabs"),
+    instituteId,
+  );
+  const piWeight =
+    matchingRows(
+      rows(instituteBundle, "piWeightage", "pi_weightage"),
+      instituteId,
+    )[0] ?? null;
+  const csWeight =
+    matchingRows(
+      rows(instituteBundle, "csWeightage", "cs_weightage"),
+      instituteId,
+    )[0] ?? null;
+  const sectional = findCategoryRow(
+    rows(instituteBundle, "sectionalCutoffs", "sectional_cutoffs"),
+    instituteId,
+    category,
+  );
+  const unmetCriteria = sectionalsCheck(profile, sectional);
+  const clearedSectionals = unmetCriteria.length === 0;
+
+  const piCutoff = latestCutoff(
+    rows(instituteBundle, "piCutoffs", "pi_cutoffs"),
+    instituteId,
+    category,
+    "call_cutoff_score",
+  );
+  const csCutoff = latestCutoff(
+    rows(instituteBundle, "csCutoffs", "cs_cutoffs"),
+    instituteId,
+    category,
+    "final_composite_score",
+  );
+  const piCutoffType = normalizeCutoffType(piCutoff);
+  const rawPiCutoff = isPresent(piCutoff?.call_cutoff_score)
+    ? number(piCutoff.call_cutoff_score)
+    : null;
+  const piCutoffNormalized =
+    piCutoffType === "composite" ? toHundredScale(rawPiCutoff) : rawPiCutoff;
+
+  const diversityRows = rows(
+    instituteBundle,
+    "diversityPoints",
+    "diversity_points",
+  );
+  const piDiversity = collectDiversity(profile, diversityRows, instituteId, "pi");
+  const csDiversity = collectDiversity(profile, diversityRows, instituteId, "cs");
+
+  // `cat_option_pi` / `cat_option_final` are authoritative. If a source row is
+  // blank, fall back to the call-cutoff type for PI and scaled marks for CS.
+  const piCatOption = normalizeCatOption(
+    piWeight?.cat_option_pi,
+    piCutoffType === "percentile" ? "percentile" : "scaled",
+  );
+  const csCatOption = normalizeCatOption(csWeight?.cat_option_final, "scaled");
+
+  const piAcademicWeights = getAcademicLevelWeights(piWeight);
+  const csAcademicWeights = getAcademicLevelWeights(csWeight);
+
+  const piCalculation = scoreComponents({
+    profile,
+    weightRow: piWeight,
+    slabs,
+    evaluation: "pi",
+    catOption: piCatOption,
+  });
+  const csCalculation = scoreComponents({
+    profile,
+    weightRow: csWeight,
+    slabs,
+    evaluation: "cs",
+    catOption: csCatOption,
+  });
+
+  const calculatedPiScore = Math.max(
+    0,
+    piCalculation.score + piDiversity.bonus * piCalculation.factor,
+  );
+  const calculatedCsScore = Math.max(
+    0,
+    csCalculation.score + csDiversity.bonus * csCalculation.factor,
+  );
+
+  const piScoreForCutoff =
+    piCutoffType === "percentile"
+      ? getScore(profile, "cat_overall")
+      : calculatedPiScore;
+  const meetsPiCutoff =
+    piCutoffNormalized === null ||
+    (piScoreForCutoff !== null && piScoreForCutoff >= piCutoffNormalized);
+  const eligibleForCall = clearedSectionals && meetsPiCutoff;
+  const isEligible = eligibleForCall;
+
+  const rawCsCutoff = isPresent(csCutoff?.final_composite_score)
+    ? number(csCutoff.final_composite_score)
+    : null;
+  const csCutoffOn100 = toHundredScale(rawCsCutoff);
+  const gdpiWeight = weightValue(csWeight, "gdpi_weight");
+  const gdpiContributionAtFull =
+    gdpiWeight > 0 ? gdpiWeight * csCalculation.factor : 0;
+  const csAtFullGdpi = calculatedCsScore + gdpiContributionAtFull;
+  const csCutoffHistory = cutoffHistory(
+    rows(instituteBundle, "csCutoffs", "cs_cutoffs"),
+    instituteId,
+    category,
+    "final_composite_score",
+  );
+  const cutoffMovement = movementSummary(csCutoffHistory);
+
+  let requiredGdPiPercentage = null;
+  let requiredGdPiPoints = null;
+  let difficultyTier = null;
+  let gdpiStatus = "Unavailable";
+  let unreachable = false;
+
+  if (csCutoffOn100 !== null) {
+    const gap = csCutoffOn100 - calculatedCsScore;
+    if (gap <= 0) {
+      requiredGdPiPercentage = 0;
+      requiredGdPiPoints = 0;
+      difficultyTier = "Toddler";
+      gdpiStatus = "Already meets cutoff";
+    } else if (gdpiContributionAtFull <= 0) {
+      difficultyTier = "Hell";
+      gdpiStatus = "Unreachable";
+      unreachable = true;
+      requiredGdPiPoints = gap;
+    } else {
+      const exactPercentage = (gap / gdpiContributionAtFull) * 100;
+      requiredGdPiPercentage = Math.max(0, exactPercentage);
+      requiredGdPiPoints = gap;
+
+      if (exactPercentage < 50) {
+        difficultyTier = "Easy";
+        gdpiStatus = "Reachable";
+      } else if (exactPercentage <= 75) {
+        difficultyTier = "Normal";
+        gdpiStatus = "Reachable";
+      } else if (exactPercentage < 95) {
+        difficultyTier = "Hard";
+        gdpiStatus = "Steep climb";
+      } else if (exactPercentage <= 100) {
+        difficultyTier = "Hell";
+        gdpiStatus = "Razor-thin margin";
+      } else {
+        const shortfall = gap - gdpiContributionAtFull;
+        difficultyTier = "Hell";
+        if (shortfall <= 2) {
+          gdpiStatus = "Just short at full GD/PI";
+        } else {
+          gdpiStatus = "Unreachable";
+          unreachable = true;
+        }
+      }
+    }
+  }
+
+  const bestCaseGap =
+    csCutoffOn100 !== null ? csCutoffOn100 - csAtFullGdpi : null;
+  const preGdpiGap =
+    csCutoffOn100 !== null ? csCutoffOn100 - calculatedCsScore : null;
+  let waitlistStatus = "N/A";
+  let borderline = false;
+
+  if (csCutoffOn100 !== null && cutoffMovement.available) {
+    if (preGdpiGap !== null && preGdpiGap <= 0) {
+      waitlistStatus = "Already above cutoff";
+    } else if (bestCaseGap !== null && bestCaseGap <= 0) {
+      waitlistStatus = "Clears with strong GD/PI";
+    } else if (
+      bestCaseGap !== null &&
+      cutoffMovement.buffer !== null &&
+      bestCaseGap <= cutoffMovement.buffer
+    ) {
+      waitlistStatus = "Borderline / Waitlist-Dependent Convert";
+      borderline = true;
+    } else {
+      waitlistStatus = "Outside waitlist buffer";
+    }
+  }
+
+  const waitlist = {
+    status: waitlistStatus,
+    borderline,
+    available: cutoffMovement.available,
+    gapToHeadline: bestCaseGap,
+    preGdpiGap,
+    bestCaseCompositeScore: csAtFullGdpi,
+    preGdpiCompositeScore: calculatedCsScore,
+    buffer: cutoffMovement.buffer,
+    historicalSpread: cutoffMovement.spread,
+    averageMovement: cutoffMovement.averageMovement,
+    latestMovement: cutoffMovement.latestMovement,
+    history: cutoffMovement.history,
+    years: cutoffMovement.years,
+    headlineCutoff: csCutoffOn100,
+    headlineCutoffYear: isPresent(csCutoff?.year) ? number(csCutoff.year) : null,
+    headlineCategory: normalizeCategory(csCutoff?.category ?? category),
+  };
+
+  const postPi = {
+    targetFinalCompositeScore: csCutoffOn100,
+    targetYear: isPresent(csCutoff?.year) ? number(csCutoff.year) : null,
+    preGdpiCompositeScore: calculatedCsScore,
+    maxGdpiContribution: gdpiContributionAtFull,
+    requiredGdPiPoints: requiredGdPiPoints,
+    requiredGdPiPercentage: requiredGdPiPercentage,
+    bestCaseCompositeScore: csAtFullGdpi,
+    bestCaseGap: bestCaseGap,
+    difficultyTier,
+    difficultyLabel: unreachable ? "Unreachable" : difficultyTier,
+    gdpiStatus,
+  };
+
+  const predictionScore =
+    piCutoffType === "percentile" ? number(profile?.cat_overall) : calculatedPiScore;
+  let chancePercentage = 50;
+  if (piCutoffNormalized !== null) {
+    chancePercentage = clamp(
+      Math.round(50 + (predictionScore - piCutoffNormalized) * 5),
+      0,
+      100,
+    );
+  }
+  const finalChance = eligibleForCall
+    ? chancePercentage
+    : Math.min(chancePercentage, 25);
+  const chanceTier = !eligibleForCall
+    ? "Ineligible"
+    : finalChance >= 75
+      ? "High"
+      : finalChance < 45
+        ? "Reach"
+        : "Moderate";
+
+  const unmetReasons = [...unmetCriteria];
+  if (!meetsPiCutoff && piCutoffNormalized !== null) {
+    const safeCallScore = Number.isFinite(Number(piScoreForCutoff))
+      ? Number(piScoreForCutoff).toFixed(2)
+      : "N/A";
+    unmetReasons.push(
+      piCutoffType === "percentile"
+        ? `CAT overall percentile ${
+            piScoreForCutoff === null ? "not provided" : piScoreForCutoff
+          } is below the call cutoff ${piCutoffNormalized}`
+        : `PI call score ${safeCallScore} is below the call cutoff ${piCutoffNormalized.toFixed(2)}`,
+    );
+  }
+
+  const academicBreakdown = Object.fromEntries(
+    LEVELS.map((level) => [
+      level,
+      getAcademicScore(
+        profile,
+        slabs,
+        level,
+        "pi",
+        piAcademicWeights[level],
+      ).points,
+    ]),
+  );
+  const academicDetails = Object.fromEntries(
+    ["pi", "cs"].map((evaluation) => {
+      const levelWeights =
+        evaluation === "pi" ? piAcademicWeights : csAcademicWeights;
+      return [
+        evaluation,
+        Object.fromEntries(
+          LEVELS.map((level) => [
+            level,
+            getAcademicScore(
+              profile,
+              slabs,
+              level,
+              evaluation,
+              levelWeights[level],
+            ),
+          ]),
+        ),
+      ];
+    }),
+  );
+
+  const piBreakdown = buildBreakdown(
+    piCalculation,
+    piDiversity.bonus,
+    weightValue(piWeight, "diversity_weight"),
+  );
+  const csBreakdown = buildBreakdown(
+    csCalculation,
+    csDiversity.bonus,
+    weightValue(csWeight, "diversity_weight"),
+  );
+
+  return {
+    institute,
+    eligibleForCall,
+    isEligible,
+    clearedSectionals,
+    unmetCriteria,
+    unmetReasons,
+    calculatedPiScore,
+    calculatedCsScore,
+    csScoreAtFullGdpi: csAtFullGdpi,
+    targetPiCutoff: piCutoffNormalized,
+    rawPiCutoff,
+    targetPiCutoffType: piCutoffType,
+    piCutoffYear: isPresent(piCutoff?.year) ? number(piCutoff.year) : null,
+    piScoreForCutoff,
+    piCatOption,
+    csCatOption,
+    targetCsCutoff: csCutoffOn100,
+    rawTargetCsCutoff: rawCsCutoff,
+    csCutoffYear: isPresent(csCutoff?.year) ? number(csCutoff.year) : null,
+    postPi,
+    waitlist,
+    csCutoffHistory,
+    chanceTier,
+    chancePercentage: finalChance,
+    requiredGdPiPoints,
+    requiredGdPiPercentage,
+    difficultyTier,
+    difficultyLabel: unreachable ? "Unreachable" : difficultyTier,
+    gdpiStatus,
+    unreachable,
+    gdpiWeight,
+    gdpiContributionAtFull,
+    scoreBreakdown: {
+      CAT: piCalculation.components.cat ?? 0,
+      VARC: piCalculation.components.varc ?? 0,
+      DILR: piCalculation.components.dilr ?? 0,
+      QA: piCalculation.components.qa ?? 0,
+      Academics: LEVELS.reduce(
+        (total, level) => total + number(piCalculation.points[level]),
+        0,
+      ),
+      "Work-Ex": piCalculation.components.workEx ?? 0,
+      Diversity: piDiversity.bonus * piCalculation.factor,
+      "Diversity CS": csDiversity.bonus * csCalculation.factor,
+      "Academic CS": LEVELS.reduce(
+        (total, level) => total + number(csCalculation.points[level]),
+        0,
+      ),
+    },
+    piBreakdown,
+    csBreakdown,
+    piWeight,
+    csWeight,
+    piDiversity,
+    csDiversity,
+    academicBreakdown,
+    academicDetails,
+    sectionalCutoff: sectional,
+    piCutoff,
+    csCutoff,
+    weightNormalization: {
+      pi: {
+        totalWeight: piCalculation.totalWeight,
+        rawTotalWeight: piCalculation.totalWeight,
+        factor: piCalculation.factor,
+        normalized: piCalculation.normalized,
+      },
+      cs: {
+        totalWeight: csCalculation.totalWeight,
+        rawTotalWeight: csCalculation.totalWeight,
+        factor: csCalculation.factor,
+        normalized: csCalculation.normalized,
+      },
+    },
+    levelLabels: LEVEL_LABELS,
+  };
+}
+
+export function rankInstitutesForStudent(
+  profilesOrSingleProfile = {},
+  allDataBundles = {},
+) {
+  if (Array.isArray(profilesOrSingleProfile)) {
+    return profilesOrSingleProfile.map((profile) =>
+      rankInstitutesForStudent(profile, allDataBundles),
+    );
+  }
+
+  if (Array.isArray(allDataBundles)) {
+    return allDataBundles
+      .filter(Boolean)
+      .map((bundle) => evaluateInstitute(profilesOrSingleProfile ?? {}, bundle))
+      .sort(
+        (left, right) =>
+          Number(right.eligibleForCall) - Number(left.eligibleForCall) ||
+          right.chancePercentage - left.chancePercentage ||
+          right.calculatedPiScore - left.calculatedPiScore ||
+          (DIFFICULTY_ORDER[left.difficultyTier] ?? 6) -
+            (DIFFICULTY_ORDER[right.difficultyTier] ?? 6),
+      );
+  }
+
+  const institutes = Array.isArray(allDataBundles?.institutes)
+    ? allDataBundles.institutes.filter(Boolean)
+    : allDataBundles?.institute
+      ? [allDataBundles.institute]
+      : [];
+  return institutes
+    .map((institute) =>
+      evaluateInstitute(
+        profilesOrSingleProfile ?? {},
+        makeBundle(allDataBundles, institute),
+      ),
+    )
+    .sort(
+      (left, right) =>
+        Number(right.eligibleForCall) - Number(left.eligibleForCall) ||
+        right.chancePercentage - left.chancePercentage ||
+        right.calculatedPiScore - left.calculatedPiScore ||
+        (DIFFICULTY_ORDER[left.difficultyTier] ?? 6) -
+          (DIFFICULTY_ORDER[right.difficultyTier] ?? 6),
+    );
+}
+
+export const predictInstitutes = rankInstitutesForStudent;

@@ -1,0 +1,307 @@
+"use client";
+
+import { StatusPill } from "@/components/ui";
+import { formatNumber, toFiniteNumber } from "@/utils/format";
+
+const FLAG_FIELDS = [
+  ["has_masters", "Masters degree"],
+  ["is_ini", "Institute of national importance"],
+  ["has_diversity_leadership", "Diversity leadership"],
+  ["has_prof_qualification", "Professional qualification"],
+  ["is_non_engg", "Non-engineering background"],
+];
+
+function clamp(value, minimum, maximum) {
+  return Math.min(maximum, Math.max(minimum, value));
+}
+
+function RangeControl({
+  label,
+  value,
+  display,
+  min,
+  max,
+  step = 1,
+  hint,
+  onChange,
+}) {
+  return (
+    <label className="block rounded-xl border border-slate-100 bg-slate-50/60 px-3.5 py-3">
+      <span className="flex items-center justify-between gap-3">
+        <span className="text-[11px] font-bold text-slate-700">{label}</span>
+        <span className="rounded-md bg-white px-2 py-1 text-[10px] font-black tabular-nums text-indigo-700 shadow-sm">
+          {display}
+        </span>
+      </span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+        className="mt-2.5 w-full cursor-pointer accent-indigo-600"
+        aria-label={label}
+      />
+      {hint && <span className="mt-1 block text-[10px] leading-4 text-slate-400">{hint}</span>}
+    </label>
+  );
+}
+
+function FlagToggle({ label, active, onChange }) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-white px-3.5 py-2.5">
+      <span className="text-[11px] font-semibold leading-4 text-slate-600">{label}</span>
+      <div className="flex shrink-0 rounded-lg bg-slate-100 p-0.5" role="group" aria-label={label}>
+        <button
+          type="button"
+          aria-pressed={active}
+          onClick={() => onChange(1)}
+          className={`rounded-md px-2.5 py-1 text-[10px] font-bold ${
+            active ? "bg-indigo-600 text-white shadow-sm" : "text-slate-500 hover:text-slate-800"
+          }`}
+        >
+          Yes
+        </button>
+        <button
+          type="button"
+          aria-pressed={!active}
+          onClick={() => onChange(0)}
+          className={`rounded-md px-2.5 py-1 text-[10px] font-bold ${
+            !active ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"
+          }`}
+        >
+          No
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function percentileDisplay(value) {
+  const parsed = toFiniteNumber(value);
+  return parsed === null ? "Not set" : formatNumber(parsed, 1);
+}
+
+export default function WhatIfPanel({
+  simulatedProfile,
+  dirty,
+  onChange,
+  onReset,
+  onApply,
+  className = "",
+}) {
+  const catPercentile = toFiniteNumber(simulatedProfile.cat_overall);
+  const overallMarks = toFiniteNumber(simulatedProfile.overall_marks);
+  const workEx = toFiniteNumber(simulatedProfile.work_ex_months) ?? 0;
+  const graduation = toFiniteNumber(simulatedProfile.graduation_percentage);
+  const workExCurve =
+    workEx < 12 || workEx > 36
+      ? 0
+      : workEx < 15
+        ? 25
+        : workEx < 18
+          ? 50
+          : workEx < 21
+            ? 75
+            : workEx <= 24
+              ? 100
+              : Math.max(0, ((36 - workEx) / 12) * 100);
+
+  const updateOverallMarks = (rawValue) => {
+    const value = clamp(rawValue, 0, 170);
+    const varc = toFiniteNumber(simulatedProfile.varc_marks) ?? 0;
+    const dilr = toFiniteNumber(simulatedProfile.dilr_marks) ?? 0;
+    const qa = toFiniteNumber(simulatedProfile.qa_marks) ?? 0;
+    const currentTotal = varc + dilr + qa;
+    const ratio = currentTotal > 0 ? value / currentTotal : null;
+    const round = (number) => Math.round(number * 10) / 10;
+    onChange({
+      overall_marks: value,
+      varc_marks: round(ratio === null ? value / 3 : varc * ratio),
+      dilr_marks: round(ratio === null ? value / 3 : dilr * ratio),
+      qa_marks: round(ratio === null ? value / 3 : qa * ratio),
+    });
+  };
+
+  return (
+    <details
+      className={`group rounded-2xl border border-indigo-200/80 bg-white shadow-[0_12px_30px_-24px_rgba(79,70,229,0.55)] ${className}`}
+    >
+      <summary className="what-if-summary flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-indigo-100 bg-indigo-50 text-sm font-black text-indigo-700">
+            ⚗
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-sm font-black tracking-[-0.02em] text-slate-950">
+              Simulate Score &amp; Profile Changes (What-If)
+            </h2>
+            <p className="mt-0.5 text-[11px] leading-5 text-slate-500">
+              Move the sliders to see call chances, GD/PI requirements, and waitlist movement
+              update instantly.
+            </p>
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <StatusPill tone={dirty ? "amber" : "slate"} className="hidden sm:inline-flex">
+            {dirty ? "Simulation active" : "Saved profile"}
+          </StatusPill>
+          <span
+            aria-hidden="true"
+            className="grid h-7 w-7 place-items-center rounded-lg border border-slate-200 bg-white text-xs text-slate-500 transition group-open:rotate-180"
+          >
+            ⌄
+          </span>
+        </div>
+      </summary>
+
+      <div className="border-t border-slate-100 px-5 pb-5 pt-4">
+        <div className="grid gap-5 xl:grid-cols-3">
+          <section>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
+                CAT percentiles
+              </h3>
+              <span className="text-[10px] font-semibold text-slate-400">0–100</span>
+            </div>
+            <div className="mt-2.5 grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
+              <RangeControl
+                label="Overall percentile"
+                value={catPercentile ?? 50}
+                display={percentileDisplay(catPercentile)}
+                min={0}
+                max={100}
+                step={0.1}
+                onChange={(value) => onChange({ cat_overall: value })}
+              />
+              {[
+                ["varc_percentile", "VARC percentile"],
+                ["dilr_percentile", "DILR percentile"],
+                ["qa_percentile", "QA percentile"],
+              ].map(([field, label]) => {
+                const value = toFiniteNumber(simulatedProfile[field]);
+                return (
+                  <RangeControl
+                    key={field}
+                    label={label}
+                    value={value ?? 50}
+                    display={percentileDisplay(value)}
+                    min={0}
+                    max={100}
+                    step={0.1}
+                    onChange={(next) => onChange({ [field]: next })}
+                  />
+                );
+              })}
+            </div>
+          </section>
+
+          <section>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
+                Scaled CAT marks
+              </h3>
+              <span className="text-[10px] font-semibold text-slate-400">out of 170</span>
+            </div>
+            <div className="mt-2.5">
+              <RangeControl
+                label="Overall marks"
+                value={overallMarks ?? 0}
+                display={overallMarks === null ? "Not set" : formatNumber(overallMarks, 1)}
+                min={0}
+                max={170}
+                step={1}
+                hint="Section marks are re-balanced proportionally so sectional-weight institutes also move."
+                onChange={updateOverallMarks}
+              />
+            </div>
+            <div className="mt-2 grid grid-cols-3 gap-1.5">
+              {[
+                ["varc_marks", "VARC"],
+                ["dilr_marks", "DILR"],
+                ["qa_marks", "QA"],
+              ].map(([field, label]) => (
+                <div key={field} className="rounded-lg border border-slate-100 bg-white px-2 py-1.5">
+                  <p className="text-[8px] font-bold uppercase tracking-wider text-slate-400">
+                    {label}
+                  </p>
+                  <p className="text-[10px] font-bold text-slate-700">
+                    {formatNumber(simulatedProfile[field], 1)}
+                  </p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-3">
+              <RangeControl
+                label="Work experience"
+                value={clamp(workEx, 0, 48)}
+                display={`${formatNumber(workEx, 0)} mo`}
+                min={0}
+                max={48}
+                step={1}
+                hint={`Curve score ${formatNumber(workExCurve, 0)}/100. 12–15 mo = 25%, 15–18 = 50%, 18–21 = 75%, 21–24 = 100%, then tapers to 0% at 36.`}
+                onChange={(value) => onChange({ work_ex_months: value })}
+              />
+            </div>
+          </section>
+
+          <section>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
+                Academics &amp; diversity
+              </h3>
+              <span className="text-[10px] font-semibold text-slate-400">instant toggles</span>
+            </div>
+            <div className="mt-2.5">
+              <RangeControl
+                label="Graduation percentage"
+                value={graduation ?? 0}
+                display={graduation === null ? "Not set" : formatNumber(graduation, 1)}
+                min={0}
+                max={100}
+                step={0.1}
+                onChange={(value) => onChange({ graduation_percentage: value })}
+              />
+            </div>
+            <div className="mt-2 space-y-1.5">
+              {FLAG_FIELDS.map(([field, label]) => (
+                <FlagToggle
+                  key={field}
+                  label={label}
+                  active={toFiniteNumber(simulatedProfile[field]) === 1}
+                  onChange={(value) => onChange({ [field]: value })}
+                />
+              ))}
+            </div>
+          </section>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
+          <button
+            type="button"
+            onClick={onReset}
+            disabled={!dirty}
+            className="btn-secondary"
+          >
+            Reset to saved profile
+          </button>
+          {onApply && (
+            <button
+              type="button"
+              onClick={onApply}
+              disabled={!dirty}
+              className="btn-primary"
+            >
+              Apply simulation to my profile
+            </button>
+          )}
+          <p className="text-[10px] leading-4 text-slate-400">
+            Sliders only change the simulation on this page. Nothing is written to localStorage
+            or Supabase until you apply it or use the main form.
+          </p>
+        </div>
+      </div>
+    </details>
+  );
+}
