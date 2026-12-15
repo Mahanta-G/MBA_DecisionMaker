@@ -1,4 +1,4 @@
-export const TOTAL_CAT_MAX_MARKS = 170;
+﻿export const TOTAL_CAT_MAX_MARKS = 204;
 
 const LEVELS = ["10th", "12th", "grad"];
 const LEVEL_LABELS = {
@@ -32,6 +32,12 @@ const number = (value, fallback = 0) => {
   if (!isPresent(value)) return fallback;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
+};
+
+const finiteNumber = (value) => {
+  if (!isPresent(value)) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
 };
 
 const clamp = (value, minimum, maximum) =>
@@ -125,7 +131,17 @@ const latestCutoff = (list, instituteId, category, valueKey) => {
 const getScore = (profile, key) =>
   isPresent(profile?.[key]) ? number(profile[key]) : null;
 
-const markTotal = (profile) => {
+/**
+ * Accept both the app's canonical profile fields and the descriptive aliases
+ * used by API consumers. Existing UI/Supabase profiles keep working unchanged.
+ */
+const catPercentile = (profile) =>
+  isPresent(profile?.cat_percentile)
+    ? number(profile.cat_percentile)
+    : number(profile?.cat_overall);
+
+const catOverallMarks = (profile) => {
+  if (isPresent(profile?.cat_scaled_score)) return number(profile.cat_scaled_score);
   if (isPresent(profile?.overall_marks)) return number(profile.overall_marks);
   return (
     number(profile?.varc_marks) +
@@ -133,6 +149,8 @@ const markTotal = (profile) => {
     number(profile?.qa_marks)
   );
 };
+
+const markTotal = (profile) => catOverallMarks(profile);
 
 const scaledCatScore = (profile) =>
   clamp((markTotal(profile) / TOTAL_CAT_MAX_MARKS) * 100, 0, 100);
@@ -546,7 +564,7 @@ const scoreComponents = ({
 
   if (weights.cat) {
     components.cat = usePercentiles
-      ? clamp(number(profile?.cat_overall), 0, 100)
+      ? clamp(catPercentile(profile), 0, 100)
       : scaledCatScore(profile);
   }
   ["varc", "dilr", "qa"].forEach((section) => {
@@ -659,7 +677,13 @@ const normalizeCatOption = (value, fallback = "scaled") => {
  * normalized individually, so an institute that changes between 0–1 and 0–100
  * representations does not create a fake jump in the movement calculation.
  */
-const cutoffHistory = (list, instituteId, category, valueKey) => {
+const cutoffHistory = (
+  list,
+  instituteId,
+  category,
+  valueKey,
+  { cutoffType = null } = {},
+) => {
   const instituteRows = matchingRows(list, instituteId);
   const requestedCategory = normalizeCategory(category);
   const usableRows = instituteRows.filter(
@@ -669,9 +693,16 @@ const cutoffHistory = (list, instituteId, category, valueKey) => {
   const requestedRows = usableRows.filter(
     (row) => normalizeCategory(row?.category) === requestedCategory,
   );
-  const selectedRows = requestedRows.length
+  let selectedRows = requestedRows.length
     ? requestedRows
     : usableRows.filter((row) => normalizeCategory(row?.category) === "GEN");
+
+  if (cutoffType) {
+    const sameTypeRows = selectedRows.filter(
+      (row) => normalizeCutoffType(row) === cutoffType,
+    );
+    if (sameTypeRows.length) selectedRows = sameTypeRows;
+  }
 
   const byYear = new Map();
   selectedRows.forEach((row) => {
@@ -690,6 +721,110 @@ const cutoffHistory = (list, instituteId, category, valueKey) => {
   });
 
   return [...byYear.values()].sort((left, right) => left.year - right.year);
+};
+
+const averageOf = (values) =>
+  values.length
+    ? values.reduce((total, value) => total + value, 0) / values.length
+    : null;
+
+/**
+ * Forward-looking cutoff used only in target mode. Actual-mode predictions keep
+ * using the latest published cutoff. Rising/flat trends add the average
+ * positive YoY increase; a falling latest cutoff rebounds toward the previous
+ * year, capped at that previous value.
+ */
+const projectTargetCutoff = (history) => {
+  const rows = (Array.isArray(history) ? history : [])
+    .filter((row) => Number.isFinite(row?.value))
+    .sort((left, right) => number(left.year) - number(right.year));
+
+  if (!rows.length) {
+    return {
+      available: false,
+      value: null,
+      method: "N/A",
+      years: [],
+      latestValue: null,
+      latestYear: null,
+      projectedYear: null,
+      note: "No historical cutoff data is available.",
+      deltas: [],
+    };
+  }
+
+  const latest = rows[rows.length - 1];
+  if (rows.length === 1) {
+    return {
+      available: true,
+      value: latest.value,
+      method: "Latest Cutoff",
+      years: [latest.year],
+      latestValue: latest.value,
+      latestYear: latest.year,
+      projectedYear: latest.year,
+      note: `Only ${latest.year} is available; using the latest cutoff directly.`,
+      deltas: [],
+    };
+  }
+
+  const previous = rows[rows.length - 2];
+  const deltas = rows.slice(1).map((row, index) => {
+    const from = rows[index];
+    const delta = row.value - from.value;
+    return {
+      fromYear: from.year,
+      toYear: row.year,
+      delta,
+      direction: delta > 0 ? "up" : delta < 0 ? "down" : "flat",
+    };
+  });
+  const averagePositiveIncrease = averageOf(
+    deltas.filter((delta) => delta.delta > 0).map((delta) => delta.delta),
+  );
+  const latestDelta = latest.value - previous.value;
+  const yearsLabel = rows.map((row) => row.year).join("–");
+
+  let method = "Latest Cutoff";
+  let value = latest.value;
+  let note = `Latest cutoff from ${latest.year} used directly.`;
+
+  if (latestDelta >= 0) {
+    if (averagePositiveIncrease !== null && averagePositiveIncrease > 0) {
+      method = "Avg YoY Increase";
+      value = latest.value + averagePositiveIncrease;
+      note = `Projected from the average positive YoY increase (+${averagePositiveIncrease.toFixed(
+        2,
+      )} points) across ${yearsLabel}.`;
+    }
+  } else {
+    const gapToPrevious = previous.value - latest.value;
+    const reboundStep =
+      averagePositiveIncrease !== null && averagePositiveIncrease > 0
+        ? averagePositiveIncrease
+        : gapToPrevious / 2;
+    method = "Rebound Toward Previous Cutoff";
+    value = Math.min(previous.value, latest.value + reboundStep);
+    note = `The ${latest.year} cutoff fell below ${previous.year}; projecting a rebound toward ${previous.year}, capped at the previous cutoff.`;
+  }
+
+  value = Math.min(100, Math.max(0, value));
+
+  return {
+    available: true,
+    value,
+    method,
+    years: rows.map((row) => row.year),
+    latestValue: latest.value,
+    latestYear: latest.year,
+    previousValue: previous.value,
+    previousYear: previous.year,
+    projectedYear: method === "Latest Cutoff" ? latest.year : latest.year + 1,
+    note,
+    deltas,
+    averagePositiveIncrease,
+    latestDelta,
+  };
 };
 
 const movementSummary = (history) => {
@@ -836,7 +971,7 @@ export function evaluateInstitute(profile = {}, instituteBundle = {}) {
 
   const piScoreForCutoff =
     piCutoffType === "percentile"
-      ? getScore(profile, "cat_overall")
+      ? getScore(profile, "cat_percentile") ?? getScore(profile, "cat_overall")
       : calculatedPiScore;
   const meetsPiCutoff =
     piCutoffNormalized === null ||
@@ -966,7 +1101,9 @@ export function evaluateInstitute(profile = {}, instituteBundle = {}) {
   };
 
   const predictionScore =
-    piCutoffType === "percentile" ? number(profile?.cat_overall) : calculatedPiScore;
+    piCutoffType === "percentile"
+      ? catPercentile(profile)
+      : calculatedPiScore;
   let chancePercentage = 50;
   if (piCutoffNormalized !== null) {
     chancePercentage = clamp(
@@ -975,9 +1112,7 @@ export function evaluateInstitute(profile = {}, instituteBundle = {}) {
       100,
     );
   }
-  const finalChance = eligibleForCall
-    ? chancePercentage
-    : Math.min(chancePercentage, 25);
+  const finalChance = eligibleForCall ? chancePercentage : 0;
   const chanceTier = !eligibleForCall
     ? "Ineligible"
     : finalChance >= 75
@@ -1124,28 +1259,483 @@ export function evaluateInstitute(profile = {}, instituteBundle = {}) {
   };
 }
 
+/**
+ * Exact target-difficulty labels requested for future aspirants. Raw score
+ * bands are defined on the 204-mark CAT scale; percentile bands are 0-100.
+ */
+const rawCatScoreTargetLabel = (score) => {
+  const value = finiteNumber(score);
+  if (value === null) return null;
+  if (value < 50) return "Easy";
+  if (value < 100) return "Moderate";
+  if (value <= 130) return "Hard";
+  if (value <= 204) return "Stretch/High target";
+  return "Impossible";
+};
+
+const percentileTargetLabel = (percentile) => {
+  const value = finiteNumber(percentile);
+  if (value === null) return null;
+  if (value < 70) return "Very Easy";
+  if (value < 85) return "Easy";
+  if (value <= 93) return "Moderate";
+  if (value <= 97) return "Hard";
+  if (value <= 100) return "Stretch/High target";
+  return "Impossible";
+};
+
+const targetFlagFor = ({ targetPercentile, targetScaledScore }) => {
+  if (finiteNumber(targetPercentile) !== null) {
+    return percentileTargetLabel(targetPercentile);
+  }
+  return rawCatScoreTargetLabel(targetScaledScore);
+};
+
+const sectionalTargets = (row) => {
+  if (!row) return null;
+  return {
+    varc: finiteNumber(row.min_varc),
+    dilr: finiteNumber(row.min_dilr),
+    qa: finiteNumber(row.min_qa),
+    class10: finiteNumber(row.min_10),
+    class12: finiteNumber(row.min_12),
+    graduation: finiteNumber(row.min_grad),
+  };
+};
+
+const sectionalPercentileFloor = (targets) => {
+  if (!targets) return null;
+  const values = [targets.varc, targets.dilr, targets.qa].filter(
+    (value) => value !== null,
+  );
+  return values.length ? Math.max(...values) : null;
+};
+
+const buildTargetProfileBreakdown = (calculation, diversity, factor) => {
+  const items = [];
+  LEVELS.forEach((level) => {
+    const weight = number(calculation?.weights?.[level]);
+    if (!(weight > 0)) return;
+    const rawPoints = number(calculation?.points?.[level]);
+    items.push({
+      key: level,
+      label: LEVEL_LABELS[level],
+      points: rawPoints * factor,
+      maxPoints: weight * factor,
+      rawPoints,
+    });
+  });
+
+  const workWeight = number(calculation?.weights?.workEx);
+  if (workWeight > 0) {
+    const rawPoints = (number(calculation?.components?.workEx) / 100) * workWeight;
+    items.push({
+      key: "workEx",
+      label: "Work experience",
+      points: rawPoints * factor,
+      maxPoints: workWeight * factor,
+      rawPoints,
+    });
+  }
+
+  const diversityWeight = number(calculation?.weights?.diversity);
+  if (diversityWeight > 0 || diversity.bonus > 0) {
+    const points = diversity.bonus * factor;
+    items.push({
+      key: "diversity",
+      label: "Diversity",
+      points,
+      maxPoints: Math.max(diversityWeight * factor, points),
+      rawPoints: diversity.bonus,
+    });
+  }
+
+  return items;
+};
+
+/**
+ * Invert the Pre-PI call cutoff for aspirants who have not taken CAT yet.
+ * The actual-mode evaluator continues to use the latest published cutoff; this
+ * forward-looking mode may use a YoY-projected call threshold.
+ */
+export function evaluateInstituteTarget(profile = {}, instituteBundle = {}) {
+  profile = profile ?? {};
+  instituteBundle = instituteBundle ?? {};
+
+  const institute =
+    instituteBundle.institute ??
+    (isPresent(instituteBundle.institute_id) ? instituteBundle : null);
+  const instituteId = institute?.institute_id;
+  const category = normalizeCategory(profile.category);
+
+  const slabs = matchingRows(
+    rows(instituteBundle, "academicSlabs", "academic_slabs"),
+    instituteId,
+  );
+  const piWeight =
+    matchingRows(
+      rows(instituteBundle, "piWeightage", "pi_weightage"),
+      instituteId,
+    )[0] ?? null;
+  const piCutoff = latestCutoff(
+    rows(instituteBundle, "piCutoffs", "pi_cutoffs"),
+    instituteId,
+    category,
+    "call_cutoff_score",
+  );
+  const sectional = findCategoryRow(
+    rows(instituteBundle, "sectionalCutoffs", "sectional_cutoffs"),
+    instituteId,
+    category,
+  );
+  const sectionals = sectionalTargets(sectional);
+  const sectionalFloor = sectionalPercentileFloor(sectionals);
+  const cutoffType = normalizeCutoffType(piCutoff);
+  const rawCutoff = isPresent(piCutoff?.call_cutoff_score)
+    ? number(piCutoff.call_cutoff_score)
+    : null;
+  const latestCutoffValue =
+    rawCutoff === null ? null : toHundredScale(rawCutoff);
+  const cutoffYear = isPresent(piCutoff?.year) ? number(piCutoff.year) : null;
+  const cutoffCategory = normalizeCategory(piCutoff?.category ?? category);
+  const categoryFallback = Boolean(piCutoff) && cutoffCategory !== category;
+
+  const history = cutoffHistory(
+    rows(instituteBundle, "piCutoffs", "pi_cutoffs"),
+    instituteId,
+    category,
+    "call_cutoff_score",
+    { cutoffType },
+  );
+  const projection = projectTargetCutoff(history);
+  const effectiveCutoff = projection.value ?? latestCutoffValue;
+
+  const base = {
+    institute,
+    mode: "target",
+    targetPercentile: null,
+    targetScaledScore: null,
+    targetScorePercent: null,
+    targetCutoff: effectiveCutoff,
+    targetCutoffType: cutoffType,
+    targetCutoffYear: cutoffYear,
+    targetProjectedYear: projection.projectedYear,
+    targetCategory: cutoffCategory,
+    targetSectionals: sectionals,
+    targetSectionalMax: sectionalFloor,
+    targetFlag: null,
+    targetNote: "",
+    target: {
+      available: false,
+      method: "N/A",
+      cutoff: effectiveCutoff,
+      latestCutoff: latestCutoffValue,
+      cutoffType,
+      cutoffYear,
+      projectedYear: projection.projectedYear,
+      cutoffMethod: projection.method,
+      cutoffYears: projection.years,
+      category: cutoffCategory,
+      requestedCategory: category,
+      categoryFallback,
+      sectional: sectionals,
+      sectionalFloor,
+      note: "",
+    },
+    sectionalCutoff: sectional,
+  };
+
+  if (rawCutoff === null || latestCutoffValue === null) {
+    const note = `No PI call cutoff data is available for ${category} at this institute.`;
+    return {
+      ...base,
+      targetNote: note,
+      target: {
+        ...base.target,
+        available: false,
+        note,
+        reason: note,
+      },
+    };
+  }
+
+  const categoryNote = categoryFallback
+    ? `${category} cutoff data was unavailable; using the ${cutoffCategory} cutoff.`
+    : "";
+  const projectionNote =
+    projection.method !== "Latest Cutoff"
+      ? `${projection.method} projection for ${projection.projectedYear} from ${projection.years.join(
+          "–",
+        )}: ${projection.note}`
+      : "";
+
+  if (cutoffType === "percentile") {
+    const targetPercentile = Math.min(
+      99.99,
+      Math.max(0, Math.max(effectiveCutoff, sectionalFloor ?? 0)),
+    );
+    const flag = targetFlagFor({
+      targetPercentile,
+      targetScaledScore: null,
+    });
+    const notes = [
+      `Direct ${effectiveCutoff.toFixed(2)} percentile call cutoff${
+        cutoffYear ? ` (${cutoffYear})` : ""
+      }.`,
+      sectionalFloor !== null
+        ? `Sectional percentile floor: ${sectionalFloor.toFixed(2)}.`
+        : "",
+      categoryNote,
+      projectionNote,
+    ].filter(Boolean);
+    const note = notes.join(" ");
+
+    return {
+      ...base,
+      targetPercentile,
+      targetScorePercent: targetPercentile,
+      targetFlag: flag,
+      targetNote: note,
+      target: {
+        ...base.target,
+        available: true,
+        method: "direct-percentile",
+        cutoff: effectiveCutoff,
+        targetPercentile,
+        targetScaledScore: null,
+        flag,
+        note,
+        feasible: true,
+        profilePoints: null,
+        profileShare: null,
+        requiredCatPoints: null,
+        requiredCatComponentPercent: null,
+        profileBreakdown: [],
+        missingAcademics: false,
+      },
+    };
+  }
+
+  if (!piWeight) {
+    const note = `No PI weightage data is available for ${cutoffCategory} at this institute, so the composite cutoff cannot be inverted.`;
+    return {
+      ...base,
+      targetNote: note,
+      target: {
+        ...base.target,
+        available: false,
+        note,
+        reason: note,
+      },
+    };
+  }
+
+  const catOption = normalizeCatOption(piWeight?.cat_option_pi, "scaled");
+  const zeroCatProfile = {
+    ...profile,
+    cat_percentile: 0,
+    cat_overall: 0,
+    cat_scaled_score: 0,
+    overall_marks: 0,
+    varc_percentile: 0,
+    dilr_percentile: 0,
+    qa_percentile: 0,
+    varc_marks: 0,
+    dilr_marks: 0,
+    qa_marks: 0,
+  };
+  const calculation = scoreComponents({
+    profile: zeroCatProfile,
+    weightRow: piWeight,
+    slabs,
+    evaluation: "pi",
+    catOption,
+  });
+  const catWeightTotal = ["cat", "varc", "dilr", "qa"].reduce(
+    (total, key) => total + number(calculation.weights?.[key]),
+    0,
+  );
+
+  if (catWeightTotal <= 0) {
+    const note = `No CAT weightage is available for ${cutoffCategory} at this institute, so a target CAT score cannot be calculated.`;
+    return {
+      ...base,
+      targetNote: note,
+      target: {
+        ...base.target,
+        available: false,
+        note,
+        reason: note,
+      },
+    };
+  }
+
+  const diversity = collectDiversity(
+    profile,
+    rows(instituteBundle, "diversityPoints", "diversity_points"),
+    instituteId,
+    "pi",
+  );
+  const factor = calculation.factor;
+  const catCapacity = catWeightTotal * factor;
+  const profilePoints = calculation.score + diversity.bonus * factor;
+  const requiredCatPoints = effectiveCutoff - profilePoints;
+  const rawComponentPercent =
+    catCapacity > 0 ? (requiredCatPoints / catCapacity) * 100 : null;
+  const requiredCatComponentPercent =
+    rawComponentPercent === null ? null : clamp(rawComponentPercent, 0, 100);
+  const feasible = requiredCatPoints <= catCapacity + 0.000001;
+  const profileShare =
+    effectiveCutoff > 0 ? profilePoints / effectiveCutoff : null;
+  const rawTargetPercentile =
+    catOption === "percentile" ? requiredCatComponentPercent : null;
+  const targetPercentile =
+    rawTargetPercentile === null
+      ? null
+      : clamp(Math.max(rawTargetPercentile, sectionalFloor ?? 0), 0, 99.99);
+  const targetScaledScore =
+    catOption === "scaled" && requiredCatComponentPercent !== null
+      ? clamp(
+          (requiredCatComponentPercent / 100) * TOTAL_CAT_MAX_MARKS,
+          0,
+          TOTAL_CAT_MAX_MARKS,
+        )
+      : null;
+  const targetScorePercent =
+    targetPercentile !== null
+      ? targetPercentile
+      : targetScaledScore !== null
+        ? (targetScaledScore / TOTAL_CAT_MAX_MARKS) * 100
+        : null;
+  const flag = targetFlagFor({
+    targetPercentile,
+    targetScaledScore,
+  });
+  const profileBreakdown = buildTargetProfileBreakdown(
+    calculation,
+    diversity,
+    factor,
+  );
+  const hasAcademicInputs = [
+    "class_10_percentage",
+    "class_12_percentage",
+    "graduation_percentage",
+  ].some((field) => finiteNumber(profile?.[field]) !== null);
+  const missingAcademics = !hasAcademicInputs;
+
+  const notes = [];
+  if (catOption === "percentile" && targetPercentile !== null) {
+    notes.push(
+      `About ${targetPercentile.toFixed(2)} CAT percentile needed after your profile contributes ${profilePoints.toFixed(
+        2,
+      )} of the ${effectiveCutoff.toFixed(2)} call cutoff.`,
+    );
+  } else if (targetScaledScore !== null) {
+    notes.push(
+      `About ${targetScaledScore.toFixed(1)} raw cat score needed after your profile contributes ${profilePoints.toFixed(
+        2,
+      )} of the ${effectiveCutoff.toFixed(2)} call cutoff.`,
+    );
+  }
+  if (sectionalFloor !== null && targetPercentile !== null) {
+    notes.push(`Sectional minimums require at least ${sectionalFloor.toFixed(2)} percentile.`);
+  } else if (sectionalFloor !== null) {
+    notes.push(
+      `Sectional percentile minimums also apply (highest: ${sectionalFloor.toFixed(
+        2,
+      )}); the raw cat score target assumes even sectional performance.`,
+    );
+  }
+  if (!feasible) {
+    notes.push("Even a perfect CAT component would leave a gap with the current profile.");
+  } else if (requiredCatPoints <= 0) {
+    notes.push("Your profile points already meet this composite cutoff.");
+  }
+  if (missingAcademics) {
+    notes.push("Add 10th/12th/graduation percentages to sharpen this target.");
+  }
+  if (categoryNote) notes.push(categoryNote);
+  if (projectionNote) notes.push(projectionNote);
+  const note = notes.join(" ");
+
+  return {
+    ...base,
+    targetPercentile,
+    targetScaledScore,
+    targetScorePercent,
+    targetFlag: flag,
+    targetNote: note,
+    target: {
+      ...base.target,
+      available: true,
+      method: "composite",
+      cutoff: effectiveCutoff,
+      targetPercentile,
+      targetScaledScore,
+      catOption,
+      catWeightTotal,
+      factor,
+      profilePoints,
+      profileShare,
+      requiredCatPoints,
+      requiredCatComponentPercent,
+      targetScorePercent,
+      flag,
+      note,
+      feasible,
+      profileBreakdown,
+      missingAcademics,
+    },
+  };
+}
+
+const TARGET_FLAG_ORDER = {
+  "Very Easy": 0,
+  Easy: 1,
+  Moderate: 2,
+  Hard: 3,
+  "Stretch/High target": 4,
+  Impossible: 5,
+};
+
+const compareTargets = (left, right) => {
+  const leftRank = TARGET_FLAG_ORDER[left?.targetFlag] ?? 6;
+  const rightRank = TARGET_FLAG_ORDER[right?.targetFlag] ?? 6;
+  return (
+    leftRank - rightRank ||
+    String(left?.institute?.institute_name ?? "").localeCompare(
+      String(right?.institute?.institute_name ?? ""),
+    )
+  );
+};
+
+const compareActual = (left, right) =>
+  Number(right.eligibleForCall) - Number(left.eligibleForCall) ||
+  right.chancePercentage - left.chancePercentage ||
+  right.calculatedPiScore - left.calculatedPiScore ||
+  (DIFFICULTY_ORDER[left.difficultyTier] ?? 6) -
+    (DIFFICULTY_ORDER[right.difficultyTier] ?? 6);
+
 export function rankInstitutesForStudent(
   profilesOrSingleProfile = {},
   allDataBundles = {},
+  options = {},
 ) {
+  const mode = options?.mode === "target" ? "target" : "actual";
+  const evaluate = mode === "target" ? evaluateInstituteTarget : evaluateInstitute;
+  const compare = mode === "target" ? compareTargets : compareActual;
+
   if (Array.isArray(profilesOrSingleProfile)) {
     return profilesOrSingleProfile.map((profile) =>
-      rankInstitutesForStudent(profile, allDataBundles),
+      rankInstitutesForStudent(profile, allDataBundles, options),
     );
   }
 
   if (Array.isArray(allDataBundles)) {
     return allDataBundles
       .filter(Boolean)
-      .map((bundle) => evaluateInstitute(profilesOrSingleProfile ?? {}, bundle))
-      .sort(
-        (left, right) =>
-          Number(right.eligibleForCall) - Number(left.eligibleForCall) ||
-          right.chancePercentage - left.chancePercentage ||
-          right.calculatedPiScore - left.calculatedPiScore ||
-          (DIFFICULTY_ORDER[left.difficultyTier] ?? 6) -
-            (DIFFICULTY_ORDER[right.difficultyTier] ?? 6),
-      );
+      .map((bundle) => evaluate(profilesOrSingleProfile ?? {}, bundle))
+      .sort(compare);
   }
 
   const institutes = Array.isArray(allDataBundles?.institutes)
@@ -1155,19 +1745,13 @@ export function rankInstitutesForStudent(
       : [];
   return institutes
     .map((institute) =>
-      evaluateInstitute(
+      evaluate(
         profilesOrSingleProfile ?? {},
         makeBundle(allDataBundles, institute),
       ),
     )
-    .sort(
-      (left, right) =>
-        Number(right.eligibleForCall) - Number(left.eligibleForCall) ||
-        right.chancePercentage - left.chancePercentage ||
-        right.calculatedPiScore - left.calculatedPiScore ||
-        (DIFFICULTY_ORDER[left.difficultyTier] ?? 6) -
-          (DIFFICULTY_ORDER[right.difficultyTier] ?? 6),
-    );
+    .sort(compare);
 }
 
 export const predictInstitutes = rankInstitutesForStudent;
+

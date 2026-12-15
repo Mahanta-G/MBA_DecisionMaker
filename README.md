@@ -28,6 +28,9 @@ Every prediction exposes the weights, slabs, diversity points, and cutoff year b
 ## Features
 
 ### Profile-first prediction
+- **Two prediction modes:**
+  - **Have Given CAT** — evaluate an existing percentile/scaled score for calls and conversion.
+  - **Planning to Take CAT** — solve backward for the CAT percentile or scaled score needed for a call, using your non-CAT profile.
 - CAT percentile / marks, sectionals, academics, work experience, category, gender, stream, and diversity inputs.
 - Ranked institute list with **call chance**, **eligibility**, **PI score vs cutoff**, **required GD/PI**, **difficulty**, fees, and placement data.
 - Expand any prediction to inspect the full weighted breakdown.
@@ -50,15 +53,23 @@ Every prediction exposes the weights, slabs, diversity points, and cutoff year b
 - ROI, intake, diversity, cutoff, and difficulty views.
 
 ### Preparation helper
-- GD/PI, sectional, resume, and current-affairs checklist.
-- Checklist state is saved locally in the browser.
-- Filterable community interview-question archive by institute and domain.
+- Currently an animated **Under Construction** page while the structured CAT + interview prep walkthrough is being assembled.
+
+### Ranking board
+- Dedicated `/ranking-board` with Top 10 and full rankings for donations and crowdsourcing contributions.
+- Displays donor/contributor names, amounts or data-point counts, messages, and public community notes.
 
 ### Information board
-- Methodology overview.
-- Public donation and contribution leaderboards.
-- Full rankings and community-submitted B-school data.
-- Submission form for fees, intake, placements, stipends, cutoffs, weightage notes, interview prompts, and sources.
+- Methodology overview and community announcement banner.
+- Community message submission for signed-in users (backed by `community_messages`).
+- Community data submission for signed-in users, including an **Other College** option, autofilled read-only username, optional display name, and partial-data guidance.
+- Links out to the separate Ranking Board for leaderboards.
+
+### Community milestone tracker
+- Live registered-user progress across **10 / 100 / 1,000 / 10,000** user milestones.
+- Floating bottom-right tracker widget with unlock roadmap and poll explanations.
+- Footer badges for total site traffic and registered userbase.
+- Runs through Supabase RPCs `increment_site_traffic` and `get_site_stats` with session-storage visit guarding and safe zero fallbacks.
 
 ### Accounts and data
 - Supabase email/password authentication.
@@ -88,11 +99,12 @@ Every prediction exposes the weights, slabs, diversity points, and cutoff year b
 | `/` | Profile entry, prediction table, What-If panel |
 | `/home` | Dashboard with programme cards and expanded analytics |
 | `/college-prediction` | Searchable, sortable prediction explorer |
-| `/college-comparison` | Random sets, custom charts, multi-attribute table |
-| `/prep-helper` | Preparation checklist and interview archive |
-| `/info-board` | Methodology, rankings, leaderboards, data submission |
+| `/college-comparison` | Random sets, ROI comparisons (up to 4 side-by-side), custom charts and tables |
+| `/prep-helper` | Animated under-construction page for the upcoming prep kit |
+| `/info-board` | Methodology, announcements, signed-in data and message submission |
+| `/ranking-board` | Top 10 and full donation, contribution, and community message rankings |
 | `/login` | Supabase authentication |
-| `/about` | Mission and methodology notes |
+| `/about` | Mission, methodology notes, QR donation placeholder and donation form |
 
 ---
 
@@ -158,8 +170,12 @@ The app reads and writes these tables:
 | `cs_cutoffs` | Historical final composite cutoffs |
 | `interview_questions` | Community GD/PI question archive |
 | `user_profiles` | Signed-in student profiles |
-| `donations` | Public donation leaderboard |
+| `donations` | Public donation leaderboard and About-page donation records |
 | `community_submissions` | Community-contributed B-school data |
+| `community_messages` | Public community messages submitted by signed-in users |
+| `site_stats` | Traffic counter backing `increment_site_traffic` / `get_site_stats` |
+
+> Run `supabase/community_updates.sql` in the Supabase SQL editor to create `community_messages`, add contributor attribution columns to `community_submissions`, and install the matching Row Level Security policies. Run `supabase/site_stats.sql` to create the traffic counter table/functions if they are not already present. Run `supabase/username_unique.sql` to add the unique `user_profiles.username` constraint/index and the `is_username_available` RPC used during sign-up.
 
 Configure Row Level Security appropriately for your deployment:
 
@@ -228,9 +244,11 @@ The engine is deliberately transparent: every component, weight, contribution, a
 ## Privacy notes
 
 - Guest profiles are stored only in `localStorage` under `cat_helper_guest_profile`.
+- The selected prediction mode is stored under `cat_helper_prediction_mode`.
 - Signed-in profiles are stored in Supabase `user_profiles`.
 - What-If values are simulated in memory and are **not** persisted until explicitly applied.
-- The preparation checklist is stored locally under `cat_helper_prep_checklist`.
+- Community messages and data submissions require a signed-in account.
+- Donation records are inserted with `show_on_website = false` until reviewed and verified.
 - No third-party analytics package is included in this repository.
 
 ---

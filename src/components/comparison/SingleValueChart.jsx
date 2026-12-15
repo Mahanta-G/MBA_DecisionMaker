@@ -89,7 +89,7 @@ export default function SingleValueChart({
                 textAnchor="end"
                 fontSize="11"
                 fontWeight="600"
-                fill="#475569"
+                fill="var(--chart-row-label)"
               >
                 {item.name}
               </text>
@@ -99,7 +99,7 @@ export default function SingleValueChart({
                 width={Math.max(0, barWidth)}
                 height={barHeight}
                 rx={5}
-                fill={value === null ? "#e2e8f0" : item.color}
+                fill={value === null ? "var(--chart-bar-empty)" : item.color}
                 tabIndex={0}
                 role="img"
                 aria-label={`${item.name}: ${
@@ -135,7 +135,7 @@ export default function SingleValueChart({
                 y={centerY + 4}
                 fontSize="11"
                 fontWeight="700"
-                fill={value === null ? "#94a3b8" : "#334155"}
+                fill={value === null ? "var(--chart-muted)" : "var(--chart-value)"}
               >
                 {value === null ? "N/A" : formatValue(value)}
               </text>
@@ -147,7 +147,7 @@ export default function SingleValueChart({
           x2={width - margin.right}
           y1={height - margin.bottom}
           y2={height - margin.bottom}
-          stroke="#e2e8f0"
+          stroke="var(--chart-grid)"
         />
       </svg>
       <p className="mt-2 text-[10px] text-slate-400">

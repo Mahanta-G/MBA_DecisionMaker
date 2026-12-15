@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { StatusPill } from "@/components/ui";
 import { formatNumber, toFiniteNumber } from "@/utils/format";
@@ -90,7 +90,9 @@ export default function WhatIfPanel({
   onReset,
   onApply,
   className = "",
+  mode = "actual",
 }) {
+  const isTarget = mode === "target";
   const catPercentile = toFiniteNumber(simulatedProfile.cat_overall);
   const overallMarks = toFiniteNumber(simulatedProfile.overall_marks);
   const workEx = toFiniteNumber(simulatedProfile.work_ex_months) ?? 0;
@@ -109,7 +111,7 @@ export default function WhatIfPanel({
               : Math.max(0, ((36 - workEx) / 12) * 100);
 
   const updateOverallMarks = (rawValue) => {
-    const value = clamp(rawValue, 0, 170);
+    const value = clamp(rawValue, 0, 204);
     const varc = toFiniteNumber(simulatedProfile.varc_marks) ?? 0;
     const dilr = toFiniteNumber(simulatedProfile.dilr_marks) ?? 0;
     const qa = toFiniteNumber(simulatedProfile.qa_marks) ?? 0;
@@ -135,11 +137,14 @@ export default function WhatIfPanel({
           </span>
           <div className="min-w-0">
             <h2 className="text-sm font-black tracking-[-0.02em] text-slate-950">
-              Simulate Score &amp; Profile Changes (What-If)
+              {isTarget
+                ? "Simulate Profile Changes (What-If)"
+                : "Simulate Score & Profile Changes (What-If)"}
             </h2>
             <p className="mt-0.5 text-[11px] leading-5 text-slate-500">
-              Move the sliders to see call chances, GD/PI requirements, and waitlist movement
-              update instantly.
+              {isTarget
+                ? "Adjust academics, work experience, and diversity to see how the CAT target moves."
+                : "Move the sliders to see call chances, GD/PI requirements, and waitlist movement update instantly."}
             </p>
           </div>
         </div>
@@ -157,7 +162,9 @@ export default function WhatIfPanel({
       </summary>
 
       <div className="border-t border-slate-100 px-5 pb-5 pt-4">
-        <div className="grid gap-5 xl:grid-cols-3">
+        <div className={`grid gap-5 ${isTarget ? "" : "xl:grid-cols-3"}`}>
+          {!isTarget && (
+            <>
           <section>
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
@@ -202,7 +209,7 @@ export default function WhatIfPanel({
               <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
                 Scaled CAT marks
               </h3>
-              <span className="text-[10px] font-semibold text-slate-400">out of 170</span>
+              <span className="text-[10px] font-semibold text-slate-400">out of 204</span>
             </div>
             <div className="mt-2.5">
               <RangeControl
@@ -210,7 +217,7 @@ export default function WhatIfPanel({
                 value={overallMarks ?? 0}
                 display={overallMarks === null ? "Not set" : formatNumber(overallMarks, 1)}
                 min={0}
-                max={170}
+                max={204}
                 step={1}
                 hint="Section marks are re-balanced proportionally so sectional-weight institutes also move."
                 onChange={updateOverallMarks}
@@ -245,15 +252,43 @@ export default function WhatIfPanel({
               />
             </div>
           </section>
+            </>
+          )}
 
-          <section>
+          <section className={isTarget ? "xl:col-span-3" : ""}>
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
                 Academics &amp; diversity
               </h3>
               <span className="text-[10px] font-semibold text-slate-400">instant toggles</span>
             </div>
-            <div className="mt-2.5">
+            <div className={`mt-2.5 grid gap-2 ${isTarget ? "sm:grid-cols-3" : ""}`}>
+              {isTarget && (
+                <RangeControl
+                  label="Class 10 percentage"
+                  value={toFiniteNumber(simulatedProfile.class_10_percentage) ?? 0}
+                  display={percentileDisplay(
+                    toFiniteNumber(simulatedProfile.class_10_percentage),
+                  )}
+                  min={0}
+                  max={100}
+                  step={0.1}
+                  onChange={(value) => onChange({ class_10_percentage: value })}
+                />
+              )}
+              {isTarget && (
+                <RangeControl
+                  label="Class 12 percentage"
+                  value={toFiniteNumber(simulatedProfile.class_12_percentage) ?? 0}
+                  display={percentileDisplay(
+                    toFiniteNumber(simulatedProfile.class_12_percentage),
+                  )}
+                  min={0}
+                  max={100}
+                  step={0.1}
+                  onChange={(value) => onChange({ class_12_percentage: value })}
+                />
+              )}
               <RangeControl
                 label="Graduation percentage"
                 value={graduation ?? 0}
@@ -264,7 +299,25 @@ export default function WhatIfPanel({
                 onChange={(value) => onChange({ graduation_percentage: value })}
               />
             </div>
-            <div className="mt-2 space-y-1.5">
+            {isTarget && (
+              <div className="mt-3">
+                <RangeControl
+                  label="Work experience"
+                  value={clamp(workEx, 0, 48)}
+                  display={`${formatNumber(workEx, 0)} mo`}
+                  min={0}
+                  max={48}
+                  step={1}
+                  hint={`Curve score ${formatNumber(workExCurve, 0)}/100. 12–15 mo = 25%, 15–18 = 50%, 18–21 = 75%, 21–24 = 100%, then tapers to 0% at 36.`}
+                  onChange={(value) => onChange({ work_ex_months: value })}
+                />
+              </div>
+            )}
+            <div
+              className={`mt-2 space-y-1.5 ${
+                isTarget ? "sm:grid sm:grid-cols-2 sm:gap-2 sm:space-y-0" : ""
+              }`}
+            >
               {FLAG_FIELDS.map(([field, label]) => (
                 <FlagToggle
                   key={field}
@@ -305,3 +358,4 @@ export default function WhatIfPanel({
     </details>
   );
 }
+

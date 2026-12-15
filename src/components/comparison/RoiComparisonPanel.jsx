@@ -1,0 +1,232 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Card, StatusPill } from "@/components/ui";
+import InstituteSelectors from "@/components/comparison/InstituteSelectors";
+import ComparisonChart from "@/components/comparison/ComparisonChart";
+import MultiAttributeChart from "@/components/comparison/MultiAttributeChart";
+import RoiBadge from "@/components/comparison/RoiBadge";
+import {
+  COMPARISON_METRICS,
+  randomInstituteIds,
+} from "@/utils/comparison";
+
+const ROI_METRICS = [
+  "placement_trend",
+  "avg_stipend_trend",
+  "median_stipend_trend",
+];
+
+function SegmentedButton({ active, onClick, children }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold transition ${
+        active
+          ? "bg-indigo-600 text-white shadow-sm"
+          : "bg-white text-slate-600 hover:text-indigo-700"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+export default function RoiComparisonPanel({
+  institutes = [],
+  instituteById,
+  predictionById,
+  seed = 23,
+  index = 0,
+  canRemove = false,
+  onRemove,
+}) {
+  const [seedState, setSeedState] = useState(seed);
+  const [selection, setSelection] = useState([]);
+  const [metrics, setMetrics] = useState(["placement_trend"]);
+  const [chart, setChart] = useState("bar");
+
+  const ids = useMemo(
+    () =>
+      selection.length
+        ? selection
+        : randomInstituteIds(institutes, 3, seedState),
+    [selection, institutes, seedState],
+  );
+  const colleges = useMemo(
+    () => ids.map((id) => instituteById?.get(String(id))).filter(Boolean),
+    [ids, instituteById],
+  );
+  const singleInstitute = colleges.length === 1;
+  const effectiveMetrics = singleInstitute
+    ? metrics.length
+      ? metrics
+      : ["placement_trend"]
+    : metrics.length
+      ? metrics.slice(0, 1)
+      : ["placement_trend"];
+  const metricConfigs = effectiveMetrics.map((key) => COMPARISON_METRICS[key]);
+  const metricConfig = metricConfigs[0];
+
+  const shuffle = () => {
+    setSelection([]);
+    setSeedState((value) => value + 1);
+    setMetrics((current) => current.slice(0, 1));
+  };
+
+  const toggleMetric = (key) => {
+    if (!singleInstitute) {
+      setMetrics([key]);
+      return;
+    }
+    setMetrics((current) => {
+      const next = current.includes(key)
+        ? current.filter((metric) => metric !== key)
+        : [...current, key];
+      return next.length ? next : current;
+    });
+  };
+
+  const updateSelection = (nextIds) => {
+    setSelection(nextIds);
+    if (nextIds.length >= 2) {
+      setMetrics((current) => current.slice(0, 1));
+    }
+  };
+
+  return (
+    <Card className="flex min-w-0 flex-col p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
+            ROI comparison {index + 1}
+          </p>
+          <h3 className="mt-1 text-base font-black tracking-[-0.02em] text-slate-950">
+            {effectiveMetrics.length > 1
+              ? "Placement & stipend profile"
+              : `${metricConfig?.label ?? "Placement"} by year`}
+          </h3>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <StatusPill tone="emerald">
+            {chart === "line" ? "Line" : "Bar"}
+          </StatusPill>
+          {canRemove && (
+            <button
+              type="button"
+              onClick={onRemove}
+              className="rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-bold text-slate-500 hover:border-rose-200 hover:text-rose-600"
+              aria-label={`Remove comparison ${index + 1}`}
+            >
+              Remove
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-3">
+        <InstituteSelectors
+          institutes={institutes}
+          selected={ids}
+          onChange={updateSelection}
+          label="Comparison institutes"
+          max={4}
+          compact
+        />
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <StatusPill tone={singleInstitute ? "indigo" : "slate"}>
+          {singleInstitute ? "Single-institute mode" : "Multi-institute mode"}
+        </StatusPill>
+        <p className="text-[10px] leading-4 text-slate-500">
+          {colleges.length === 0
+            ? "Select at least one institute."
+            : singleInstitute
+              ? "Combine multiple metrics; mixed units use a normalized 0–100 index."
+              : "One metric at a time for 2+ institutes. Select a single institute to combine metrics."}
+        </p>
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+        <div className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1">
+          {ROI_METRICS.map((key) => {
+            const metric = COMPARISON_METRICS[key];
+            return (
+              <SegmentedButton
+                key={key}
+                active={effectiveMetrics.includes(key)}
+                onClick={() => toggleMetric(key)}
+              >
+                {metric.shortLabel}
+              </SegmentedButton>
+            );
+          })}
+        </div>
+        <div className="flex gap-1 rounded-xl bg-slate-100 p-1">
+          <SegmentedButton
+            active={chart === "bar"}
+            onClick={() => setChart("bar")}
+          >
+            Bar
+          </SegmentedButton>
+          <SegmentedButton
+            active={chart === "line"}
+            onClick={() => setChart("line")}
+          >
+            Line
+          </SegmentedButton>
+        </div>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50/40 p-3">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[10px] text-slate-500">
+            {effectiveMetrics.length > 1
+              ? "Each metric is normalized to its own maximum; tooltips show exact values."
+              : "Each series is labelled by institute name."}
+          </p>
+          <button
+            type="button"
+            onClick={shuffle}
+            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-bold text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
+          >
+            Shuffle
+          </button>
+        </div>
+
+        {chart !== "pie" && (
+          <div className="mb-2 flex justify-end">
+            <RoiBadge institutes={colleges} className="w-full max-w-xs" />
+          </div>
+        )}
+
+        {effectiveMetrics.length > 1 ? (
+          <MultiAttributeChart
+            institute={colleges[0]}
+            prediction={
+              colleges[0]
+                ? predictionById?.get(String(colleges[0].institute_id))
+                : null
+            }
+            metricKeys={effectiveMetrics}
+            metrics={COMPARISON_METRICS}
+            chartType={chart}
+          />
+        ) : (
+          <ComparisonChart
+            colleges={colleges}
+            metricKey={metricConfig.key}
+            metricLabel={metricConfig.label}
+            formatValue={metricConfig.format}
+            isPercent={metricConfig.isPercent}
+            unit={metricConfig.unit}
+            chartType={chart}
+          />
+        )}
+      </div>
+    </Card>
+  );
+}

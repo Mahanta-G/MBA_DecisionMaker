@@ -1,0 +1,126 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { StatusPill } from "@/components/ui";
+import MilestoneProgressBar from "@/components/MilestoneProgressBar";
+import { useSiteStats } from "@/components/SiteStatsProvider";
+import {
+  MILESTONE_EXPLANATION,
+  formatCount,
+  getMilestoneView,
+} from "@/utils/milestones";
+
+export default function MilestoneWidget() {
+  const [open, setOpen] = useState(false);
+  const { totalUsers } = useSiteStats();
+  const view = getMilestoneView(totalUsers);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
+  return (
+    <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end">
+      {open && (
+        <div
+          role="dialog"
+          aria-label="Community milestone tracker"
+          className="mb-3 max-h-[calc(100vh-6rem)] w-[min(23rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-indigo-200 bg-white p-4 shadow-[0_24px_70px_-24px_rgba(79,70,229,0.65)] ring-4 ring-indigo-100/60 thin-scrollbar"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
+                Community milestone tracker
+              </p>
+              <h2 className="mt-1 text-sm font-black tracking-[-0.02em] text-slate-950">
+                {view.allUnlocked
+                  ? "All milestones unlocked"
+                  : `${formatCount(view.users)} of ${formatCount(
+                      view.nextTarget,
+                    )} users to the next unlock`}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Close milestone tracker"
+              className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-slate-200 text-sm font-bold text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+            >
+              ×
+            </button>
+          </div>
+
+          <div className="mt-4">
+            <MilestoneProgressBar totalUsers={totalUsers} />
+          </div>
+
+          <p className="mt-3 text-[10px] leading-4 text-slate-500">
+            {MILESTONE_EXPLANATION}
+          </p>
+
+          <div className="mt-3 space-y-2">
+            {view.tiers.map((tier) => (
+              <div
+                key={tier.target}
+                className={`rounded-xl border px-3 py-2 ${
+                  tier.unlocked
+                    ? "border-emerald-200 bg-emerald-50/40"
+                    : "border-slate-200 bg-slate-50/60"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-[11px] font-bold text-slate-800">
+                    {formatCount(tier.target)} users · {tier.shortTitle}
+                  </p>
+                  <StatusPill
+                    tone={
+                      tier.unlocked
+                        ? "emerald"
+                        : tier.poll
+                          ? "amber"
+                          : "slate"
+                    }
+                  >
+                    {tier.poll ? tier.pollLabel : tier.status}
+                  </StatusPill>
+                </div>
+                <p className="mt-1 text-[10px] leading-4 text-slate-500">
+                  {tier.shortReward}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <Link
+            href="/info-board#milestones"
+            onClick={() => setOpen(false)}
+            className="mt-4 flex items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100"
+          >
+            View full milestone details
+            <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-white px-3.5 py-2.5 text-[11px] font-bold text-indigo-700 shadow-[0_14px_35px_-18px_rgba(79,70,229,0.65)] transition hover:border-indigo-300 hover:bg-indigo-50"
+      >
+        <span className="relative flex h-2 w-2">
+          <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 prep-pulse" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+        </span>
+        Milestones • {formatCount(view.users)}/{formatCount(view.nextTarget)} Users
+      </button>
+    </div>
+  );
+}

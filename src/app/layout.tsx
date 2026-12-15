@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import MilestoneWidget from "@/components/MilestoneWidget";
+import { SiteStatsProvider } from "@/components/SiteStatsProvider";
+import { ThemeProvider } from "@/components/ThemeProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -27,11 +31,26 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       data-scroll-behavior="smooth"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">
-        <Navbar />
-        <div className="flex-1">{children}</div>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(localStorage.getItem('cat_helper_theme')==='dark'){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}}catch(e){}",
+          }}
+        />
+      </head>
+      <body className="flex min-h-full flex-col">
+        <ThemeProvider>
+          <SiteStatsProvider>
+            <Navbar />
+            <div className="flex-1">{children}</div>
+            <Footer />
+            <MilestoneWidget />
+          </SiteStatsProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

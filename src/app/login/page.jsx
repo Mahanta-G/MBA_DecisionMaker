@@ -1,23 +1,192 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { supabase } from "@/utils/supabaseClient";
-import { syncUserProfileForUser } from "@/hooks/useStudentProfile";
+import {
+  readGuestProfile,
+  syncUserProfileForUser,
+  writeGuestProfile,
+} from "@/hooks/useStudentProfile";
 import { InlineAlert, StatusPill } from "@/components/ui";
+import {
+  TEST_ACCOUNT,
+  TEST_AUTH_EVENT,
+  clearTestUser,
+  isTestCredentials,
+  readTestAccount,
+  writeTestUser,
+} from "@/utils/testAuth";
+
+const USERNAME_TAKEN_MESSAGE =
+  "This username is already taken. Please choose a different username.";
+
+const subscribeToTestAccount = (callback) => {
+  window.addEventListener("storage", callback);
+  window.addEventListener(TEST_AUTH_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(TEST_AUTH_EVENT, callback);
+  };
+};
+
+function getTestAccountSnapshot() {
+  const account = readTestAccount();
+  return `${account.username}\u0000${account.password}`;
+}
+
+function getServerTestAccountSnapshot() {
+  return `${TEST_ACCOUNT.username}\u0000${TEST_ACCOUNT.password}`;
+}
+
+function parseAvailability(data) {
+  if (typeof data === "boolean") return data;
+  if (Array.isArray(data)) {
+    if (!data.length) return null;
+    return parseAvailability(data[0]);
+  }
+  if (data && typeof data === "object") {
+    const value =
+      data.available ??
+      data.is_available ??
+      data.is_username_available ??
+      data.available_username;
+    return typeof value === "boolean" ? value : null;
+  }
+  return null;
+}
+
+async function checkUsernameAvailable(candidate) {
+  const username = String(candidate ?? "").trim();
+  if (!username) {
+    return { available: false, error: null };
+  }
+  if (!supabase) {
+    return {
+      available: null,
+      error: new Error("Supabase is not configured."),
+    };
+  }
+  try {
+    const { data, error } = await supabase.rpc("is_username_available", {
+      candidate_username: username,
+    });
+    if (error) return { available: null, error };
+    const parsed = parseAvailability(data);
+    if (parsed === null) {
+      return {
+        available: null,
+        error: new Error("Unexpected username availability response."),
+      };
+    }
+    return { available: parsed, error: null };
+  } catch (error) {
+    return { available: null, error };
+  }
+}
+
+function validateUsernameFormat(candidate) {
+  const username = String(candidate ?? "").trim();
+  if (!username) return "Choose a username.";
+  if (username.length < 3) return "Username must be at least 3 characters.";
+  if (username.length > 30) return "Username must be 30 characters or fewer.";
+  if (!/^[a-zA-Z0-9_]+$/.test(username)) {
+    return "Username can only contain letters, numbers, and underscores.";
+  }
+  return "";
+}
+
+function isUniqueUsernameError(error) {
+  if (!error) return false;
+  const message = String(error.message ?? "");
+  return (
+    error.code === "23505" ||
+    (/duplicate key|unique constraint/i.test(message) &&
+      /username|user_profiles/i.test(message))
+  );
+}
 
 export default function Login() {
-  const router = useRouter();
   const [mode, setMode] = useState("signin");
+  const [username, setUsername] = useState("");
+  const [usernameStatus, setUsernameStatus] = useState(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [status, setStatus] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [checkingUsername, setCheckingUsername] = useState(false);
+  const testAccountSnapshot = useSyncExternalStore(
+    subscribeToTestAccount,
+    getTestAccountSnapshot,
+    getServerTestAccountSnapshot,
+  );
+  const [testUsername, testPassword] = testAccountSnapshot.split("\u0000");
+  const testAccount = { username: testUsername, password: testPassword };
+  const usernameCheckId = useRef(0);
+
+  const checkUsername = async (candidate) => {
+    const trimmed = String(candidate ?? "").trim();
+    const formatError = validateUsernameFormat(trimmed);
+    if (formatError) {
+      setUsernameStatus({ state: "error", message: formatError });
+      return { available: false, error: null };
+    }
+
+    const checkId = ++usernameCheckId.current;
+    setCheckingUsername(true);
+    setUsernameStatus({ state: "checking", message: "Checking availability…" });
+
+    const result = await checkUsernameAvailable(trimmed);
+    if (checkId !== usernameCheckId.current) {
+      return result;
+    }
+
+    setCheckingUsername(false);
+    if (result.error) {
+      setUsernameStatus({
+        state: "error",
+        message:
+          "Could not check username availability right now. We will verify it when you submit.",
+      });
+      return result;
+    }
+    if (!result.available) {
+      setUsernameStatus({ state: "taken", message: USERNAME_TAKEN_MESSAGE });
+      return { available: false, error: null };
+    }
+
+    setUsernameStatus({ state: "available", message: "Username is available." });
+    return { available: true, error: null };
+  };
+
+  const handleUsernameBlur = () => {
+    if (mode !== "signup") return;
+    const trimmed = username.trim();
+    if (!trimmed) {
+      setUsernameStatus(null);
+      return;
+    }
+    void checkUsername(trimmed);
+  };
 
   const submit = async (event) => {
     event.preventDefault();
     setStatus(null);
+
+    const identifier = email.trim();
+    const requestedPath = new URLSearchParams(window.location.search).get("next");
+    const nextPath =
+      requestedPath?.startsWith("/") && !requestedPath.startsWith("//")
+        ? requestedPath
+        : "/";
+
+    if (mode === "signin" && isTestCredentials(identifier, password)) {
+      writeTestUser();
+      window.dispatchEvent(new Event(TEST_AUTH_EVENT));
+      window.location.assign(nextPath);
+      return;
+    }
+
     if (!supabase) {
       setStatus({
         tone: "error",
@@ -26,12 +195,46 @@ export default function Login() {
       return;
     }
 
+    if (!identifier.includes("@")) {
+      setStatus({
+        tone: "error",
+        message: `Enter the email address linked to your account, or use the test login (${testAccount.username} / ${testAccount.password}).`,
+      });
+      return;
+    }
+
+    const signUpUsername = username.trim();
+    if (mode === "signup") {
+      const formatError = validateUsernameFormat(signUpUsername);
+      if (formatError) {
+        setUsernameStatus({ state: "error", message: formatError });
+        return;
+      }
+
+      const availability = await checkUsername(signUpUsername);
+      if (availability.available === false) {
+        return;
+      }
+
+      const guestProfile = readGuestProfile();
+      writeGuestProfile({ ...guestProfile, username: signUpUsername });
+    }
+
+    clearTestUser();
+
     setSubmitting(true);
     try {
       const result =
         mode === "signup"
-          ? await supabase.auth.signUp({ email, password })
-          : await supabase.auth.signInWithPassword({ email, password });
+          ? await supabase.auth.signUp({
+              email: identifier,
+              password,
+              options: { data: { username: signUpUsername } },
+            })
+          : await supabase.auth.signInWithPassword({
+              email: identifier,
+              password,
+            });
 
       if (result.error) {
         setStatus({ tone: "error", message: result.error.message });
@@ -40,15 +243,29 @@ export default function Login() {
       if (mode === "signup" && !result.data.session) {
         setStatus({
           tone: "success",
-          message: "Check your email to confirm your account, then sign in.",
+          message:
+            "Check your email to confirm your account, then sign in. Your username will be saved to your profile on first sign-in.",
         });
         return;
       }
 
       const authUser = result.data.user ?? result.data.session?.user;
       if (result.data.session && authUser) {
-        const { error: profileError } = await syncUserProfileForUser(authUser.id);
+        const requestedUsername =
+          mode === "signup"
+            ? signUpUsername
+            : authUser.user_metadata?.username ?? username.trim();
+        const { error: profileError } = await syncUserProfileForUser(
+          authUser.id,
+          { username: requestedUsername },
+        );
         if (profileError) {
+          if (isUniqueUsernameError(profileError)) {
+            await supabase.auth.signOut();
+            setUsernameStatus({ state: "taken", message: USERNAME_TAKEN_MESSAGE });
+            setStatus({ tone: "warning", message: USERNAME_TAKEN_MESSAGE });
+            return;
+          }
           setStatus({
             tone: "warning",
             message: `Signed in, but profile sync failed: ${profileError.message}`,
@@ -57,12 +274,7 @@ export default function Login() {
         }
       }
 
-      const requestedPath = new URLSearchParams(window.location.search).get("next");
-      const nextPath =
-        requestedPath?.startsWith("/") && !requestedPath.startsWith("//")
-          ? requestedPath
-          : "/";
-      router.push(nextPath);
+      window.location.assign(nextPath);
     } catch (error) {
       setStatus({
         tone: "error",
@@ -147,6 +359,9 @@ export default function Login() {
                 onClick={() => {
                   setMode("signin");
                   setStatus(null);
+                  setUsernameStatus(null);
+                  usernameCheckId.current += 1;
+                  setCheckingUsername(false);
                 }}
                 className={`rounded-lg py-2.5 text-xs font-bold transition ${
                   mode === "signin"
@@ -162,6 +377,9 @@ export default function Login() {
                 onClick={() => {
                   setMode("signup");
                   setStatus(null);
+                  setUsernameStatus(null);
+                  usernameCheckId.current += 1;
+                  setCheckingUsername(false);
                 }}
                 className={`rounded-lg py-2.5 text-xs font-bold transition ${
                   mode === "signup"
@@ -174,15 +392,75 @@ export default function Login() {
             </div>
 
             <form onSubmit={submit} className="mt-6 space-y-4">
+              {mode === "signup" && (
+                <div>
+                  <label className="block">
+                    <span className="field-label">Username</span>
+                    <input
+                      required
+                      type="text"
+                      minLength={3}
+                      maxLength={30}
+                      autoComplete="username"
+                      value={username}
+                      onChange={(event) => {
+                        setUsername(event.target.value);
+                        setUsernameStatus(null);
+                        usernameCheckId.current += 1;
+                        setCheckingUsername(false);
+                      }}
+                      onBlur={handleUsernameBlur}
+                      placeholder="Choose a unique username"
+                      aria-invalid={
+                        usernameStatus?.state === "taken" ||
+                        usernameStatus?.state === "error"
+                      }
+                      aria-describedby={
+                        usernameStatus ? "username-status" : undefined
+                      }
+                      className={`field mt-1.5 ${
+                        usernameStatus?.state === "taken" ||
+                        usernameStatus?.state === "error"
+                          ? "border-rose-300"
+                          : ""
+                      }`}
+                    />
+                  </label>
+                  {usernameStatus && (
+                    <p
+                      id="username-status"
+                      role={
+                        usernameStatus.state === "taken" ||
+                        usernameStatus.state === "error"
+                          ? "alert"
+                          : "status"
+                      }
+                      className={`mt-1.5 text-[11px] font-semibold ${
+                        usernameStatus.state === "available"
+                          ? "text-emerald-600"
+                          : usernameStatus.state === "checking"
+                            ? "text-slate-500"
+                            : "text-rose-600"
+                      }`}
+                    >
+                      {usernameStatus.message}
+                    </p>
+                  )}
+                </div>
+              )}
               <label className="block">
-                <span className="field-label">Email</span>
+                <span className="field-label">
+                  {mode === "signin" ? "Email or username" : "Email"}
+                </span>
                 <input
                   required
-                  type="email"
-                  autoComplete="email"
+                  type={mode === "signin" ? "text" : "email"}
+                  autoComplete={mode === "signin" ? "username" : "email"}
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  placeholder="you@example.com"
+                  placeholder={
+                    mode === "signin" ? "you@example.com or kaito" : "you@example.com"
+                  }
                   className="field mt-1.5"
                 />
               </label>
@@ -191,11 +469,11 @@ export default function Login() {
                 <input
                   required
                   type="password"
-                  minLength={6}
+                  minLength={mode === "signup" ? 6 : undefined}
                   autoComplete={mode === "signup" ? "new-password" : "current-password"}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  placeholder="At least 6 characters"
+                  placeholder={mode === "signup" ? "At least 6 characters" : "Your password"}
                   className="field mt-1.5"
                 />
               </label>
@@ -204,16 +482,26 @@ export default function Login() {
 
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || (mode === "signup" && checkingUsername)}
                 className="btn-primary w-full py-3"
               >
                 {submitting
                   ? "Please wait…"
                   : mode === "signup"
-                    ? "Create account"
+                    ? checkingUsername
+                      ? "Checking username…"
+                      : "Create account"
                     : "Sign in"}
               </button>
             </form>
+
+            {mode === "signin" && (
+              <div className="mt-4 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/60 px-4 py-3 text-[11px] leading-5 text-slate-600">
+                <span className="font-bold text-indigo-700">Testing login:</span>{" "}
+                username <code className="rounded bg-white px-1 py-0.5">{testAccount.username}</code>{" "}
+                · password <code className="rounded bg-white px-1 py-0.5">{testAccount.password}</code>
+              </div>
+            )}
 
             <div className="mt-5 rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-3 text-[11px] leading-5 text-slate-500">
               Guest values are saved under{" "}

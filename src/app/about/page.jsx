@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageHeader, Card, StatusPill } from "@/components/ui";
+import DonationSection from "@/components/DonationSection";
 
 export const metadata = {
   title: "About",
@@ -145,6 +146,9 @@ export default function About() {
               </li>
             </ul>
           </Card>
+        </section>
+        <section>
+          <DonationSection />
         </section>
       </div>
     </main>

@@ -1,4 +1,4 @@
-import { piCallScore, toFiniteNumber } from "@/utils/format";
+﻿import { piCallScore, toFiniteNumber } from "@/utils/format";
 
 export const DIFFICULTY_RANK = {
   Toddler: 0,
@@ -23,6 +23,30 @@ export function latestMedianStipend(institute) {
     if (value !== null) return value;
   }
   return null;
+}
+
+export function roiRatioForInstitute(institute) {
+  const fees = toFiniteNumber(institute?.fees);
+  const stipend = latestAvgStipend(institute) ?? latestMedianStipend(institute);
+  if (fees === null || fees <= 0 || stipend === null || stipend <= 0) {
+    return null;
+  }
+  return (stipend * 100000) / fees;
+}
+
+/**
+ * Combined ranking signal for the home shortlist: half call chance, half
+ * normalised ROI (a 2.0x stipend-to-fees ratio scores 100). Missing inputs fall
+ * back to 0 for that half instead of producing NaN.
+ */
+export function combinedRoiChanceScore(prediction) {
+  const chance = toFiniteNumber(prediction?.chancePercentage);
+  const safeChance =
+    chance === null ? 0 : Math.min(100, Math.max(0, chance));
+  const roi = roiRatioForInstitute(prediction?.institute);
+  const roiScore =
+    roi === null ? 0 : Math.min(100, Math.max(0, roi * 50));
+  return safeChance * 0.5 + roiScore * 0.5;
 }
 
 const SORT_ACCESSORS = {
@@ -58,6 +82,14 @@ const SORT_ACCESSORS = {
     type: "number",
     get: (item) => latestAvgStipend(item?.institute),
   },
+  roi: {
+    type: "number",
+    get: (item) => roiRatioForInstitute(item?.institute),
+  },
+  roiChance: {
+    type: "number",
+    get: (item) => combinedRoiChanceScore(item),
+  },
   cutoff: {
     type: "number",
     get: (item) => item?.targetPiCutoff,
@@ -65,6 +97,35 @@ const SORT_ACCESSORS = {
   csCutoff: {
     type: "number",
     get: (item) => item?.targetCsCutoff,
+  },
+  targetCat: {
+    type: "number",
+    get: (item) => {
+      const percentile = toFiniteNumber(item?.targetPercentile);
+      if (percentile !== null) return percentile;
+      const scaled = toFiniteNumber(item?.targetScaledScore);
+      return scaled === null ? null : (scaled / 204) * 100;
+    },
+  },
+  targetPercentile: {
+    type: "number",
+    get: (item) => item?.targetPercentile,
+  },
+  targetScore: {
+    type: "number",
+    get: (item) => item?.targetScaledScore,
+  },
+  targetCutoff: {
+    type: "number",
+    get: (item) => item?.targetCutoff,
+  },
+  targetSectional: {
+    type: "number",
+    get: (item) => item?.targetSectionalMax,
+  },
+  targetFlag: {
+    type: "string",
+    get: (item) => item?.targetFlag,
   },
 };
 
@@ -111,3 +172,4 @@ export function sortPredictionsByColumn(items, key, direction = "asc") {
     );
   });
 }
+

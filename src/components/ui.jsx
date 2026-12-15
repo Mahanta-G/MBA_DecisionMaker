@@ -140,7 +140,7 @@ export function SectionCard({
 }
 
 /**
- * @param {{tier?: *, status?: *, className?: string}} props
+ * @param {{tier?: *, status?: *, percentage?: *, className?: string}} props
  */
 export function DifficultyBadge({ tier = null, status = null, className = "" }) {
   const key = tier || (status === "Unreachable" ? "Unreachable" : null);

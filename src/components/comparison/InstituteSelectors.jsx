@@ -8,6 +8,7 @@ export default function InstituteSelectors({
   onChange,
   max = 4,
   label = "Institutes",
+  compact = false,
 }) {
   const selectedIds = selected.map(String);
   const slots = Array.from({ length: max }, (_, index) => selectedIds[index] ?? "");
@@ -32,7 +33,11 @@ export default function InstituteSelectors({
           {selectedIds.length} selected
         </span>
       </div>
-      <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div
+        className={`mt-2 grid gap-2 ${
+          compact ? "grid-cols-1" : "sm:grid-cols-2 lg:grid-cols-4"
+        }`}
+      >
         {slots.map((value, index) => (
           <label key={index} className="block">
             <span className="mb-1 block text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">

@@ -174,7 +174,7 @@ export default function MultiAttributeChart({
                 x2={width - margin.right}
                 y1={y}
                 y2={y}
-                stroke="#e2e8f0"
+                stroke="var(--chart-grid)"
                 strokeDasharray="3 4"
               />
               <text
@@ -182,14 +182,14 @@ export default function MultiAttributeChart({
                 y={y + 4}
                 textAnchor="end"
                 fontSize="10"
-                fill="#94a3b8"
+                fill="var(--chart-muted)"
               >
                 {tick}
               </text>
             </g>
           );
         })}
-        <text x={margin.left} y={14} fontSize="10" fontWeight="700" fill="#64748b">
+        <text x={margin.left} y={14} fontSize="10" fontWeight="700" fill="var(--chart-label)">
           Normalized index (0–100)
         </text>
 
@@ -270,7 +270,7 @@ export default function MultiAttributeChart({
                     cx={x}
                     cy={y}
                     r={5}
-                    fill="#ffffff"
+                    fill="var(--chart-point)"
                     stroke={item.color}
                     strokeWidth={3}
                     tabIndex={0}
@@ -332,7 +332,7 @@ export default function MultiAttributeChart({
                         cx={xForYear(yearIndex)}
                         cy={yFor(value)}
                         r={4}
-                        fill="#ffffff"
+                        fill="var(--chart-point)"
                         stroke={item.color}
                         strokeWidth={2.5}
                         tabIndex={0}
@@ -379,7 +379,7 @@ export default function MultiAttributeChart({
           x2={width - margin.right}
           y1={margin.top + plotHeight}
           y2={margin.top + plotHeight}
-          stroke="#cbd5e1"
+          stroke="var(--chart-axis)"
         />
         {YEARS.map((year, index) => (
           <text
@@ -393,7 +393,7 @@ export default function MultiAttributeChart({
             textAnchor="middle"
             fontSize="10"
             fontWeight="600"
-            fill="#64748b"
+            fill="var(--chart-label)"
           >
             {year}
           </text>

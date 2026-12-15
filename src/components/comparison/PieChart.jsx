@@ -135,7 +135,7 @@ export default function PieChart({
                     endAngle,
                   )}
                   fill={slice.color}
-                  stroke="#ffffff"
+                  stroke="var(--chart-point)"
                   strokeWidth={2}
                   tabIndex={0}
                   role="img"
@@ -160,7 +160,7 @@ export default function PieChart({
           textAnchor="middle"
           fontSize="24"
           fontWeight="800"
-          fill="#0f172a"
+          fill="var(--chart-center)"
         >
           {centerValue === null || centerValue === undefined
             ? formatInteger(total)
@@ -172,7 +172,7 @@ export default function PieChart({
           textAnchor="middle"
           fontSize="10"
           fontWeight="600"
-          fill="#64748b"
+          fill="var(--chart-label)"
         >
           {centerLabel}
         </text>

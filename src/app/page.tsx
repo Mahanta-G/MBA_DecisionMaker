@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -8,6 +8,7 @@ import {
   writeGuestProfile,
 } from "@/hooks/useStudentProfile";
 import { useInstituteData } from "@/hooks/useInstituteData";
+import { usePredictionMode } from "@/hooks/usePredictionMode";
 import { useWhatIfProfile } from "@/hooks/useWhatIfProfile";
 import { rankInstitutesForStudent } from "@/utils/predictorEngine";
 import {
@@ -31,8 +32,12 @@ import {
 } from "@/components/ui";
 import WhatIfPanel from "@/components/WhatIfPanel";
 import SortableHeader from "@/components/SortableHeader";
+import PredictionModeSelect from "@/components/PredictionModeSelect";
+import TargetCatCell from "@/components/TargetCatCell";
+import TargetSectionalsCell from "@/components/TargetSectionalsCell";
 import {
   latestAvgStipend,
+  roiRatioForInstitute,
   sortPredictionsByColumn,
 } from "@/utils/predictionTable";
 
@@ -73,6 +78,33 @@ type InstitutePrediction = {
     averageMovement: number | null;
     latestMovement: number | null;
     years: number[];
+  } | null;
+  mode?: "actual" | "target";
+  targetPercentile?: number | null;
+  targetScaledScore?: number | null;
+  targetScorePercent?: number | null;
+  targetCutoff?: number | null;
+  targetCutoffType?: string | null;
+  targetCutoffYear?: number | null;
+  targetProjectedYear?: number | null;
+  targetCategory?: string | null;
+  targetFlag?: string | null;
+  targetNote?: string | null;
+  targetSectionalMax?: number | null;
+  targetSectionals?: {
+    varc?: number | null;
+    dilr?: number | null;
+    qa?: number | null;
+    class10?: number | null;
+    class12?: number | null;
+    graduation?: number | null;
+  } | null;
+  target?: {
+    cutoffMethod?: string;
+    cutoffYears?: number[];
+    cutoffType?: string | null;
+    feasible?: boolean;
+    [key: string]: unknown;
   } | null;
 };
 
@@ -239,6 +271,8 @@ function GdpiNeeded({ result }: { result: InstitutePrediction }) {
 export default function Home() {
   const { profile, setProfile, profileError } = useStudentProfile();
   const { data, loading, error } = useInstituteData();
+  const { mode, setMode } = usePredictionMode();
+  const isTarget = mode === "target";
   const [showResults, setShowResults] = useState(false);
   const [validation, setValidation] = useState("");
   const [sortConfig, setSortConfig] = useState<{
@@ -247,14 +281,14 @@ export default function Home() {
   } | null>(null);
   const whatIf = useWhatIfProfile(profile);
   const activeProfile = whatIf.dirty ? whatIf.simulatedProfile : profile;
-  const liveResults = useMemo(
-    () =>
-      rankInstitutesForStudent(activeProfile, data).slice(
-        0,
-        10,
-      ) as InstitutePrediction[],
-    [activeProfile, data],
-  );
+  const liveResults = useMemo(() => {
+    const ranked = rankInstitutesForStudent(activeProfile, data, { mode });
+    const ordered =
+      mode === "target"
+        ? ranked
+        : sortPredictionsByColumn(ranked, "roiChance", "desc");
+    return ordered.slice(0, 10) as InstitutePrediction[];
+  }, [activeProfile, data, mode]);
   const displayedResults = useMemo(
     () =>
       sortConfig
@@ -278,6 +312,14 @@ export default function Home() {
     );
   };
 
+  const changeMode = (nextMode: string) => {
+    if (nextMode === mode) return;
+    setMode(nextMode);
+    setSortConfig(null);
+    setShowResults(false);
+    setValidation("");
+  };
+
   useEffect(() => {
     if (!showResults) return;
     window.requestAnimationFrame(() =>
@@ -299,17 +341,29 @@ export default function Home() {
     updateProfile({ [field]: value === "" ? null : Number(value) });
   };
 
+  const hasTargetProfileSignals =
+    ["class_10_percentage", "class_12_percentage", "graduation_percentage"].some(
+      (field) => toFiniteNumber(activeProfile?.[field]) !== null,
+    ) || (toFiniteNumber(activeProfile?.work_ex_months) ?? 0) > 0;
+
   const getTopColleges = () => {
     setValidation("");
     if (loading) {
       setValidation("Institute data is still loading. Please try again in a moment.");
       return;
     }
-    if (!hasProfileData(profile)) {
+    if (!isTarget && !hasProfileData(profile)) {
       setValidation("Enter at least your CAT overall percentile or overall marks to run the model.");
       return;
     }
-    for (const [field, label] of percentChecks) {
+    const checks = isTarget
+      ? percentChecks.filter(([field]) =>
+          ["class_10_percentage", "class_12_percentage", "graduation_percentage"].includes(
+            field,
+          ),
+        )
+      : percentChecks;
+    for (const [field, label] of checks) {
       const value = toFiniteNumber(profile[field]);
       if (value !== null && (value < 0 || value > 100)) {
         setValidation(`${label} must be between 0 and 100.`);
@@ -347,8 +401,9 @@ export default function Home() {
               </span>
             </h1>
             <p className="mt-5 max-w-2xl text-base leading-7 text-slate-600">
-              A profile-first predictor for CAT calls and final composite scores. See your top
-              ten outcomes, the GD/PI performance you need, and how hard the climb really is.
+              Know where you stand with an existing CAT score — or find the CAT score you
+              need to get there. Compare your top outcomes, the GD/PI performance you need,
+              and the target percentile for future calls.
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
               <StatusPill tone="indigo">37 B-schools</StatusPill>
@@ -411,6 +466,9 @@ export default function Home() {
             </div>
 
             <div className="space-y-6 px-5 py-5 sm:px-6">
+              <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-3">
+                <PredictionModeSelect value={mode} onChange={changeMode} />
+              </div>
               <section>
                 <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
                   Exam & background
@@ -443,47 +501,55 @@ export default function Home() {
                 </div>
               </section>
 
-              <section>
-                <div className="flex items-center justify-between">
-                  <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                    CAT percentiles
-                  </h3>
-                  <span className="text-[10px] font-semibold text-indigo-600">For percentile calls</span>
-                </div>
-                <div className="mt-3 grid grid-cols-2 gap-3">
-                  {percentileFields.map(([field, label]) => (
-                    <InputField
-                      key={field}
-                      label={label}
-                      value={profile[field] as number | null}
-                      onChange={(value) => updateNumber(field, value)}
-                    />
-                  ))}
-                </div>
-              </section>
+              {!isTarget && (
+                <>
+                  <section>
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                        CAT percentiles
+                      </h3>
+                      <span className="text-[10px] font-semibold text-indigo-600">
+                        For percentile calls
+                      </span>
+                    </div>
+                    <div className="mt-3 grid grid-cols-2 gap-3">
+                      {percentileFields.map(([field, label]) => (
+                        <InputField
+                          key={field}
+                          label={label}
+                          value={profile[field] as number | null}
+                          onChange={(value) => updateNumber(field, value)}
+                        />
+                      ))}
+                    </div>
+                  </section>
 
-              <section>
-                <div className="flex items-center justify-between">
-                  <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                    CAT raw marks
-                  </h3>
-                  <span className="text-[10px] font-semibold text-indigo-600">Out of 170</span>
-                </div>
-                <div className="mt-3 grid grid-cols-2 gap-3">
-                  {markFields.map(([field, label]) => (
-                    <InputField
-                      key={field}
-                      label={label}
-                      value={profile[field] as number | null}
-                      onChange={(value) => updateNumber(field, value)}
-                    />
-                  ))}
-                </div>
-                <p className="mt-2 text-[11px] leading-5 text-slate-500">
-                  Used by institutes with composite call cutoffs. Sectional marks matter when an
-                  institute weights VARC, DILR, and QA separately.
-                </p>
-              </section>
+                  <section>
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                        CAT raw marks
+                      </h3>
+                      <span className="text-[10px] font-semibold text-indigo-600">
+                        Out of 204
+                      </span>
+                    </div>
+                    <div className="mt-3 grid grid-cols-2 gap-3">
+                      {markFields.map(([field, label]) => (
+                        <InputField
+                          key={field}
+                          label={label}
+                          value={profile[field] as number | null}
+                          onChange={(value) => updateNumber(field, value)}
+                        />
+                      ))}
+                    </div>
+                    <p className="mt-2 text-[11px] leading-5 text-slate-500">
+                      Used by institutes with composite call cutoffs. Sectional marks matter
+                      when an institute weights VARC, DILR, and QA separately.
+                    </p>
+                  </section>
+                </>
+              )}
 
               <section>
                 <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
@@ -535,7 +601,19 @@ export default function Home() {
                 </div>
               </section>
 
-              {validation && <InlineAlert tone="warning">{validation}</InlineAlert>}
+              {!isTarget && validation && (
+                <InlineAlert tone="warning">{validation}</InlineAlert>
+              )}
+              {isTarget && !hasTargetProfileSignals && (
+                <InlineAlert tone="info" title="Profile details improve the target">
+                  Add 10th, 12th, graduation, work experience, or diversity details above.
+                  Target mode can run without a CAT score, but these profile points make the
+                  calculated target more precise.
+                </InlineAlert>
+              )}
+              {isTarget && validation && (
+                <InlineAlert tone="warning">{validation}</InlineAlert>
+              )}
               {profileError && (
                 <InlineAlert tone="warning" title="Profile sync issue">
                   {profileError}
@@ -548,7 +626,7 @@ export default function Home() {
                 disabled={loading}
                 className="btn-primary w-full py-3.5 text-sm"
               >
-                Get my top 10 colleges
+                {isTarget ? "Calculate my target scores" : "Get my top 10 colleges"}
                 <span aria-hidden="true">→</span>
               </button>
               <p className="-mt-2 text-center text-[10px] leading-4 text-slate-400">
@@ -562,13 +640,15 @@ export default function Home() {
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3 px-1">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-600">
-                Live ranking
+                {isTarget ? "Target score ranking" : "Live ranking"}
               </p>
               <h2 className="mt-1 text-2xl font-black tracking-[-0.03em] text-slate-950">
-                Top 10 possible colleges
+                {isTarget ? "Top 10 target institutes" : "Top 10 possible colleges"}
               </h2>
               <p className="mt-1 text-sm text-slate-500">
-                Ranked by call eligibility, chance, and your PI composite strength.
+                {isTarget
+                  ? "Ranked by target difficulty first. Use the column headers to sort by target score, cutoff, fees, or placement; open the prediction explorer for the full list and sectional minimums."
+                  : "Ranked by a combined ROI and call-chance score. Use the column headers to re-sort by fees, placement, or any other visible metric."}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -588,6 +668,7 @@ export default function Home() {
             onReset={whatIf.reset}
             onApply={applySimulation}
             className="mb-4"
+            mode={mode}
           />
 
           {error && (
@@ -601,13 +682,27 @@ export default function Home() {
           ) : !showResults && !whatIf.dirty ? (
             <EmptyState
               icon="⌁"
-              title="Your ranking is ready to launch"
-              description="Complete your CAT profile on the left, then run the model to reveal your strongest B-school matches and the GD/PI score each one needs."
+              title={isTarget ? "Your target scores are ready to calculate" : "Your ranking is ready to launch"}
+              description={
+                isTarget
+                  ? "Complete your academic, work experience, and diversity profile on the left. We will solve for the CAT percentile or raw CAT score each institute needs for a call."
+                  : "Complete your CAT profile on the left, then run the model to reveal your strongest B-school matches and the GD/PI score each one needs."
+              }
               action={
                 <div className="flex flex-wrap justify-center gap-2">
-                  <StatusPill tone="indigo">Sectional eligibility</StatusPill>
-                  <StatusPill tone="emerald">Composite score</StatusPill>
-                  <StatusPill tone="amber">GD/PI difficulty</StatusPill>
+                  {isTarget ? (
+                    <>
+                      <StatusPill tone="indigo">Profile-first target</StatusPill>
+                      <StatusPill tone="emerald">Percentile or raw CAT score</StatusPill>
+                      <StatusPill tone="amber">Sectional minimums</StatusPill>
+                    </>
+                  ) : (
+                    <>
+                      <StatusPill tone="indigo">Sectional eligibility</StatusPill>
+                      <StatusPill tone="emerald">Composite score</StatusPill>
+                      <StatusPill tone="amber">GD/PI difficulty</StatusPill>
+                    </>
+                  )}
                 </div>
               }
             />
@@ -630,41 +725,90 @@ export default function Home() {
                         onSort={handleSort}
                         className="px-5 py-3.5"
                       />
-                      <SortableHeader
-                        label="Chance / eligibility"
-                        sortKey="chance"
-                        sortConfig={sortConfig}
-                        onSort={handleSort}
-                        className="px-5 py-3.5"
-                      />
-                      <SortableHeader
-                        label="GD/PI needed"
-                        sortKey="gdpi"
-                        sortConfig={sortConfig}
-                        onSort={handleSort}
-                        className="px-5 py-3.5"
-                      />
-                      <SortableHeader
-                        label="Difficulty"
-                        sortKey="difficulty"
-                        sortConfig={sortConfig}
-                        onSort={handleSort}
-                        className="px-5 py-3.5"
-                      />
-                      <SortableHeader
-                        label="Fees"
-                        sortKey="fees"
-                        sortConfig={sortConfig}
-                        onSort={handleSort}
-                        className="px-5 py-3.5"
-                      />
-                      <SortableHeader
-                        label="Avg placement"
-                        sortKey="placement"
-                        sortConfig={sortConfig}
-                        onSort={handleSort}
-                        className="px-5 py-3.5"
-                      />
+                      {isTarget ? (
+                        <>
+                          <SortableHeader
+                            label="Target CAT"
+                            sortKey="targetCat"
+                            sortConfig={sortConfig}
+                            onSort={handleSort}
+                            className="px-5 py-3.5"
+                          />
+                          <SortableHeader
+                            label="Call cutoff"
+                            sortKey="targetCutoff"
+                            sortConfig={sortConfig}
+                            onSort={handleSort}
+                            className="px-5 py-3.5"
+                          />
+                          <SortableHeader
+                            label="Sectional minimums"
+                            sortKey="targetSectional"
+                            sortConfig={sortConfig}
+                            onSort={handleSort}
+                            className="px-5 py-3.5"
+                          />
+                          <SortableHeader
+                            label="Fees"
+                            sortKey="fees"
+                            sortConfig={sortConfig}
+                            onSort={handleSort}
+                            className="px-5 py-3.5"
+                          />
+                          <SortableHeader
+                            label="Avg placement"
+                            sortKey="placement"
+                            sortConfig={sortConfig}
+                            onSort={handleSort}
+                            className="px-5 py-3.5"
+                          />
+                        </>
+                      ) : (
+                        <>
+                          <SortableHeader
+                            label="Chance / eligibility"
+                            sortKey="chance"
+                            sortConfig={sortConfig}
+                            onSort={handleSort}
+                            className="px-5 py-3.5"
+                          />
+                          <SortableHeader
+                            label="GD/PI needed"
+                            sortKey="gdpi"
+                            sortConfig={sortConfig}
+                            onSort={handleSort}
+                            className="px-5 py-3.5"
+                          />
+                          <SortableHeader
+                            label="Difficulty"
+                            sortKey="difficulty"
+                            sortConfig={sortConfig}
+                            onSort={handleSort}
+                            className="px-5 py-3.5"
+                          />
+                          <SortableHeader
+                            label="ROI"
+                            sortKey="roi"
+                            sortConfig={sortConfig}
+                            onSort={handleSort}
+                            className="px-5 py-3.5"
+                          />
+                          <SortableHeader
+                            label="Fees"
+                            sortKey="fees"
+                            sortConfig={sortConfig}
+                            onSort={handleSort}
+                            className="px-5 py-3.5"
+                          />
+                          <SortableHeader
+                            label="Avg placement"
+                            sortKey="placement"
+                            sortConfig={sortConfig}
+                            onSort={handleSort}
+                            className="px-5 py-3.5"
+                          />
+                        </>
+                      )}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -686,62 +830,120 @@ export default function Home() {
                                 {displayText(result.institute.tier)} ·{" "}
                                 {displayText(result.institute.location)}
                               </p>
-                              <p className="mt-1 text-[11px] text-slate-400">
-                                {piCallLabel(result)}{" "}
-                                {formatNumber(piCallScore(result), 1)} · cutoff{" "}
-                                {formatNumber(result.targetPiCutoff, 1)}
+                              <Link
+                                href={`/college-prediction?instituteId=${encodeURIComponent(
+                                  String(result.institute.institute_id ?? ""),
+                                )}`}
+                                className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 hover:text-indigo-900"
+                              >
+                                Expand Analytics
+                                <span aria-hidden="true">↗</span>
+                              </Link>
+                              {!isTarget && (
+                                <p className="mt-1 text-[11px] text-slate-400">
+                                  {piCallLabel(result)}{" "}
+                                  {formatNumber(piCallScore(result), 1)} · cutoff{" "}
+                                  {formatNumber(result.targetPiCutoff, 1)}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        {isTarget ? (
+                          <>
+                            <td className="px-5 py-4">
+                              <TargetCatCell prediction={result} />
+                            </td>
+                            <td className="px-5 py-4">
+                              <p className="font-semibold text-slate-800">
+                                {formatNumber(result.targetCutoff, 2)}
                               </p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-5 py-4">
-                          <ChanceBadge
-                            tier={result.chanceTier}
-                            percentage={result.chancePercentage}
-                          />
-                          <div className="mt-2 w-36">
-                            <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
-                              <div
-                                className={`h-full rounded-full ${
-                                  result.eligibleForCall ? "bg-emerald-500" : "bg-rose-400"
-                                }`}
-                                style={{
-                                  width: `${Math.max(
-                                    0,
-                                    Math.min(100, result.chancePercentage || 0),
-                                  )}%`,
-                                }}
+                              <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                {displayText(result.targetCutoffType, "N/A")}
+                              </p>
+                              <p className="mt-0.5 text-[10px] text-slate-400">
+                                {result.target?.cutoffMethod === "Latest Cutoff"
+                                  ? "Latest"
+                                  : result.targetProjectedYear
+                                    ? "Projected"
+                                    : "Latest"}{" "}
+                                {result.targetProjectedYear ??
+                                  result.targetCutoffYear ??
+                                  "available"}{" "}
+                                · {displayText(result.targetCategory, "N/A")}
+                              </p>
+                            </td>
+                            <td className="px-5 py-4">
+                              <TargetSectionalsCell prediction={result} />
+                            </td>
+                          </>
+                        ) : (
+                          <>
+                            <td className="px-5 py-4">
+                              <ChanceBadge
+                                tier={result.chanceTier}
+                                percentage={result.chancePercentage}
                               />
-                            </div>
-                          </div>
-                          <p
-                            className={`mt-1.5 text-[11px] font-semibold ${
-                              result.eligibleForCall ? "text-emerald-700" : "text-rose-600"
-                            }`}
-                          >
-                            {result.eligibleForCall
-                              ? "Eligible for call"
-                              : result.clearedSectionals
-                                ? "Below call cutoff"
-                                : "Sectional cutoffs unmet"}
-                          </p>
-                        </td>
-                        <td className="px-5 py-4">
-                          <GdpiNeeded result={result} />
-                          <p className="mt-1.5 text-[10px] text-slate-400">
-                            Pre-CS {formatNumber(result.calculatedCsScore, 2)} / target{" "}
-                            {formatNumber(result.targetCsCutoff, 2)}
-                          </p>
-                        </td>
-                        <td className="px-5 py-4">
-                          <DifficultyBadge
-                            tier={result.difficultyTier}
-                            status={result.gdpiStatus}
-                          />
-                          <p className="mt-1.5 max-w-36 text-[11px] leading-4 text-slate-500">
-                            {result.unreachable ? "Unreachable" : result.gdpiStatus}
-                          </p>
-                        </td>
+                              <div className="mt-2 w-36">
+                                <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+                                  <div
+                                    className={`h-full rounded-full ${
+                                      result.eligibleForCall ? "bg-emerald-500" : "bg-rose-400"
+                                    }`}
+                                    style={{
+                                      width: `${Math.max(
+                                        0,
+                                        Math.min(100, result.chancePercentage || 0),
+                                      )}%`,
+                                    }}
+                                  />
+                                </div>
+                              </div>
+                              <p
+                                className={`mt-1.5 text-[11px] font-semibold ${
+                                  result.eligibleForCall
+                                    ? "text-emerald-700"
+                                    : "text-rose-600"
+                                }`}
+                              >
+                                {result.eligibleForCall
+                                  ? "Eligible for call"
+                                  : result.clearedSectionals
+                                    ? "Below call cutoff"
+                                    : "Sectional cutoffs unmet"}
+                              </p>
+                            </td>
+                            <td className="px-5 py-4">
+                              <GdpiNeeded result={result} />
+                              <p className="mt-1.5 text-[10px] text-slate-400">
+                                Pre-CS {formatNumber(result.calculatedCsScore, 2)} / target{" "}
+                                {formatNumber(result.targetCsCutoff, 2)}
+                              </p>
+                            </td>
+                            <td className="px-5 py-4">
+                              <DifficultyBadge
+                                tier={result.difficultyTier}
+                                status={result.gdpiStatus}
+                                percentage={result.requiredGdPiPercentage}
+                              />
+                              <p className="mt-1.5 max-w-36 text-[11px] leading-4 text-slate-500">
+                                {result.unreachable ? "Unreachable" : result.gdpiStatus}
+                              </p>
+                            </td>
+                            <td className="px-5 py-4">
+                              <p className="font-semibold text-slate-800">
+                                {(() => {
+                                  const ratio = roiRatioForInstitute(
+                                    result.institute,
+                                  );
+                                  return ratio === null
+                                    ? "N/A"
+                                    : `${formatNumber(ratio, 2)}×`;
+                                })()}
+                              </p>
+                            </td>
+                          </>
+                        )}
                         <td className="px-5 py-4">
                           <p className="font-semibold text-slate-800">
                             {formatCurrency(result.institute.fees)}
@@ -761,13 +963,51 @@ export default function Home() {
                 </table>
               </div>
               <div className="border-t border-slate-100 bg-slate-50/60 px-5 py-3 text-[11px] leading-5 text-slate-500">
-                Chance is a model estimate based on the latest available call cutoff, not an
-                admission guarantee. Avg placement uses the most recent non-null average stipend
-                from 2025 back to 2022.
+                {isTarget ? (
+                  <>
+                    Target mode solves backward from each institute&apos;s Pre-PI call
+                    cutoff using your non-CAT profile points. Targets use the latest or
+                    YoY-projected cutoff and assume even sectional performance; sectional
+                    and academic minimums still apply separately. Open the prediction
+                    explorer for the full list and detailed target breakdown.
+                  </>
+                ) : (
+                  <>
+                    Chance is a model estimate based on the latest available call cutoff, not
+                    an admission guarantee. Avg placement uses the most recent non-null
+                    average stipend from 2025 back to 2022.
+                  </>
+                )}
               </div>
             </Card>
           )}
         </section>
+      </div>
+
+      <div className="mx-auto max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
+        <Card className="donation-note-card flex flex-col gap-4 border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-emerald-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div className="max-w-3xl">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
+              Note from the project
+            </p>
+            <h2 className="mt-1 text-lg font-black tracking-[-0.02em] text-slate-950">
+              This predictor stays free because aspirants keep it honest.
+            </h2>
+            <p className="mt-2 text-xs leading-6 text-slate-600 sm:text-sm">
+              The model, cutoff archive, and community corrections live in public. If
+              this helped your shortlist, read the story behind the project or support
+              the donation section on the About page.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/about" className="btn-secondary">
+              About the project
+            </Link>
+            <Link href="/about#donate" className="btn-primary">
+              Visit donation section
+            </Link>
+          </div>
+        </Card>
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/90 backdrop-blur-xl">
@@ -783,3 +1023,4 @@ export default function Home() {
     </main>
   );
 }
+

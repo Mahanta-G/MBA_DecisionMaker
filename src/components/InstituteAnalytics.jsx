@@ -320,6 +320,7 @@ export default function InstituteAnalytics({
             <DifficultyBadge
               tier={prediction.difficultyTier}
               status={prediction.gdpiStatus}
+              percentage={prediction.requiredGdPiPercentage}
             />
           )}
         </div>

@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import { supabase } from "@/utils/supabaseClient";
+import { useMemo } from "react";
 import { useInstituteData } from "@/hooks/useInstituteData";
 import { hasProfileData, useStudentProfile } from "@/hooks/useStudentProfile";
 import { rankInstitutesForStudent } from "@/utils/predictorEngine";
@@ -15,22 +14,36 @@ import {
   InlineAlert,
   Skeleton,
   StatusPill,
-  TrendBars,
 } from "@/components/ui";
-import InstituteAnalytics from "@/components/InstituteAnalytics";
 import {
   displayText,
   formatInteger,
   formatLpa,
-  formatNumber,
   formatPercent,
   toFiniteNumber,
 } from "@/utils/format";
+import { combinedRoiChanceScore } from "@/utils/predictionTable";
 
-const YEARS = [2022, 2023, 2024, 2025];
+const PLACEMENT_YEARS = [2025, 2024, 2023, 2022];
+const STIPEND_YEARS = [2022, 2023, 2024, 2025];
 
 function placementValue(institute, year) {
   return toFiniteNumber(institute?.[`placement_percentage_${year}`]);
+}
+
+function latestPlacementYear(institute) {
+  for (const year of PLACEMENT_YEARS) {
+    if (placementValue(institute, year) !== null) return year;
+  }
+  return null;
+}
+
+function availableStipendYears(institute) {
+  return STIPEND_YEARS.filter(
+    (year) =>
+      toFiniteNumber(institute?.[`avg_stipend_${year}`]) !== null ||
+      toFiniteNumber(institute?.[`median_stipend_${year}`]) !== null,
+  );
 }
 
 function AnalyticsCardSkeleton() {
@@ -55,8 +68,6 @@ export default function HomeDashboard() {
   const router = useRouter();
   const { data, loading, error } = useInstituteData();
   const { profile, profileError } = useStudentProfile();
-  const [expanded, setExpanded] = useState(null);
-  const [authMessage, setAuthMessage] = useState("");
 
   const profileReady = hasProfileData(profile);
   const results = useMemo(
@@ -76,86 +87,35 @@ export default function HomeDashboard() {
       ? data.institutes.filter(Boolean)
       : [];
     const sorted = [...institutes];
-    if (profileReady) {
-      sorted.sort((left, right) => {
-        const leftPrediction = predictionById.get(String(left.institute_id));
-        const rightPrediction = predictionById.get(String(right.institute_id));
-        return (
-          Number(rightPrediction?.eligibleForCall ?? false) -
-            Number(leftPrediction?.eligibleForCall ?? false) ||
-          (rightPrediction?.chancePercentage ?? 0) -
-            (leftPrediction?.chancePercentage ?? 0) ||
-          (placementValue(right, 2025) ?? 0) - (placementValue(left, 2025) ?? 0) ||
-          (toFiniteNumber(right.median_stipend_2025) ?? 0) -
-            (toFiniteNumber(left.median_stipend_2025) ?? 0)
-        );
-      });
-    } else {
-      sorted.sort(
-        (left, right) =>
-          (placementValue(right, 2025) ?? 0) - (placementValue(left, 2025) ?? 0) ||
-          (toFiniteNumber(right.median_stipend_2025) ?? 0) -
-            (toFiniteNumber(left.median_stipend_2025) ?? 0) ||
-          (toFiniteNumber(right.avg_stipend_2025) ?? 0) -
-            (toFiniteNumber(left.avg_stipend_2025) ?? 0),
+    const scoreFor = (institute, prediction) =>
+      combinedRoiChanceScore(
+        profileReady ? prediction : { institute, chancePercentage: 0 },
       );
-    }
+    sorted.sort((left, right) => {
+      const leftPrediction = predictionById.get(String(left.institute_id));
+      const rightPrediction = predictionById.get(String(right.institute_id));
+      return (
+        scoreFor(right, rightPrediction) - scoreFor(left, leftPrediction) ||
+        (rightPrediction?.chancePercentage ?? 0) -
+          (leftPrediction?.chancePercentage ?? 0) ||
+        (placementValue(right, latestPlacementYear(right) ?? 2025) ?? 0) -
+          (placementValue(left, latestPlacementYear(left) ?? 2025) ?? 0) ||
+        (toFiniteNumber(right.median_stipend_2025) ?? 0) -
+          (toFiniteNumber(left.median_stipend_2025) ?? 0)
+      );
+    });
     return sorted.slice(0, 10);
   }, [data.institutes, predictionById, profileReady]);
 
-  useEffect(() => {
-    if (!expanded) return;
-    const closeOnEscape = (event) => {
-      if (event.key === "Escape") setExpanded(null);
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [expanded]);
-
-  const expand = async (institute) => {
-    setAuthMessage("");
-    if (!supabase) {
-      setAuthMessage("Login requires Supabase environment variables to be configured.");
-      router.push("/login?next=/home");
+  const openAnalytics = (institute) => {
+    const instituteId = institute?.institute_id;
+    if (instituteId === null || instituteId === undefined || instituteId === "") {
       return;
     }
-    const { data: session } = await supabase.auth.getSession();
-    if (!session.session) {
-      setAuthMessage("Login is required to unlock expanded analytics.");
-      router.push("/login?next=/home");
-      return;
-    }
-    setExpanded(institute);
+    router.push(
+      `/college-prediction?instituteId=${encodeURIComponent(String(instituteId))}`,
+    );
   };
-
-  const expandedPrediction = expanded
-    ? predictionById.get(String(expanded.institute_id))
-    : null;
-  const expandedPiWeight = expanded
-    ? data.piWeightage.find(
-        (row) => String(row.institute_id) === String(expanded.institute_id),
-      )
-    : null;
-  const expandedCsWeight = expanded
-    ? data.csWeightage.find(
-        (row) => String(row.institute_id) === String(expanded.institute_id),
-      )
-    : null;
-  const expandedSlabs = expanded
-    ? data.academicSlabs.filter(
-        (row) => String(row.institute_id) === String(expanded.institute_id),
-      )
-    : [];
-  const expandedPiCutoffs = expanded
-    ? data.piCutoffs.filter(
-        (row) => String(row.institute_id) === String(expanded.institute_id),
-      )
-    : [];
-  const expandedCsCutoffs = expanded
-    ? data.csCutoffs.filter(
-        (row) => String(row.institute_id) === String(expanded.institute_id),
-      )
-    : [];
 
   return (
     <main className="min-h-screen pb-16">
@@ -237,11 +197,6 @@ export default function HomeDashboard() {
       </section>
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        {authMessage && (
-          <InlineAlert tone="warning" title="Expanded analytics locked" className="mb-5">
-            {authMessage}
-          </InlineAlert>
-        )}
         {profileError && (
           <InlineAlert tone="warning" title="Profile sync issue" className="mb-5">
             {profileError}
@@ -259,12 +214,12 @@ export default function HomeDashboard() {
               Placement & stipend intelligence
             </p>
             <h2 className="mt-1 text-2xl font-black tracking-[-0.03em] text-slate-950">
-              Top 10 programme analytics
+              Top 10 by ROI + call chance
             </h2>
             <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-500">
               {profileReady
-                ? "Ordered by your call probability, then by the latest placement and stipend outcomes."
-                : "Ordered by placement percentage and median stipend. Add your profile to rank by call probability."}
+                ? "Ordered by a combined score of ROI and chance of call, with placement and stipend outcomes as tie-breakers."
+                : "ROI drives the shortlist until you add a profile. Add your profile to combine it with call chance."}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -295,6 +250,11 @@ export default function HomeDashboard() {
           <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {cards.map((institute, index) => {
               const prediction = predictionById.get(String(institute.institute_id));
+              const placementYear = latestPlacementYear(institute);
+              const placementPercent = placementYear
+                ? placementValue(institute, placementYear)
+                : null;
+              const stipendYearList = availableStipendYears(institute);
               return (
                 <Card
                   key={institute.institute_id}
@@ -332,62 +292,50 @@ export default function HomeDashboard() {
                     <div className="flex items-end justify-between gap-3">
                       <div>
                         <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
-                          Placement 2025
+                          Placement {placementYear ?? "latest"}
                         </p>
                         <p className="mt-0.5 text-xl font-black text-slate-950">
-                          {formatPercent(institute.placement_percentage_2025, 1)}
+                          {placementYear
+                            ? formatPercent(placementPercent, 1)
+                            : "N/A"}
                         </p>
                       </div>
-                      <TrendBars
-                        compact
-                        years={YEARS}
-                        values={YEARS.map((year) => institute[`placement_percentage_${year}`])}
-                        tone="emerald"
-                      />
-                    </div>
-                    <div className="mt-3 grid grid-cols-4 gap-1 border-t border-slate-200/70 pt-2">
-                      {YEARS.map((year) => (
-                        <div key={year}>
-                          <p className="text-[8px] font-bold uppercase tracking-wider text-slate-400">
-                            {year}
-                          </p>
-                          <p className="text-[10px] font-bold text-slate-600">
-                            {formatNumber(institute[`placement_percentage_${year}`], 0)}%
-                          </p>
-                        </div>
-                      ))}
+                      <p className="text-[10px] leading-4 text-slate-400">
+                        {placementYear
+                          ? `Most recent placement year in the database (${placementYear})`
+                          : "No placement percentage available"}
+                      </p>
                     </div>
                   </div>
 
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    <div className="rounded-xl border border-slate-100 px-3 py-2">
-                      <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
-                        Avg stipend 2025
-                      </p>
-                      <p className="mt-0.5 text-xs font-bold text-slate-800">
-                        {formatLpa(institute.avg_stipend_2025)}
-                      </p>
+                  <div className="mt-3 rounded-xl border border-slate-100 bg-white px-3 py-2">
+                    <div className="grid grid-cols-[44px_1fr_1fr] gap-x-2 border-b border-slate-100 pb-1.5 text-[8px] font-bold uppercase tracking-wider text-slate-400">
+                      <span>Year</span>
+                      <span>Avg package</span>
+                      <span>Median package</span>
                     </div>
-                    <div className="rounded-xl border border-slate-100 px-3 py-2">
-                      <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
-                        Median stipend 2025
-                      </p>
-                      <p className="mt-0.5 text-xs font-bold text-slate-800">
-                        {formatLpa(institute.median_stipend_2025)}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="mt-2 grid grid-cols-4 gap-1 rounded-lg bg-slate-50/70 px-2 py-1.5">
-                    {YEARS.map((year) => (
-                      <div key={year}>
-                        <p className="text-[8px] font-bold uppercase tracking-wider text-slate-400">
-                          {year}
-                        </p>
-                        <p className="text-[9px] font-bold text-slate-600">
-                          {formatLpa(institute[`avg_stipend_${year}`], 1)}
-                        </p>
+                    {stipendYearList.length === 0 ? (
+                      <p className="pt-2 text-[11px] text-slate-400">N/A</p>
+                    ) : (
+                      <div className="divide-y divide-slate-100">
+                        {stipendYearList.map((year) => (
+                          <div
+                            key={year}
+                            className="grid grid-cols-[44px_1fr_1fr] gap-x-2 py-1.5 text-[10px]"
+                          >
+                            <span className="font-bold text-slate-500">
+                              {year}
+                            </span>
+                            <span className="font-semibold text-slate-700">
+                              {formatLpa(institute[`avg_stipend_${year}`], 1)}
+                            </span>
+                            <span className="font-semibold text-slate-700">
+                              {formatLpa(institute[`median_stipend_${year}`], 1)}
+                            </span>
+                          </div>
+                        ))}
                       </div>
-                    ))}
+                    )}
                   </div>
 
                   {profileReady && prediction && (
@@ -395,6 +343,7 @@ export default function HomeDashboard() {
                       <DifficultyBadge
                         tier={prediction.difficultyTier}
                         status={prediction.gdpiStatus}
+                        percentage={prediction.requiredGdPiPercentage}
                       />
                       <span className="text-[11px] text-slate-500">
                         GD/PI{" "}
@@ -408,10 +357,10 @@ export default function HomeDashboard() {
                   <div className="mt-auto pt-4">
                     <button
                       type="button"
-                      onClick={() => expand(institute)}
+                      onClick={() => openAnalytics(institute)}
                       className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
                     >
-                      <span>Expand full analytics</span>
+                      <span>Expand Analytics</span>
                       <span aria-hidden="true">↗</span>
                     </button>
                   </div>
@@ -423,67 +372,40 @@ export default function HomeDashboard() {
 
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-6">
           <p className="max-w-2xl text-xs leading-5 text-slate-500">
-            Expanded views include PI/CS weightage, academic slabs, and historical cutoffs. Login
-            is required to unlock the full breakdown.
+            Expand Analytics opens the full prediction explorer and scrolls directly to that
+            institute&apos;s scoring breakdown. Sign in is required inside the explorer to view
+            detailed breakdowns.
           </p>
           <Link href="/" className="text-xs font-bold text-indigo-700 hover:text-indigo-800">
             ← Update your profile
           </Link>
         </div>
-      </div>
 
-      {expanded && (
-        <div
-          className="fixed inset-0 z-[60] flex justify-end bg-slate-950/40 backdrop-blur-sm"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setExpanded(null);
-          }}
-        >
-          <aside
-            role="dialog"
-            aria-modal="true"
-            aria-label={`${displayText(expanded.institute_name)} analytics`}
-            className="flex h-full w-full max-w-2xl flex-col bg-slate-50 shadow-2xl"
-          >
-            <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-slate-200 bg-white/95 px-5 py-4 backdrop-blur sm:px-7">
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-                  Full programme analytics
-                </p>
-                <h2 className="mt-1 truncate text-xl font-black tracking-[-0.03em] text-slate-950">
-                  {displayText(expanded.institute_name)}
-                </h2>
-                <p className="mt-1 text-xs text-slate-500">
-                  {displayText(expanded.tier)} · {displayText(expanded.location)} ·{" "}
-                  {formatInteger(expanded.intake)} seats
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setExpanded(null)}
-                className="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50"
-              >
-                Close
-              </button>
+        <div className="mt-8 pb-4">
+          <Card className="donation-note-card flex flex-col gap-4 border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-emerald-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div className="max-w-3xl">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
+                Note from the project
+              </p>
+              <h2 className="mt-1 text-lg font-black tracking-[-0.02em] text-slate-950">
+                Keep the archive free and transparent.
+              </h2>
+              <p className="mt-2 text-xs leading-6 text-slate-600 sm:text-sm">
+                Read the story behind CAT Helper or visit the donation section on the About
+                page to support hosting, verification, and community data cleanup.
+              </p>
             </div>
-            <div className="flex-1 overflow-y-auto thin-scrollbar">
-              <InstituteAnalytics
-                institute={expanded}
-                piWeight={expandedPiWeight}
-                csWeight={expandedCsWeight}
-                slabs={expandedSlabs}
-                piCutoffs={expandedPiCutoffs}
-                csCutoffs={expandedCsCutoffs}
-                prediction={profileReady ? expandedPrediction : null}
-              />
+            <div className="flex flex-wrap gap-2">
+              <Link href="/about" className="btn-secondary">
+                About the project
+              </Link>
+              <Link href="/about#donate" className="btn-primary">
+                Visit donation section
+              </Link>
             </div>
-            <div className="border-t border-slate-200 bg-white px-5 py-3 text-[10px] text-slate-400 sm:px-7">
-              Source archive: 2022–2025 placements, 2023–2025 cutoffs. Always verify with the
-              official institute admission policy.
-            </div>
-          </aside>
+          </Card>
         </div>
-      )}
+      </div>
     </main>
   );
 }

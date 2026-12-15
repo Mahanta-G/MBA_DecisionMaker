@@ -176,7 +176,11 @@ export default function ScoreBreakdown({ result }) {
             Difficulty
           </p>
           <div className="mt-2">
-            <DifficultyBadge tier={result.difficultyTier} status={result.gdpiStatus} />
+            <DifficultyBadge
+              tier={result.difficultyTier}
+              status={result.gdpiStatus}
+              percentage={result.requiredGdPiPercentage}
+            />
           </div>
           {result.unreachable && (
             <p className="mt-1 text-[10px] font-semibold text-rose-600">Unreachable</p>

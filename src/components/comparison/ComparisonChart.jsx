@@ -117,7 +117,7 @@ export default function ComparisonChart({
                 x2={width - margin.right}
                 y1={y}
                 y2={y}
-                stroke="#e2e8f0"
+                stroke="var(--chart-grid)"
                 strokeDasharray="3 4"
               />
               <text
@@ -125,7 +125,7 @@ export default function ComparisonChart({
                 y={y + 4}
                 textAnchor="end"
                 fontSize="10"
-                fill="#94a3b8"
+                fill="var(--chart-muted)"
               >
                 {formatAxis(tick)}
               </text>
@@ -221,7 +221,7 @@ export default function ComparisonChart({
                         cx={x}
                         cy={y}
                         r={4}
-                        fill="#ffffff"
+                        fill="var(--chart-point)"
                         stroke={item.color}
                         strokeWidth={2.5}
                         tabIndex={0}
@@ -253,7 +253,7 @@ export default function ComparisonChart({
           x2={width - margin.right}
           y1={margin.top + plotHeight}
           y2={margin.top + plotHeight}
-          stroke="#cbd5e1"
+          stroke="var(--chart-axis)"
         />
         {COMPARISON_YEARS.map((year, index) => (
           <text
@@ -267,7 +267,7 @@ export default function ComparisonChart({
             textAnchor="middle"
             fontSize="10"
             fontWeight="600"
-            fill="#64748b"
+            fill="var(--chart-label)"
           >
             {year}
           </text>
