@@ -125,6 +125,42 @@ export default function Navbar() {
     setProfileSettings({ section });
   };
 
+  const scrollToDonate = (event) => {
+    if (pathname !== "/about") return;
+    const target = document.getElementById("donate");
+    if (!target) return;
+    event.preventDefault();
+    const menuWasOpen = open;
+    setOpen(false);
+
+    const runScroll = () => {
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      target.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start",
+      });
+      if (window.location.hash !== "#donate") {
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${window.location.search}#donate`,
+        );
+      }
+    };
+
+    // Wait for the mobile menu to close and the layout to settle before
+    // measuring the donation section position.
+    if (menuWasOpen) {
+      window.requestAnimationFrame(() =>
+        window.requestAnimationFrame(runScroll),
+      );
+    } else {
+      runScroll();
+    }
+  };
+
   const signOut = async () => {
     const hadTestUser = Boolean(readTestUser());
     clearTestUser();
@@ -215,6 +251,7 @@ export default function Navbar() {
           <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             <Link
               href="/about#donate"
+              onClick={scrollToDonate}
               title="Any chai or coffee treat is appreciated! Support CAT Helper's hosting & upkeep."
               className="chai-fund group max-[359px]:pr-[5px]"
             >
@@ -375,7 +412,10 @@ export default function Navbar() {
             <div className="mx-auto grid max-w-7xl gap-1">
               <Link
                 href="/about#donate"
-                onClick={() => setOpen(false)}
+                onClick={(event) => {
+                  setOpen(false);
+                  scrollToDonate(event);
+                }}
                 className="chai-menu-card mb-2 flex items-center gap-3 rounded-2xl border border-amber-200 p-3"
               >
                 <span className="chai-cup" aria-hidden="true">
