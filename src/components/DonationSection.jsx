@@ -156,21 +156,23 @@ export default function DonationSection() {
             Support the project
           </p>
           <h2 className="mt-2 text-2xl font-black tracking-[-0.03em]">
-            Keep CAT Helper free
+            Keep CAT Helper free (and the chai flowing)
           </h2>
           <p className="mt-3 text-sm leading-6 text-slate-300">
-            If this tool helped you, you can support hosting and upkeep. Scan the payment
-            QR to contribute, and add a message if you like. Donations and messages are
+            All donations go toward hosting, keeping the lights on, and funding my
+            chai breaks :p If there&apos;s anything left over, it&apos;s definitely
+            getting pumped into upgrading this website XD. Scan the QR to
+            contribute, and add a message if you like — donations and messages are
             checked before they appear on the support board.
           </p>
 
           <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-center">
             <div className="mx-auto w-fit max-w-full overflow-hidden rounded-2xl bg-[#ffffff] p-2.5 shadow-[0_18px_45px_-25px_rgba(0,0,0,0.8)]">
               <Image
-                src="/QR_Payment.png"
+                src="/QR_Payment_new.png"
                 alt="Payment QR code for CAT Helper donations"
-                width={640}
-                height={600}
+                width={661}
+                height={665}
                 sizes="(max-width: 640px) 190px, 210px"
                 className="h-auto w-[190px] max-w-full rounded-xl"
               />
@@ -183,6 +185,7 @@ export default function DonationSection() {
 
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <StatusPill tone="emerald">Independent project</StatusPill>
+            <StatusPill tone="amber">Chai-powered</StatusPill>
             <StatusPill tone="sky">Reviewed before display</StatusPill>
           </div>
         </div>
