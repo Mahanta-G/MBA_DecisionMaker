@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   supabase,
   supabaseKey,
@@ -22,35 +22,15 @@ import { InlineAlert, StatusPill } from "@/components/ui";
 import PasswordInput from "@/components/PasswordInput";
 import { ArrowLeftIcon, CheckIcon } from "@/components/icons";
 import {
-  TEST_ACCOUNT,
   TEST_AUTH_EVENT,
   clearTestUser,
   isTestCredentials,
-  readTestAccount,
   readTestUser,
   writeTestUser,
 } from "@/utils/testAuth";
 
 const USERNAME_TAKEN_MESSAGE =
   "This username is already taken. Please choose a different username.";
-
-const subscribeToTestAccount = (callback) => {
-  window.addEventListener("storage", callback);
-  window.addEventListener(TEST_AUTH_EVENT, callback);
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener(TEST_AUTH_EVENT, callback);
-  };
-};
-
-function getTestAccountSnapshot() {
-  const account = readTestAccount();
-  return `${account.username}\u0000${account.password}`;
-}
-
-function getServerTestAccountSnapshot() {
-  return `${TEST_ACCOUNT.username}\u0000${TEST_ACCOUNT.password}`;
-}
 
 function parseAvailability(data) {
   if (typeof data === "boolean") return data;
@@ -191,13 +171,6 @@ export default function Login() {
   const [checkingExistingSession, setCheckingExistingSession] = useState(true);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [googleError, setGoogleError] = useState("");
-  const testAccountSnapshot = useSyncExternalStore(
-    subscribeToTestAccount,
-    getTestAccountSnapshot,
-    getServerTestAccountSnapshot,
-  );
-  const [testUsername, testPassword] = testAccountSnapshot.split("\u0000");
-  const testAccount = { username: testUsername, password: testPassword };
   const usernameCheckId = useRef(0);
 
   useEffect(() => {
@@ -252,7 +225,7 @@ export default function Login() {
     setGoogleError("");
     if (!supabase) {
       setGoogleError(
-        "Google sign-in is not available right now. Please use email or the demo login.",
+        "Google sign-in is not available right now. Please use email instead.",
       );
       return;
     }
@@ -361,7 +334,7 @@ export default function Login() {
     if (!identifier.includes("@")) {
       setStatus({
         tone: "error",
-        message: `Enter the email address linked to your account, or use the test login (${testAccount.username} / ${testAccount.password}).`,
+        message: "Enter the email address linked to your account.",
       });
       return;
     }
@@ -682,9 +655,7 @@ export default function Login() {
                   maxLength={254}
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  placeholder={
-                    mode === "signin" ? "you@example.com or kaito" : "you@example.com"
-                  }
+                  placeholder="you@example.com"
                   className="field mt-1.5"
                 />
               </label>
@@ -725,14 +696,6 @@ export default function Login() {
                     : "Sign in"}
               </button>
             </form>
-
-            {mode === "signin" && (
-              <div className="mt-4 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/60 px-4 py-3 text-[11px] leading-5 text-slate-600">
-                <span className="font-bold text-indigo-700">Demo login:</span>{" "}
-                username <code className="rounded bg-white px-1 py-0.5">{testAccount.username}</code>{" "}
-                · password <code className="rounded bg-white px-1 py-0.5">{testAccount.password}</code>
-              </div>
-            )}
 
             <div className="mt-5 rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-3 text-[11px] leading-5 text-slate-500">
               You can use the calculator as a guest. Details entered before signing in

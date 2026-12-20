@@ -73,7 +73,7 @@ function buildTestUser() {
   };
 }
 
-export function readTestAccount() {
+function readTestAccount() {
   const overrides = readTestOverrides();
   const username = usernameFromOverrides(overrides);
   const password =
