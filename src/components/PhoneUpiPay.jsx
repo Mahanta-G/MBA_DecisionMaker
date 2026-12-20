@@ -5,7 +5,7 @@ import { useState } from "react";
 const PAYEE_NAME = "Gaurab Mahanta";
 const UPI_ACCOUNTS = [
   { id: "gaurabm789@oksbi", label: "SBI" },
-  { id: "7002060109@jupiteraxis", label: "Jupiter Axis" },
+  { id: "kaito@jupiteraxis", label: "Jupiter Axis" },
 ];
 const UPI_APPS = [
   { id: "gpay", label: "Google Pay", scheme: "tez://upi/pay" },
