@@ -166,6 +166,33 @@ npm run build
 npm run start
 ```
 
+### Deploy to Cloudflare Workers
+
+This repo is configured for Cloudflare Workers via OpenNext (`@opennextjs/cloudflare`) and auto-deploys from GitHub through Cloudflare Workers Builds.
+
+Workers Builds settings:
+
+- **Production branch:** `main`
+- **Build command:** `npx @opennextjs/cloudflare build`
+- **Deploy command:** `npx @opennextjs/cloudflare deploy`
+- **Preview command:** `npx @opennextjs/cloudflare upload`
+
+Cloudflare dashboard environment variables:
+
+- **Build variables and secrets** (`Settings → Build`):
+  - `NEXT_PUBLIC_SUPABASE_URL`
+  - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- **Runtime secrets** (`Settings → Variables and Secrets`):
+  - `SUPABASE_SERVICE_ROLE_KEY` (mark as secret)
+
+Local Workers preview:
+
+```bash
+npm run preview
+```
+
+Local preview reads `.env.local`; `.dev.vars` only sets `NEXTJS_ENV=development`.
+
 ---
 
 ## Supabase data model
