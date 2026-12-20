@@ -47,6 +47,22 @@ function readRequestedNextPath(request) {
   }
 }
 
+function readUserFullName(user) {
+  const metadata = user?.user_metadata ?? {};
+  const candidate =
+    metadata.full_name ?? metadata.name ?? metadata.display_name;
+  return typeof candidate === "string" ? candidate.trim() : "";
+}
+
+function isMissingIdentityColumnError(error) {
+  if (!error) return false;
+  const message = String(error.message ?? "");
+  return (
+    error.code === "PGRST204" ||
+    (/column|schema cache/i.test(message) && /email|full_name/i.test(message))
+  );
+}
+
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get("code");
@@ -84,6 +100,32 @@ export async function GET(request) {
   } catch (error) {
     console.error("Google sign-in callback failed:", error?.message);
     return loginErrorRedirect(request);
+  }
+
+  const identityUpdate = { updated_at: new Date().toISOString() };
+  if (typeof user.email === "string" && user.email.trim()) {
+    identityUpdate.email = user.email.trim();
+  }
+  const fullName = readUserFullName(user);
+  if (fullName) identityUpdate.full_name = fullName;
+  if (identityUpdate.email || identityUpdate.full_name) {
+    try {
+      const { error: identityError } = await supabase
+        .from("user_profiles")
+        .update(identityUpdate)
+        .eq("user_id", user.id);
+      if (identityError && !isMissingIdentityColumnError(identityError)) {
+        console.error(
+          "Could not update profile identity after Google sign-in:",
+          identityError.message,
+        );
+      }
+    } catch (error) {
+      console.error(
+        "Could not update profile identity after Google sign-in:",
+        error?.message,
+      );
+    }
   }
 
   let hasDetails = false;

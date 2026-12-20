@@ -391,9 +391,15 @@ export default function Login() {
           mode === "signup"
             ? signUpUsername
             : authUser.user_metadata?.username ?? username.trim();
+        const metadata = authUser.user_metadata ?? {};
         const { error: profileError } = await syncUserProfileForUser(
           authUser.id,
-          { username: requestedUsername },
+          {
+            username: requestedUsername,
+            email: authUser.email ?? identifier,
+            fullName:
+              metadata.full_name ?? metadata.name ?? metadata.display_name,
+          },
         );
         if (profileError) {
           if (isUniqueUsernameError(profileError)) {

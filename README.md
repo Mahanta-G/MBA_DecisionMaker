@@ -210,7 +210,7 @@ The app reads and writes these tables:
 | `pi_cutoffs` | Historical PI call cutoffs by institute, category, and year |
 | `cs_cutoffs` | Historical final composite cutoffs |
 | `interview_questions` | Community GD/PI question archive |
-| `user_profiles` | Signed-in student profiles |
+| `user_profiles` | Signed-in student profiles (username, email, full name, scores) |
 | `donations` | Public donation leaderboard and About-page donation records |
 | `community_submissions` | Community-contributed B-school data |
 | `community_messages` | Public community messages submitted by signed-in users |

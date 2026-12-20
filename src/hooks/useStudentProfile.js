@@ -34,6 +34,8 @@ const DIVERSITY_FIELDS = [
 ];
 const USER_PROFILE_COLUMNS = [
   "username",
+  "email",
+  "full_name",
   "cat_overall",
   "varc_percentile",
   "dilr_percentile",
@@ -56,6 +58,8 @@ const USER_PROFILE_COLUMNS = [
 export const EMPTY_PROFILE = {
   category: "GEN",
   username: "",
+  email: "",
+  full_name: "",
   cat_overall: null,
   cat_percentile: null,
   varc_percentile: null,
@@ -110,6 +114,12 @@ const hasWindow = () => typeof window !== "undefined";
 const normalizeUsername = (value) =>
   typeof value === "string" ? value.trim() : "";
 
+const normalizeEmail = (value) =>
+  typeof value === "string" ? value.trim() : "";
+
+const normalizeFullName = (value) =>
+  typeof value === "string" ? value.trim() : "";
+
 function normalizeStudentProfile(profile) {
   const source = profile && typeof profile === "object" ? profile : {};
   const normalized = { ...EMPTY_PROFILE };
@@ -130,6 +140,10 @@ function normalizeStudentProfile(profile) {
     normalized[field] = toSmallIntFlag(source[field]);
   });
   normalized.username = normalizeUsername(source.username);
+  normalized.email = normalizeEmail(source.email);
+  normalized.full_name = normalizeFullName(
+    source.full_name ?? source.display_name ?? source.name,
+  );
 
   normalized.category = CATEGORIES.includes(
     String(source.category ?? "").toUpperCase(),
@@ -263,33 +277,86 @@ function createUserProfilePayload(profile, userId) {
   };
 }
 
-function isMissingUsernameColumnError(error) {
+function isMissingProfileColumnError(error, columns) {
   if (!error) return false;
   const message = String(error.message ?? "");
-  return (
-    error.code === "PGRST204" ||
-    (/username/i.test(message) && /column|schema cache/i.test(message))
+  const isColumnError =
+    error.code === "PGRST204" || /column|schema cache/i.test(message);
+  if (!isColumnError) return false;
+  return columns.some((column) =>
+    new RegExp(`\\b${column}\\b`, "i").test(message),
   );
 }
 
-export async function upsertUserProfileForUser(userId, profile) {
+async function upsertUserProfileForUser(userId, profile) {
   if (!supabase) {
     return { error: new Error("Supabase is not configured.") };
   }
   const payload = createUserProfilePayload(profile, userId);
-  let { error } = await supabase
-    .from("user_profiles")
-    .upsert(payload, { onConflict: "user_id" });
+  const runUpsert = () =>
+    supabase.from("user_profiles").upsert(payload, { onConflict: "user_id" });
+  let { error } = await runUpsert();
 
-  if (error && isMissingUsernameColumnError(error)) {
-    const legacyPayload = { ...payload };
-    delete legacyPayload.username;
-    ({ error } = await supabase
-      .from("user_profiles")
-      .upsert(legacyPayload, { onConflict: "user_id" }));
+  for (let attempt = 0; attempt < 3 && error; attempt += 1) {
+    if (
+      "username" in payload &&
+      isMissingProfileColumnError(error, ["username"])
+    ) {
+      delete payload.username;
+    } else if (
+      ("email" in payload || "full_name" in payload) &&
+      isMissingProfileColumnError(error, ["email", "full_name"])
+    ) {
+      delete payload.email;
+      delete payload.full_name;
+    } else {
+      break;
+    }
+    ({ error } = await runUpsert());
   }
 
   return { error };
+}
+
+export async function updateUserProfileFields(userId, fields = {}) {
+  if (!supabase) {
+    return { error: new Error("Supabase is not configured.") };
+  }
+  const payload = { ...fields, updated_at: new Date().toISOString() };
+  const runUpdate = () =>
+    supabase
+      .from("user_profiles")
+      .update(payload)
+      .eq("user_id", userId)
+      .select("user_id");
+  let { data, error } = await runUpdate();
+
+  for (let attempt = 0; attempt < 3 && error; attempt += 1) {
+    if (
+      "username" in payload &&
+      isMissingProfileColumnError(error, ["username"])
+    ) {
+      delete payload.username;
+    } else if (
+      ("email" in payload || "full_name" in payload) &&
+      isMissingProfileColumnError(error, ["email", "full_name"])
+    ) {
+      delete payload.email;
+      delete payload.full_name;
+    } else {
+      break;
+    }
+    ({ data, error } = await runUpdate());
+  }
+
+  if (error) return { error };
+  if (Array.isArray(data) && data.length > 0) return { error: null };
+
+  // No existing profile row: create one from the cached account profile.
+  return upsertUserProfileForUser(userId, {
+    ...readAccountProfileCache(userId),
+    ...fields,
+  });
 }
 
 export { hasProfileData } from "@/utils/profileData";
@@ -300,6 +367,10 @@ export async function syncUserProfileForUser(userId, options = {}) {
   }
 
   const requestedUsername = normalizeUsername(options?.username);
+  const requestedEmail = normalizeEmail(options?.email);
+  const requestedFullName = normalizeFullName(
+    options?.fullName ?? options?.full_name ?? options?.displayName,
+  );
   const guestProfile = readGuestProfile();
   const { data, error } = await supabase
     .from("user_profiles")
@@ -316,6 +387,16 @@ export async function syncUserProfileForUser(userId, options = {}) {
     dbUsername ||
     requestedUsername ||
     normalizeUsername(guestProfile.username);
+  const email =
+    requestedEmail ||
+    dbProfile?.email ||
+    normalizeEmail(guestProfile.email);
+  const fullName =
+    dbProfile?.full_name ||
+    requestedFullName ||
+    normalizeFullName(guestProfile.full_name) ||
+    username;
+  const identity = { email, full_name: fullName };
 
   // Existing account data always wins. Guest details are moved into a new or
   // still-empty account, then cleared so they are not shown after sign-out.
@@ -323,18 +404,21 @@ export async function syncUserProfileForUser(userId, options = {}) {
   if (dbHasDetails) {
     profile = {
       ...dbProfile,
+      ...identity,
       category: guestProfile.category,
       username,
     };
   } else if (guestHasDetails) {
     profile = {
       ...guestProfile,
+      ...identity,
       category: guestProfile.category,
       username,
     };
   } else {
     profile = {
       ...(dbProfile ?? guestProfile),
+      ...identity,
       category: guestProfile.category,
       username,
     };
@@ -428,9 +512,14 @@ export function useStudentProfile() {
         startTransition(() => setProfileState(cachedProfile));
       }
 
+      const metadata = authUser.user_metadata ?? {};
       const { profile: savedProfile, error } = await syncUserProfileForUser(
         authUser.id,
-        { username: authUser.user_metadata?.username },
+        {
+          username: metadata.username,
+          email: authUser.email,
+          fullName: metadata.full_name ?? metadata.name ?? metadata.display_name,
+        },
       );
       if (!mounted.current || syncId !== authSyncId.current) return;
       if (error) {

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/utils/supabaseClient";
 import {
   readAccountProfileCache,
-  upsertUserProfileForUser,
+  updateUserProfileFields,
   writeAccountProfileCache,
 } from "@/hooks/useStudentProfile";
 import { InlineAlert } from "@/components/ui";
@@ -78,36 +78,6 @@ function isUniqueUsernameError(error) {
     (/duplicate key|unique constraint/i.test(message) &&
       /username|user_profiles/i.test(message))
   );
-}
-
-function isMissingUsernameColumnError(error) {
-  if (!error) return false;
-  const message = String(error.message ?? "");
-  return (
-    error.code === "PGRST204" ||
-    (/username/i.test(message) && /column|schema cache/i.test(message))
-  );
-}
-
-async function updateProfileUsername(userId, username) {
-  if (!supabase) return { error: new Error("Supabase is not configured.") };
-  const { data, error } = await supabase
-    .from("user_profiles")
-    .update({ username, updated_at: new Date().toISOString() })
-    .eq("user_id", userId)
-    .select("user_id");
-
-  if (error) {
-    if (isMissingUsernameColumnError(error)) return { error: null };
-    return { error };
-  }
-  if (Array.isArray(data) && data.length > 0) return { error: null };
-
-  // No existing profile row: create one from the cached account profile.
-  return upsertUserProfileForUser(userId, {
-    ...readAccountProfileCache(userId),
-    username,
-  });
 }
 
 function initialIdentity(user) {
@@ -200,6 +170,8 @@ export default function ProfileSettingsDialog({
         writeAccountProfileCache(user.id, {
           ...readAccountProfileCache(user.id),
           username: trimmedUsername,
+          email: user.email ?? "",
+          full_name: trimmedDisplayName || trimmedUsername,
         });
         window.dispatchEvent(new Event(TEST_AUTH_EVENT));
         setProfileStatus({
@@ -224,9 +196,9 @@ export default function ProfileSettingsDialog({
           return;
         }
 
-        const { error: profileError } = await updateProfileUsername(
+        const { error: profileError } = await updateUserProfileFields(
           user.id,
-          trimmedUsername,
+          { username: trimmedUsername },
         );
         if (profileError) {
           if (isUniqueUsernameError(profileError)) {
@@ -250,9 +222,27 @@ export default function ProfileSettingsDialog({
       });
       if (authError) throw authError;
 
+      const { error: identityError } = await updateUserProfileFields(
+        user.id,
+        {
+          username: trimmedUsername,
+          email: user.email ?? "",
+          full_name: trimmedDisplayName || trimmedUsername,
+        },
+      );
+      if (identityError) {
+        if (isUniqueUsernameError(identityError)) {
+          setProfileStatus({ tone: "error", message: USERNAME_TAKEN_MESSAGE });
+          return;
+        }
+        throw identityError;
+      }
+
       writeAccountProfileCache(user.id, {
         ...readAccountProfileCache(user.id),
         username: trimmedUsername,
+        email: user.email ?? "",
+        full_name: trimmedDisplayName || trimmedUsername,
       });
       setProfileStatus({
         tone: "success",
