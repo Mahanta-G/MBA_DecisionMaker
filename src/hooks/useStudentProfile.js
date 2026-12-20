@@ -6,7 +6,7 @@ import { resolveAuthUser } from "@/utils/auth";
 import { TEST_AUTH_EVENT, readTestUser } from "@/utils/testAuth";
 import { hasUserProfileDetails } from "@/utils/profileData";
 
-export const PROFILE_STORAGE_KEY = "cat_helper_guest_profile";
+const PROFILE_STORAGE_KEY = "cat_helper_guest_profile";
 const ACCOUNT_PROFILE_STORAGE_PREFIX = "cat_helper_account_profile:";
 const CATEGORIES = ["GEN", "OBC", "EWS", "SC", "ST"];
 const NUMERIC_FIELDS = [
@@ -110,7 +110,7 @@ const hasWindow = () => typeof window !== "undefined";
 const normalizeUsername = (value) =>
   typeof value === "string" ? value.trim() : "";
 
-export function normalizeStudentProfile(profile) {
+function normalizeStudentProfile(profile) {
   const source = profile && typeof profile === "object" ? profile : {};
   const normalized = { ...EMPTY_PROFILE };
 
@@ -251,7 +251,7 @@ function readProfileForTestUser(testUser) {
   return { ...cached, username: fallbackUsername };
 }
 
-export function createUserProfilePayload(profile, userId) {
+function createUserProfilePayload(profile, userId) {
   const normalized = normalizeStudentProfile(profile);
   const payload = Object.fromEntries(
     USER_PROFILE_COLUMNS.map((column) => [column, normalized[column]]),

@@ -95,46 +95,6 @@ export function Card({ as: Tag = "div", className = "", children, ...props }) {
 }
 
 /**
- * @param {{eyebrow?: *, title?: *, description?: *, actions?: *, children?: *, className?: string}} props
- */
-export function SectionCard({
-  eyebrow = null,
-  title = null,
-  description = null,
-  actions = null,
-  children = null,
-  className = "",
-}) {
-  return (
-    <Card className={className}>
-      {(eyebrow || title || description || actions) && (
-        <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6">
-          <div>
-            {eyebrow && (
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-                {eyebrow}
-              </p>
-            )}
-            {title && (
-              <h2 className="mt-1 text-lg font-bold tracking-[-0.015em] text-slate-900">
-                {title}
-              </h2>
-            )}
-            {description && (
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">
-                {description}
-              </p>
-            )}
-          </div>
-          {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-        </div>
-      )}
-      {children}
-    </Card>
-  );
-}
-
-/**
  * @param {{tier?: *, status?: *, percentage?: *, className?: string}} props
  */
 export function DifficultyBadge({ tier = null, status = null, className = "" }) {
@@ -213,26 +173,6 @@ export function WaitlistBadge({ waitlist = null, className = "" }) {
 }
 
 /**
- * @param {{waitlist?: *, className?: string}} props
- */
-export function WaitlistGap({ waitlist = null, className = "" }) {
-  const gap = toFiniteNumber(waitlist?.gapToHeadline);
-  const buffer = toFiniteNumber(waitlist?.buffer);
-  let text = "N/A · needs 2+ historical years";
-  if (waitlist?.available && gap !== null) {
-    if (gap > 0) text = `${formatNumber(gap, 2)} pts below`;
-    else if (gap < 0) text = `Clears by ${formatNumber(Math.abs(gap), 2)} pts`;
-    else text = "Exactly at cutoff";
-    if (buffer !== null) text += ` · buffer ±${formatNumber(buffer, 2)}`;
-  }
-  return (
-    <p className={`mt-1.5 max-w-48 text-[10px] leading-4 text-slate-500 ${className}`}>
-      {text}
-    </p>
-  );
-}
-
-/**
  * @param {{tier?: *, percentage?: *, className?: string}} props
  */
 export function ChanceBadge({ tier = null, percentage = null, className = "" }) {
@@ -243,7 +183,7 @@ export function ChanceBadge({ tier = null, percentage = null, className = "" }) 
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${tone} ${className}`}
     >
       {tier || "N/A"}
-      {amount !== null && <span className="opacity-70">· {Math.round(amount)}%</span>}
+      {amount !== null && <span>· {Math.round(amount)}%</span>}
     </span>
   );
 }
@@ -394,37 +334,6 @@ export function InlineAlert({
     >
       {title && <p className="font-bold">{title}</p>}
       {children && <div className={title ? "mt-1" : ""}>{children}</div>}
-    </div>
-  );
-}
-
-export function TrendBars({ values, years, tone = "indigo", compact = false }) {
-  const max = Math.max(
-    1,
-    ...values.map((value) => toFiniteNumber(value) ?? 0),
-  );
-  return (
-    <div className={`flex items-end gap-2 ${compact ? "h-14" : "h-24"}`}>
-      {values.map((value, index) => {
-        const parsed = toFiniteNumber(value);
-        const height = parsed === null ? 4 : Math.max(6, (parsed / max) * 100);
-        return (
-          <div key={years[index] ?? index} className="flex flex-1 flex-col items-center gap-1">
-            <div className="flex h-full w-full items-end justify-center">
-              <div
-                className={`w-full max-w-8 rounded-t-md ${
-                  parsed === null ? "bg-slate-200" : TONE_STYLES[tone] ?? TONE_STYLES.indigo
-                }`}
-                style={{ height: `${height}%` }}
-                title={`${years[index] ?? ""}: ${parsed === null ? "N/A" : `${formatNumber(parsed, 1)}%`}`}
-              />
-            </div>
-            <span className="text-[9px] font-semibold text-slate-400">
-              {years[index] ?? ""}
-            </span>
-          </div>
-        );
-      })}
     </div>
   );
 }

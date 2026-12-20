@@ -19,6 +19,9 @@ export default function MilestoneWidget() {
   const { totalUsers } = useSiteStats();
   const view = getMilestoneView(totalUsers);
   const liftForMobileCta = pathname === "/";
+  const popoverHeightClass = liftForMobileCta
+    ? "max-h-[calc(100dvh-11.5rem-env(safe-area-inset-bottom,0px))] lg:max-h-[calc(100dvh-7rem)]"
+    : "max-h-[calc(100dvh-7rem)]";
 
   useEffect(() => {
     if (!open) return;
@@ -31,17 +34,17 @@ export default function MilestoneWidget() {
 
   return (
     <div
-      className={`fixed right-4 z-50 flex flex-col items-end ${
+      className={`fixed right-[calc(1rem+env(safe-area-inset-right,0px))] z-50 flex flex-col items-end ${
         liftForMobileCta
-          ? "bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:bottom-4"
-          : "bottom-4"
+          ? "bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]"
+          : "bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]"
       }`}
     >
       {open && (
         <div
           role="dialog"
           aria-label="Community progress"
-          className="mb-3 max-h-[calc(100vh-6rem)] w-[min(23rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-indigo-200 bg-white p-4 shadow-[0_24px_70px_-24px_rgba(12, 107, 99,0.65)] ring-4 ring-indigo-100/60 thin-scrollbar"
+          className={`mb-3 ${popoverHeightClass} w-[min(23rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-indigo-200 bg-white p-4 shadow-[0_24px_70px_-24px_rgba(12, 107, 99,0.65)] ring-4 ring-indigo-100/60 thin-scrollbar`}
         >
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -60,7 +63,7 @@ export default function MilestoneWidget() {
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close community progress"
-              className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-slate-200 text-sm font-bold text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-200 text-sm font-bold text-slate-500 hover:bg-slate-50 hover:text-slate-800"
             >
               <CloseIcon className="h-3.5 w-3.5" />
             </button>
@@ -110,7 +113,7 @@ export default function MilestoneWidget() {
           <Link
             href="/info-board#milestones"
             onClick={() => setOpen(false)}
-            className="mt-4 flex items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100"
+            className="mt-4 flex items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2.5 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100"
           >
             See all community goals
             <ArrowRightIcon className="h-3.5 w-3.5" />

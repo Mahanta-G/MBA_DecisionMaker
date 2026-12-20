@@ -220,6 +220,47 @@ export function GridIcon({ className = "h-5 w-5" }) {
   );
 }
 
+export function RefreshIcon({ className = "h-4 w-4" }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M20 11a8 8 0 0 0-14.6-3.6L4 9" />
+      <path d="M4 4v5h5" />
+      <path d="M4 13a8 8 0 0 0 14.6 3.6L20 15" />
+      <path d="M20 20v-5h-5" />
+    </svg>
+  );
+}
+
+export function ChaiCupIcon({ className = "h-4 w-4" }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 9.5h11v4.2a4.3 4.3 0 0 1-4.3 4.3H9.3A4.3 4.3 0 0 1 5 13.7V9.5Z" />
+      <path d="M16 10.7h1.3a2.7 2.7 0 0 1 0 5.4H16" />
+      <path className="chai-steam" d="M8.7 3.4c-.8 1.1.8 1.8 0 2.9" />
+      <path className="chai-steam chai-steam--delay" d="M12.3 3.4c-.8 1.1.8 1.8 0 2.9" />
+      <path d="M4 20h13" />
+    </svg>
+  );
+}
+
 export function SortIcon({ direction = null, className = "h-3.5 w-3.5" }) {
   return (
     <svg

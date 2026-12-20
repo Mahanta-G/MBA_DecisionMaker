@@ -1,3 +1,4 @@
+import { isSameOriginRequest, readJsonBody } from "@/utils/apiRequest";
 import { consumeRateLimit, getClientIp } from "@/utils/serverRateLimit";
 import { getWriteClient } from "@/utils/serverSupabase";
 import { INPUT_LIMITS } from "@/utils/validation";
@@ -13,12 +14,23 @@ function jsonResponse(body, status = 200, extraHeaders = {}) {
 }
 
 export async function POST(request) {
-  let body = null;
-  try {
-    body = await request.json();
-  } catch {
-    return jsonResponse({ message: "Invalid donation request." }, 400);
+  if (!isSameOriginRequest(request)) {
+    return jsonResponse({ message: "Invalid donation request." }, 403);
   }
+
+  const parsed = await readJsonBody(request, 8 * 1024);
+  if (!parsed.ok) {
+    return jsonResponse(
+      {
+        message:
+          parsed.status === 413
+            ? "Donation request is too large."
+            : "Invalid donation request.",
+      },
+      parsed.status,
+    );
+  }
+  const body = parsed.body;
 
   const donorName =
     typeof body?.donorName === "string" ? body.donorName.trim() : "";
@@ -53,19 +65,26 @@ export async function POST(request) {
     );
   }
 
-  const amount =
+  const rawAmount =
     typeof body?.amount === "number" ? body.amount : Number(body?.amount);
-  if (!Number.isFinite(amount) || amount <= 0) {
+  if (!Number.isFinite(rawAmount) || rawAmount <= 0) {
     return jsonResponse(
       { message: "Enter a donation amount greater than 0." },
       400,
     );
   }
-  if (amount > INPUT_LIMITS.donationMaxAmount) {
+  if (rawAmount > INPUT_LIMITS.donationMaxAmount) {
     return jsonResponse(
       {
         message: `Donation amount must be at most ${INPUT_LIMITS.donationMaxAmount.toLocaleString("en-IN")}.`,
       },
+      400,
+    );
+  }
+  const amount = Math.round(rawAmount * 100) / 100;
+  if (amount <= 0) {
+    return jsonResponse(
+      { message: "Enter a donation amount greater than 0." },
       400,
     );
   }

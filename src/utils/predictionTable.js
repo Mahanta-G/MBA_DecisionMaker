@@ -1,6 +1,6 @@
 ﻿import { piCallScore, toFiniteNumber } from "@/utils/format";
 
-export const DIFFICULTY_RANK = {
+const DIFFICULTY_RANK = {
   Toddler: 0,
   Easy: 1,
   Normal: 2,
@@ -39,7 +39,7 @@ export function roiRatioForInstitute(institute) {
  * chance, half normalised ROI (a 2.0x stipend-to-fees ratio scores 100).
  * Missing inputs fall back to 0 for that half instead of producing NaN.
  */
-export function combinedRoiChanceScore(prediction) {
+function combinedRoiChanceScore(prediction) {
   const chance = toFiniteNumber(prediction?.chancePercentage);
   const safeChance =
     chance === null ? 0 : Math.min(100, Math.max(0, chance));
@@ -49,7 +49,7 @@ export function combinedRoiChanceScore(prediction) {
   return safeChance * 0.5 + roiScore * 0.5;
 }
 
-export function tierScoreForInstitute(institute) {
+function tierScoreForInstitute(institute) {
   const rawTier = String(institute?.tier ?? "");
   const match = rawTier.match(/tier\s*([0-9]+(?:\.[0-9]+)?)/i);
   if (!match) return 50;
@@ -76,7 +76,7 @@ export function isReachablePrediction(prediction) {
  * lower required GD/PI (20%) and higher ROI (20%). Everything is normalised to
  * 0-100 so the components remain comparable.
  */
-export function homeRankingScore(prediction) {
+function homeRankingScore(prediction) {
   const tierScore = tierScoreForInstitute(prediction?.institute);
   const requiredGdpi = toFiniteNumber(prediction?.requiredGdPiPercentage);
   const gdpiScore =

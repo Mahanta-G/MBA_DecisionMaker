@@ -69,7 +69,12 @@ function ComparisonTable({ colleges, rows }) {
 
   return (
     <Card className="overflow-hidden">
-      <div className="max-h-[68vh] overflow-auto thin-scrollbar">
+      <div
+        className="max-h-[68vh] overflow-auto thin-scrollbar"
+        role="region"
+        aria-label="Selected colleges comparison table"
+        tabIndex={0}
+      >
         <table className="w-full min-w-[820px] border-collapse text-left text-sm">
           <thead>
             <tr>
@@ -592,7 +597,7 @@ export default function CollegeComparison() {
           <p className="text-xs text-slate-500">
             Want the full score breakdown for one college?
           </p>
-          <Link href="/college-prediction" className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700">
+          <Link href="/college-prediction" className="-mx-1 -my-2 inline-flex items-center gap-1.5 px-1 py-2 text-xs font-bold text-indigo-700">
             Open the full college list
             <ArrowRightIcon className="h-3.5 w-3.5" />
           </Link>

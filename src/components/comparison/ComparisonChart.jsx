@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { formatNumber, toFiniteNumber } from "@/utils/format";
 
-export const COMPARISON_YEARS = [2022, 2023, 2024, 2025];
+const COMPARISON_YEARS = [2022, 2023, 2024, 2025];
 
 const SERIES_COLORS = ["#0f8377", "#2f7d8f", "#bd7f33", "#b65b49", "#87618f"];
 

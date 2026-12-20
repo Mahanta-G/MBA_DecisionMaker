@@ -375,7 +375,7 @@ export default function HomeDashboard() {
             &ldquo;See details&rdquo; opens the full college list and jumps to that college&apos;s
             score breakdown. A free account is needed there to see the full breakdown.
           </p>
-          <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 hover:text-indigo-800">
+          <Link href="/" className="-mx-1 -my-2 inline-flex items-center gap-1.5 px-1 py-2 text-xs font-bold text-indigo-700 hover:text-indigo-800">
             <ArrowLeftIcon className="h-3.5 w-3.5" />
             Update my details
           </Link>

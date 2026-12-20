@@ -1,4 +1,4 @@
-export const PROFILE_DETAIL_FIELDS = [
+const PROFILE_DETAIL_FIELDS = [
   "cat_overall",
   "cat_percentile",
   "overall_marks",

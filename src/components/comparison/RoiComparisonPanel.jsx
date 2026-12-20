@@ -23,7 +23,7 @@ function SegmentedButton({ active, onClick, children }) {
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold transition ${
+      className={`inline-flex min-h-8 min-w-11 items-center justify-center rounded-lg px-3 py-1.5 text-[10px] font-bold transition ${
         active
           ? "bg-indigo-600 text-white shadow-sm"
           : "bg-white text-slate-600 hover:text-indigo-700"
@@ -117,7 +117,7 @@ export default function RoiComparisonPanel({
             <button
               type="button"
               onClick={onRemove}
-              className="rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-bold text-slate-500 hover:border-rose-200 hover:text-rose-600"
+              className="inline-flex min-h-8 items-center justify-center rounded-lg border border-slate-200 px-3 py-1.5 text-[10px] font-bold text-slate-500 hover:border-rose-200 hover:text-rose-600"
               aria-label={`Remove comparison ${index + 1}`}
             >
               Remove
@@ -191,7 +191,7 @@ export default function RoiComparisonPanel({
           <button
             type="button"
             onClick={shuffle}
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-bold text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
+            className="inline-flex min-h-8 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[10px] font-bold text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
           >
             Try other colleges
           </button>

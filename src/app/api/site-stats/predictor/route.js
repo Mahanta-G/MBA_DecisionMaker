@@ -1,10 +1,18 @@
 import { incrementPredictorRuns } from "@/utils/siteStatsServer";
+import { isSameOriginRequest } from "@/utils/apiRequest";
 import { consumeRateLimit, getClientIp } from "@/utils/serverRateLimit";
 
 const PREDICTOR_WINDOW_MS = 60 * 1000;
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 
 export async function POST(request) {
+  if (!isSameOriginRequest(request)) {
+    return Response.json(
+      { error: "forbidden" },
+      { status: 403, headers: NO_STORE_HEADERS },
+    );
+  }
+
   const ipLimit = consumeRateLimit(`predictor:ip:${getClientIp(request)}`, {
     limit: 10,
     windowMs: PREDICTOR_WINDOW_MS,

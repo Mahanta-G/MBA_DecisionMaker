@@ -1,4 +1,4 @@
-export const MILESTONES = [
+const MILESTONES = [
   {
     target: 100,
     key: "playlist",
@@ -54,7 +54,7 @@ export const MILESTONES = [
 export const MILESTONE_EXPLANATION =
   "This is a small, independent project, so every member helps it grow. At 100 members, the free CAT preparation playlist opens for everyone. At 1,000, 10,000, 100,000, and 200,000 members, the community votes on the next feature to build. Share your ideas in the message box to help choose what comes next.";
 
-export function toSafeCount(value) {
+function toSafeCount(value) {
   if (value === null || value === undefined || value === "") return 0;
   const parsed = Number(value);
   if (!Number.isFinite(parsed) || parsed < 0) return 0;

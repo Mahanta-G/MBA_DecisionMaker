@@ -22,7 +22,7 @@ export default function SortableHeader({
       <button
         type="button"
         onClick={() => onSort(sortKey)}
-        className="group inline-flex items-center gap-1.5 text-left font-bold uppercase tracking-[0.12em] transition hover:text-indigo-700"
+        className="group -mx-1 -my-2.5 inline-flex items-center gap-1.5 px-1 py-2.5 text-left font-bold uppercase tracking-[0.12em] transition hover:text-indigo-700"
         title={`Sort by ${label} (${
           active && direction === "asc" ? "descending" : "ascending"
         } next)`}

@@ -1,15 +1,13 @@
-import { formatCurrency, formatInteger } from "@/utils/format";
-
 const isPresent = (value) =>
   value !== null && value !== undefined && value !== "";
 
-export const toNumberOrNull = (value) => {
+const toNumberOrNull = (value) => {
   if (!isPresent(value)) return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 };
 
-export const toTextOrNull = (value) => {
+const toTextOrNull = (value) => {
   if (!isPresent(value)) return null;
   const text = String(value).trim();
   return text || null;
@@ -61,7 +59,7 @@ function parseExtraDetails(row) {
   return {};
 }
 
-export const CONTRIBUTION_FIELDS = [
+const CONTRIBUTION_FIELDS = [
   "fees",
   "intake",
   "intake_diversity",
@@ -269,14 +267,4 @@ export function buildCommunityMessages(rows) {
     })
     .filter((row) => row.message)
     .sort((left, right) => toTimestamp(right.createdAt) - toTimestamp(left.createdAt));
-}
-
-export function formatDonationAmount(hasAmount, amount) {
-  void hasAmount;
-  const parsed = Number(amount ?? 0);
-  return formatCurrency(Number.isFinite(parsed) ? parsed : 0);
-}
-
-export function formatContributionCount(count) {
-  return formatInteger(count);
 }

@@ -162,7 +162,7 @@ export function metricValue(institute, prediction, metricKey) {
   }
 }
 
-export function seededRandom(seed) {
+function seededRandom(seed) {
   let value = Math.max(1, Math.floor(Number(seed) || 1)) % 2147483647;
   return () => {
     value = (value * 16807) % 2147483647;
@@ -170,7 +170,7 @@ export function seededRandom(seed) {
   };
 }
 
-export function shuffleWithSeed(items, seed) {
+function shuffleWithSeed(items, seed) {
   const list = Array.isArray(items) ? [...items] : [];
   const random = seededRandom(seed);
   for (let index = list.length - 1; index > 0; index -= 1) {

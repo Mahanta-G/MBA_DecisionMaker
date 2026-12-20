@@ -233,7 +233,7 @@ function FlagPills({
           type="button"
           aria-pressed={active}
           onClick={() => onChange(1)}
-          className={`rounded-md px-2.5 py-1 text-[10px] font-bold ${
+          className={`inline-flex min-h-8 min-w-11 items-center justify-center rounded-md px-3 py-1.5 text-[10px] font-bold ${
             active ? "bg-slate-900 text-white shadow-sm" : "text-slate-500 hover:text-slate-800"
           }`}
         >
@@ -243,7 +243,7 @@ function FlagPills({
           type="button"
           aria-pressed={!active}
           onClick={() => onChange(0)}
-          className={`rounded-md px-2.5 py-1 text-[10px] font-bold ${
+          className={`inline-flex min-h-8 min-w-11 items-center justify-center rounded-md px-3 py-1.5 text-[10px] font-bold ${
             !active ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"
           }`}
         >
@@ -424,7 +424,7 @@ export default function Home() {
   };
 
   return (
-    <main className="min-h-[calc(100vh-4rem)] pb-28 lg:pb-10">
+    <main className="min-h-[calc(100dvh-4rem)] pb-28 lg:pb-10">
       <section className="landing-hero relative overflow-hidden border-b border-slate-200/80 bg-white">
         <div className="relative mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[1.35fr_.65fr] lg:items-center lg:px-8 lg:py-16">
           <div>
@@ -478,7 +478,7 @@ export default function Home() {
       <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[420px_minmax(0,1fr)] lg:px-8">
         <aside
           id="profile-details"
-          className="scroll-mt-24 lg:sticky lg:top-24 lg:h-fit"
+          className="min-w-0 scroll-mt-24 lg:sticky lg:top-24 lg:h-fit"
         >
           <Card className="overflow-hidden">
             <div className="border-b border-slate-100 px-5 py-5 sm:px-6">
@@ -672,7 +672,7 @@ export default function Home() {
           </Card>
         </aside>
 
-        <section id="top-colleges" className="scroll-mt-24">
+        <section id="top-colleges" className="min-w-0 scroll-mt-24">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3 px-1">
             <div>
               <h2 className="text-2xl font-black tracking-[-0.03em] text-slate-950">
@@ -877,7 +877,7 @@ export default function Home() {
                                 href={`/college-prediction?instituteId=${encodeURIComponent(
                                   String(result.institute.institute_id ?? ""),
                                 )}`}
-                                className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 hover:text-indigo-900"
+                                className="mt-1 -mx-1 inline-flex min-h-9 items-center gap-1 px-1 py-2 text-[11px] font-bold text-indigo-700 hover:text-indigo-900"
                               >
                                 View full breakdown
                                 <ArrowUpRightIcon className="h-3.5 w-3.5" />
@@ -1052,7 +1052,7 @@ Latest average stipend
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 shadow-[0_-18px_40px_-30px_rgba(48,40,28,0.35)] lg:hidden">
-        <div className="mx-auto flex max-w-7xl gap-3 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+        <div className="safe-x mx-auto flex max-w-7xl gap-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <Link
             href="/home"
             className={`${user ? "btn-primary" : "btn-secondary"} flex-1`}

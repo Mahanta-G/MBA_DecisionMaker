@@ -1,5 +1,5 @@
-export const TEST_USER_STORAGE_KEY = "cat_helper_test_user";
-export const TEST_PROFILE_STORAGE_KEY = "cat_helper_test_profile";
+const TEST_USER_STORAGE_KEY = "cat_helper_test_user";
+const TEST_PROFILE_STORAGE_KEY = "cat_helper_test_profile";
 export const TEST_ACCOUNT = {
   username: "kaito",
   password: "1234",

@@ -979,7 +979,7 @@ export default function CollegePrediction() {
                 ? "Click a column heading to sort."
                 : "Default order: return on investment and chance of a call. Click a column heading to sort."}
             </p>
-            <div className="relative">
+            <div className="relative w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setColumnsOpen((open) => !open)}
@@ -1125,7 +1125,7 @@ export default function CollegePrediction() {
 
       {loginPrompt && (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-4"
+          className="safe-overlay fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-slate-950/60"
           role="dialog"
           aria-modal="true"
           aria-labelledby="breakdown-login-title"

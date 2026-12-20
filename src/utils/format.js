@@ -43,14 +43,6 @@ export function formatCurrency(value) {
   }).format(parsed);
 }
 
-export function formatMonths(value) {
-  const parsed = toFiniteNumber(value);
-  if (parsed === null) return "N/A";
-  if (parsed < 12) return `${formatInteger(parsed)} mo`;
-  const years = parsed / 12;
-  return `${formatNumber(years, 1)} yrs`;
-}
-
 export function displayText(value, fallback = "N/A") {
   if (!isPresent(value)) return fallback;
   return String(value);
@@ -60,10 +52,6 @@ export function clampPercent(value) {
   const parsed = toFiniteNumber(value);
   if (parsed === null) return 0;
   return Math.min(100, Math.max(0, parsed));
-}
-
-export function pctWidth(value) {
-  return `${clampPercent(value)}%`;
 }
 
 export function piCallLabel(result) {

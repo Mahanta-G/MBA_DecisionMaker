@@ -18,7 +18,7 @@ export default function Footer() {
           <nav aria-label="Footer" className="flex items-center gap-4">
             <Link
               href="/about"
-              className="font-bold text-indigo-700 transition hover:text-indigo-900"
+              className="-mx-1 inline-flex min-h-8 items-center px-1 font-bold text-indigo-700 transition hover:text-indigo-900"
             >
               Our story
             </Link>
@@ -27,7 +27,7 @@ export default function Footer() {
 
         <div className="flex flex-wrap items-center justify-center gap-2">
           <span
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5"
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-2"
             title="How many times the website has been opened"
           >
             <span className="text-[10px] font-bold tracking-[0.04em] text-slate-400">
@@ -38,7 +38,7 @@ export default function Footer() {
             </span>
           </span>
           <span
-            className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5"
+            className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-2"
             title="Different devices that have visited the website"
           >
             <span className="text-[10px] font-bold tracking-[0.04em] text-sky-600">
@@ -50,7 +50,7 @@ export default function Footer() {
           </span>
           <Link
             href="/info-board#milestones"
-            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 transition hover:border-emerald-300 hover:bg-emerald-100"
+            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 transition hover:border-emerald-300 hover:bg-emerald-100"
             title="Registered members on CAT Helper"
           >
             <span className="text-[10px] font-bold tracking-[0.04em] text-emerald-600">
@@ -61,7 +61,7 @@ export default function Footer() {
             </span>
           </Link>
           <span
-            className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5"
+            className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-2"
             title="How many times the call calculator has been used"
           >
             <span className="text-[10px] font-bold tracking-[0.04em] text-amber-600">

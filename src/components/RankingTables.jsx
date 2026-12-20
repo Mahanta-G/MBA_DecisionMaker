@@ -56,6 +56,9 @@ export function DonationLeaderboard({ rows = [], scrollable = false }) {
       className={`overflow-x-auto thin-scrollbar ${
         scrollable ? "max-h-[60vh] overflow-y-auto" : ""
       }`}
+      role="region"
+      aria-label="Public donations leaderboard"
+      tabIndex={0}
     >
       <table className="w-full min-w-[560px] text-left text-xs">
         <thead className="sticky top-0 bg-slate-50 text-[10px] tracking-wider text-slate-400">
@@ -104,6 +107,9 @@ export function ContributionLeaderboard({ rows = [], scrollable = false }) {
       className={`overflow-x-auto thin-scrollbar ${
         scrollable ? "max-h-[60vh] overflow-y-auto" : ""
       }`}
+      role="region"
+      aria-label="Community contributors leaderboard"
+      tabIndex={0}
     >
       <table className="w-full min-w-[560px] text-left text-xs">
         <thead className="sticky top-0 bg-slate-50 text-[10px] tracking-wider text-slate-400">

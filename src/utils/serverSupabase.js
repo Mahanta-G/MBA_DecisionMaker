@@ -28,11 +28,11 @@ function createServerClient(key) {
   });
 }
 
-export function hasServiceRoleKey() {
+function hasServiceRoleKey() {
   return Boolean(supabaseUrl && serviceKey);
 }
 
-export function getServiceRoleClient() {
+function getServiceRoleClient() {
   if (!hasServiceRoleKey()) return null;
   if (!serviceClient) serviceClient = createServerClient(serviceKey);
   return serviceClient;

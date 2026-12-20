@@ -1,3 +1,4 @@
+import { isSameOriginRequest, readJsonBody } from "@/utils/apiRequest";
 import {
   EMPTY_SITE_STATS,
   getSiteStatsCached,
@@ -18,12 +19,21 @@ async function currentStats() {
 }
 
 export async function POST(request) {
-  let body = null;
-  try {
-    body = await request.json();
-  } catch {
-    body = null;
+  if (!isSameOriginRequest(request)) {
+    return Response.json(
+      { error: "forbidden" },
+      { status: 403, headers: NO_STORE_HEADERS },
+    );
   }
+
+  const parsed = await readJsonBody(request, 2 * 1024);
+  if (!parsed.ok) {
+    return Response.json(
+      { error: parsed.error },
+      { status: parsed.status, headers: NO_STORE_HEADERS },
+    );
+  }
+  const body = parsed.body;
 
   const visitorId =
     typeof body?.visitorId === "string" ? body.visitorId.trim() : "";

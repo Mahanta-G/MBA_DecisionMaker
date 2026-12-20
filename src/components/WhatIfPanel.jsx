@@ -42,7 +42,7 @@ function RangeControl({
         step={step}
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="mt-2.5 w-full cursor-pointer accent-indigo-600"
+        className="mt-1.5 h-8 w-full cursor-pointer accent-indigo-600"
         aria-label={label}
       />
       {hint && <span className="mt-1 block text-[10px] leading-4 text-slate-400">{hint}</span>}
@@ -59,7 +59,7 @@ function FlagToggle({ label, active, onChange }) {
           type="button"
           aria-pressed={active}
           onClick={() => onChange(1)}
-          className={`rounded-md px-2.5 py-1 text-[10px] font-bold ${
+          className={`inline-flex min-h-8 min-w-11 items-center justify-center rounded-md px-3 py-1.5 text-[10px] font-bold ${
             active ? "bg-indigo-600 text-white shadow-sm" : "text-slate-500 hover:text-slate-800"
           }`}
         >
@@ -69,7 +69,7 @@ function FlagToggle({ label, active, onChange }) {
           type="button"
           aria-pressed={!active}
           onClick={() => onChange(0)}
-          className={`rounded-md px-2.5 py-1 text-[10px] font-bold ${
+          className={`inline-flex min-h-8 min-w-11 items-center justify-center rounded-md px-3 py-1.5 text-[10px] font-bold ${
             !active ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"
           }`}
         >
@@ -153,9 +153,11 @@ export default function WhatIfPanel({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <StatusPill tone={dirty ? "amber" : "slate"} className="hidden sm:inline-flex">
-            {dirty ? "Previewing changes" : "Your saved details"}
-          </StatusPill>
+          <span className="hidden sm:inline-flex">
+            <StatusPill tone={dirty ? "amber" : "slate"}>
+              {dirty ? "Previewing changes" : "Your saved details"}
+            </StatusPill>
+          </span>
           <span
             aria-hidden="true"
             className="grid h-7 w-7 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition duration-200 group-open:rotate-180"

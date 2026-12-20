@@ -343,7 +343,7 @@ export default function ProfileSettingsDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[100] overflow-y-auto bg-slate-950/60 p-4 thin-scrollbar"
+      className="safe-overlay fixed inset-0 z-[100] overflow-y-auto bg-slate-950/60 thin-scrollbar"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -380,7 +380,7 @@ export default function ProfileSettingsDialog({
               type="button"
               onClick={onClose}
               aria-label="Close profile settings"
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-500 transition hover:bg-slate-50 hover:text-slate-800"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 sm:h-8 sm:w-8"
             >
               <CloseIcon className="h-4 w-4" />
             </button>

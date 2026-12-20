@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 
-export const THEME_STORAGE_KEY = "cat_helper_theme";
+const THEME_STORAGE_KEY = "cat_helper_theme";
 
 const ThemeContext = createContext({
   theme: "light",

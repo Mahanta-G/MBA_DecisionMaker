@@ -453,7 +453,7 @@ export default function Login() {
 
   if (checkingExistingSession) {
     return (
-      <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-slate-50 px-4 py-10 sm:px-6">
+      <main className="flex min-h-[calc(100dvh-4rem)] items-center justify-center bg-slate-50 px-4 py-10 sm:px-6">
         <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-[0_30px_80px_-50px_rgba(36, 31, 24,0.45)]">
           <div
             className="mx-auto h-10 w-10 rounded-xl border border-indigo-100 bg-indigo-50"
@@ -475,7 +475,7 @@ export default function Login() {
   }
 
   return (
-    <main className="min-h-[calc(100vh-4rem)] bg-slate-50 px-4 py-10 sm:px-6">
+    <main className="min-h-[calc(100dvh-4rem)] bg-slate-50 px-4 py-10 sm:px-6">
       <div className="mx-auto grid max-w-6xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_30px_80px_-50px_rgba(36, 31, 24,0.45)] lg:grid-cols-[1.05fr_.95fr]">
         <section className="relative hidden overflow-hidden bg-slate-950 p-10 text-white lg:block">
           <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-indigo-500/20 blur-3xl" />
@@ -619,6 +619,9 @@ export default function Login() {
                       minLength={3}
                       maxLength={30}
                       autoComplete="username"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
                       value={username}
                       onChange={(event) => {
                         setUsername(event.target.value);
@@ -673,6 +676,9 @@ export default function Login() {
                   required
                   type={mode === "signin" ? "text" : "email"}
                   autoComplete={mode === "signin" ? "username" : "email"}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   maxLength={254}
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
@@ -736,11 +742,11 @@ export default function Login() {
             </div>
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
-              <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 hover:text-indigo-800">
+              <Link href="/" className="-my-2 inline-flex items-center gap-1.5 py-2 text-xs font-bold text-indigo-700 hover:text-indigo-800">
                 <ArrowLeftIcon className="h-3.5 w-3.5" />
                 Keep browsing as guest
               </Link>
-              <Link href="/home" className="text-xs font-semibold text-slate-500 hover:text-slate-700">
+              <Link href="/home" className="-my-2 inline-flex items-center py-2 text-xs font-semibold text-slate-500 hover:text-slate-700">
                 My dashboard
               </Link>
             </div>

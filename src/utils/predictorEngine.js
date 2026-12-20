@@ -1,4 +1,4 @@
-﻿export const TOTAL_CAT_MAX_MARKS = 204;
+﻿const TOTAL_CAT_MAX_MARKS = 204;
 
 const LEVELS = ["10th", "12th", "grad"];
 const LEVEL_LABELS = {
@@ -448,7 +448,7 @@ const weightValue = (row, key) => Math.max(0, number(row?.[key]));
  * Authoritative maximum academic points for each level in a stage.
  * Individual class weights win; otherwise acad_profile_weight is split 1/3.
  */
-export function getAcademicLevelWeights(weightRow) {
+function getAcademicLevelWeights(weightRow) {
   const levelWeights = {
     "10th": weightValue(weightRow, "class_10_weight"),
     "12th": weightValue(weightRow, "class_12_weight"),
@@ -900,7 +900,7 @@ const movementSummary = (history) => {
   };
 };
 
-export function evaluateInstitute(profile = {}, instituteBundle = {}) {
+function evaluateInstitute(profile = {}, instituteBundle = {}) {
   profile = profile ?? {};
   instituteBundle = instituteBundle ?? {};
 
@@ -1390,7 +1390,7 @@ const buildTargetProfileBreakdown = (calculation, diversity, factor) => {
  * The actual-mode evaluator continues to use the latest published cutoff; this
  * forward-looking mode may use a YoY-projected call threshold.
  */
-export function evaluateInstituteTarget(profile = {}, instituteBundle = {}) {
+function evaluateInstituteTarget(profile = {}, instituteBundle = {}) {
   profile = profile ?? {};
   instituteBundle = instituteBundle ?? {};
 
@@ -1790,6 +1790,4 @@ export function rankInstitutesForStudent(
     )
     .sort(compare);
 }
-
-export const predictInstitutes = rankInstitutesForStudent;
 

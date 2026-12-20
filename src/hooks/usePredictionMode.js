@@ -2,7 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 
-export const PREDICTION_MODE_STORAGE_KEY = "cat_helper_prediction_mode";
+const PREDICTION_MODE_STORAGE_KEY = "cat_helper_prediction_mode";
 
 export const PREDICTION_MODES = [
   {

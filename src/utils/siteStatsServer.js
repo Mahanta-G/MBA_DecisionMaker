@@ -19,7 +19,7 @@ function parseCount(value) {
   return Math.floor(parsed);
 }
 
-export function normalizeSiteStats(data) {
+function normalizeSiteStats(data) {
   if (typeof data === "number" || typeof data === "string") {
     const numeric = parseCount(data);
     if (numeric !== null) {
@@ -59,7 +59,7 @@ export function normalizeSiteStats(data) {
   };
 }
 
-export function mergeSiteStats(previous, update) {
+function mergeSiteStats(previous, update) {
   const base = previous ?? EMPTY_SITE_STATS;
   return {
     totalUsers: update.totalUsers ?? base.totalUsers ?? 0,
@@ -68,10 +68,6 @@ export function mergeSiteStats(previous, update) {
       update.totalUniqueVisits ?? base.totalUniqueVisits ?? 0,
     predictorRuns: update.predictorRuns ?? base.predictorRuns ?? 0,
   };
-}
-
-export function getCachedSiteStats() {
-  return statsCache.data;
 }
 
 function applyMutationResult(data) {

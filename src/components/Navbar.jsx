@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -9,7 +9,12 @@ import { resolveAuthUser } from "@/utils/auth";
 import { clearGuestProfile } from "@/hooks/useStudentProfile";
 import { useTheme } from "@/components/ThemeProvider";
 import ProfileSettingsDialog from "@/components/ProfileSettingsDialog";
-import { ChevronDownIcon, ChevronRightIcon } from "@/components/icons";
+import {
+  ArrowUpRightIcon,
+  ChaiCupIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+} from "@/components/icons";
 import {
   TEST_ACCOUNT,
   TEST_AUTH_EVENT,
@@ -205,140 +210,181 @@ export default function Navbar() {
             ))}
           </div>
 
-          <div className="hidden items-center gap-3 xl:flex">
-            {!authReady ? (
-              <span
-                className="h-10 w-28 rounded-xl bg-slate-100"
-                aria-hidden="true"
-              />
-            ) : user ? (
-              <div className="relative" ref={profileMenuRef}>
-                <button
-                  type="button"
-                  onClick={() => setProfileMenuOpen((value) => !value)}
-                  aria-expanded={profileMenuOpen}
-                  aria-haspopup="menu"
-                  aria-label="Open profile settings menu"
-                  className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-left transition hover:border-slate-300 hover:bg-slate-50"
-                >
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-indigo-600 text-xs font-black text-white">
-                    {displayInitial}
-                  </span>
-                  <span className="max-w-36">
-                    <span className="block text-[9px] font-bold uppercase tracking-[0.14em] text-slate-400">
-                      Signed in
-                    </span>
-                    <span className="block truncate text-xs font-semibold text-slate-700">
-                      {displayIdentity}
-                    </span>
-                  </span>
-                  <ChevronDownIcon
-                    className={`h-3.5 w-3.5 text-slate-400 transition-transform ${profileMenuOpen ? "rotate-180" : ""}`}
-                  />
-                </button>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <Link
+              href="/about#donate"
+              title="Any chai or coffee treat is appreciated! Support CAT Helper's hosting & upkeep."
+              className="chai-fund group max-[359px]:pr-[5px]"
+            >
+              <span className="chai-cup" aria-hidden="true">
+                <ChaiCupIcon className="h-[18px] w-[18px]" />
+              </span>
+              <span className="hidden flex-col items-start leading-none min-[360px]:flex">
+                <span className="text-[11px] font-black tracking-[-0.01em] text-amber-900">
+                  Chai fund
+                </span>
+                <span className="mt-1 hidden whitespace-nowrap text-[9px] font-bold tracking-[0.01em] text-amber-700 min-[500px]:block xl:hidden">
+                  Any treat is appreciated!
+                </span>
+              </span>
+              <span className="sr-only min-[360px]:hidden">
+                Chai fund — any treat is appreciated!
+              </span>
+            </Link>
 
-                {profileMenuOpen && (
-                  <div
-                    role="menu"
-                    aria-label="Account menu"
-                    className="profile-menu pop-in absolute right-0 z-50 mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_24px_60px_-30px_rgba(36, 31, 24,0.55)]"
+            <div className="hidden items-center xl:flex">
+              {!authReady ? (
+                <span
+                  className="h-10 w-28 rounded-xl bg-slate-100"
+                  aria-hidden="true"
+                />
+              ) : user ? (
+                <div className="relative" ref={profileMenuRef}>
+                  <button
+                    type="button"
+                    onClick={() => setProfileMenuOpen((value) => !value)}
+                    aria-expanded={profileMenuOpen}
+                    aria-haspopup="menu"
+                    aria-label="Open profile settings menu"
+                    className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-left transition hover:border-slate-300 hover:bg-slate-50"
                   >
-                    <div className="px-2 pb-2 pt-1">
-                      <p className="truncate text-xs font-bold text-slate-800">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-indigo-600 text-xs font-black text-white">
+                      {displayInitial}
+                    </span>
+                    <span className="max-w-36">
+                      <span className="block text-[9px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                        Signed in
+                      </span>
+                      <span className="block truncate text-xs font-semibold text-slate-700">
                         {displayIdentity}
-                      </p>
-                      {user.email && (
-                        <p className="truncate text-[10px] text-slate-500">
-                          {user.email}
-                        </p>
-                      )}
-                    </div>
-                    <div className="border-t border-slate-100 pt-1">
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => openSettings("profile")}
-                        className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                      >
-                        Profile settings
-                        <ChevronRightIcon className="h-3.5 w-3.5 text-slate-400" />
-                      </button>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => openSettings("password")}
-                        className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                      >
-                        Change password
-                        <ChevronRightIcon className="h-3.5 w-3.5 text-slate-400" />
-                      </button>
-                      <button
-                        type="button"
-                        role="menuitemcheckbox"
-                        aria-checked={isDark}
-                        onClick={toggleTheme}
-                        className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                      >
-                        Dark mode
-                        {themeSwitch}
-                      </button>
-                    </div>
-                    <div className="mt-1 border-t border-slate-100 pt-1">
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={signOut}
-                        className="w-full rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                      >
-                        Sign out
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <Link
-                href="/login"
-                className="rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm shadow-indigo-200 transition hover:bg-indigo-700"
-              >
-                Login / Sign up
-              </Link>
-            )}
-          </div>
+                      </span>
+                    </span>
+                    <ChevronDownIcon
+                      className={`h-3.5 w-3.5 text-slate-400 transition-transform ${profileMenuOpen ? "rotate-180" : ""}`}
+                    />
+                  </button>
 
-          <button
-            type="button"
-            className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 xl:hidden"
-            onClick={() => setOpen((value) => !value)}
-            aria-label={open ? "Close navigation" : "Open navigation"}
-            aria-expanded={open}
-            aria-controls="mobile-navigation"
-          >
-            <span className="sr-only">Menu</span>
-            <span className="flex w-5 flex-col gap-1">
-              <span
-                className={`h-0.5 w-5 rounded-full bg-current transition ${
-                  open ? "translate-y-1.5 rotate-45" : ""
-                }`}
-              />
-              <span
-                className={`h-0.5 w-5 rounded-full bg-current transition ${open ? "opacity-0" : ""}`}
-              />
-              <span
-                className={`h-0.5 w-5 rounded-full bg-current transition ${
-                  open ? "-translate-y-1.5 -rotate-45" : ""
-                }`}
-              />
-            </span>
-          </button>
+                  {profileMenuOpen && (
+                    <div
+                      role="menu"
+                      aria-label="Account menu"
+                      className="profile-menu pop-in absolute right-0 z-50 mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_24px_60px_-30px_rgba(36, 31, 24,0.55)]"
+                    >
+                      <div className="px-2 pb-2 pt-1">
+                        <p className="truncate text-xs font-bold text-slate-800">
+                          {displayIdentity}
+                        </p>
+                        {user.email && (
+                          <p className="truncate text-[10px] text-slate-500">
+                            {user.email}
+                          </p>
+                        )}
+                      </div>
+                      <div className="border-t border-slate-100 pt-1">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => openSettings("profile")}
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                        >
+                          Profile settings
+                          <ChevronRightIcon className="h-3.5 w-3.5 text-slate-400" />
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => openSettings("password")}
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                        >
+                          Change password
+                          <ChevronRightIcon className="h-3.5 w-3.5 text-slate-400" />
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitemcheckbox"
+                          aria-checked={isDark}
+                          onClick={toggleTheme}
+                          className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                        >
+                          Dark mode
+                          {themeSwitch}
+                        </button>
+                      </div>
+                      <div className="mt-1 border-t border-slate-100 pt-1">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={signOut}
+                          className="w-full rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                        >
+                          Sign out
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <Link
+                  href="/login"
+                  className="rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm shadow-indigo-200 transition hover:bg-indigo-700"
+                >
+                  Login / Sign up
+                </Link>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 xl:hidden"
+              onClick={() => setOpen((value) => !value)}
+              aria-label={open ? "Close navigation" : "Open navigation"}
+              aria-expanded={open}
+              aria-controls="mobile-navigation"
+            >
+              <span className="sr-only">Menu</span>
+              <span className="flex w-5 flex-col gap-1">
+                <span
+                  className={`h-0.5 w-5 rounded-full bg-current transition ${
+                    open ? "translate-y-1.5 rotate-45" : ""
+                  }`}
+                />
+                <span
+                  className={`h-0.5 w-5 rounded-full bg-current transition ${open ? "opacity-0" : ""}`}
+                />
+                <span
+                  className={`h-0.5 w-5 rounded-full bg-current transition ${
+                    open ? "-translate-y-1.5 -rotate-45" : ""
+                  }`}
+                />
+              </span>
+            </button>
+          </div>
         </nav>
 
         {open && (
           <div
             id="mobile-navigation"
-            className="mobile-menu pop-in max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-slate-200 bg-white px-4 py-4 shadow-lg shadow-slate-900/5 thin-scrollbar xl:hidden"
+            className="mobile-menu pop-in max-h-[calc(100dvh-4rem-env(safe-area-inset-top,0px))] overflow-y-auto border-t border-slate-200 bg-white px-4 py-4 shadow-lg shadow-slate-900/5 thin-scrollbar xl:hidden"
           >
             <div className="mx-auto grid max-w-7xl gap-1">
+              <Link
+                href="/about#donate"
+                onClick={() => setOpen(false)}
+                className="chai-menu-card mb-2 flex items-center gap-3 rounded-2xl border border-amber-200 p-3"
+              >
+                <span className="chai-cup" aria-hidden="true">
+                  <ChaiCupIcon className="h-[18px] w-[18px]" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-black tracking-[-0.01em] text-amber-950">
+                    Chai &amp; coffee fund
+                  </span>
+                  <span className="mt-0.5 block text-[11px] font-semibold leading-4 text-amber-800">
+                    Any little treat for the builder is appreciated!
+                  </span>
+                </span>
+                <ArrowUpRightIcon className="h-4 w-4 shrink-0 text-amber-700" />
+              </Link>
               {links.map(([href, label]) => (
                 <Link
                   key={href}
