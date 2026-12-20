@@ -14,6 +14,8 @@ import {
   ChaiCupIcon,
   ChevronDownIcon,
   ChevronRightIcon,
+  MoonIcon,
+  SunIcon,
 } from "@/components/icons";
 import {
   TEST_ACCOUNT,
@@ -172,7 +174,7 @@ export default function Navbar() {
   return (
     <>
       <header className="app-navbar sticky top-0 z-50 border-b border-slate-200/80 bg-white/90">
-        <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
           <Link href="/home" className="flex shrink-0 items-center gap-2.5" aria-label="CAT Helper home">
             <span className="brand-logo" aria-hidden="true">
               <Image
@@ -199,7 +201,7 @@ export default function Navbar() {
               <Link
                 key={href}
                 href={href}
-                className={`rounded-lg px-2.5 py-2 text-[13px] font-semibold transition ${
+                className={`rounded-lg px-2 py-2 text-[13px] font-semibold transition ${
                   isActive(pathname, href)
                     ? "bg-indigo-50 text-indigo-700"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
@@ -210,7 +212,7 @@ export default function Navbar() {
             ))}
           </div>
 
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             <Link
               href="/about#donate"
               title="Any chai or coffee treat is appreciated! Support CAT Helper's hosting & upkeep."
@@ -232,6 +234,20 @@ export default function Navbar() {
               </span>
             </Link>
 
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+              title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+              className="theme-toggle hidden h-10 w-10 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 sm:grid"
+            >
+              {isDark ? (
+                <SunIcon className="h-[18px] w-[18px]" />
+              ) : (
+                <MoonIcon className="h-[18px] w-[18px]" />
+              )}
+            </button>
+
             <div className="hidden items-center xl:flex">
               {!authReady ? (
                 <span
@@ -251,7 +267,7 @@ export default function Navbar() {
                     <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-indigo-600 text-xs font-black text-white">
                       {displayInitial}
                     </span>
-                    <span className="max-w-36">
+                    <span className="max-w-28" title={displayIdentity}>
                       <span className="block text-[9px] font-bold uppercase tracking-[0.14em] text-slate-400">
                         Signed in
                       </span>
@@ -298,16 +314,6 @@ export default function Navbar() {
                         >
                           Change password
                           <ChevronRightIcon className="h-3.5 w-3.5 text-slate-400" />
-                        </button>
-                        <button
-                          type="button"
-                          role="menuitemcheckbox"
-                          aria-checked={isDark}
-                          onClick={toggleTheme}
-                          className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                        >
-                          Dark mode
-                          {themeSwitch}
                         </button>
                       </div>
                       <div className="mt-1 border-t border-slate-100 pt-1">
@@ -385,6 +391,32 @@ export default function Navbar() {
                 </span>
                 <ArrowUpRightIcon className="h-4 w-4 shrink-0 text-amber-700" />
               </Link>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={isDark}
+                onClick={toggleTheme}
+                className="mb-1 flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left text-xs font-bold text-slate-700 transition hover:bg-slate-50"
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600">
+                    {isDark ? (
+                      <SunIcon className="h-4 w-4" />
+                    ) : (
+                      <MoonIcon className="h-4 w-4" />
+                    )}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block">Dark mode</span>
+                    <span className="mt-0.5 block text-[10px] font-semibold text-slate-400">
+                      {isDark
+                        ? "On — tap to switch to light"
+                        : "Off — tap to switch to dark"}
+                    </span>
+                  </span>
+                </span>
+                {themeSwitch}
+              </button>
               {links.map(([href, label]) => (
                 <Link
                   key={href}
@@ -448,16 +480,6 @@ export default function Navbar() {
                         Change password
                       </button>
                     </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={isDark}
-                      onClick={toggleTheme}
-                      className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left text-xs font-bold text-slate-700 transition hover:bg-slate-50"
-                    >
-                      Dark mode
-                      {themeSwitch}
-                    </button>
                     <button
                       type="button"
                       onClick={signOut}

@@ -465,6 +465,16 @@ button:not(:disabled):active,
   padding-top: env(safe-area-inset-top, 0px);
 }
 
+.theme-toggle svg {
+  transition: transform 220ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .theme-toggle:hover svg {
+    transform: rotate(-14deg);
+  }
+}
+
 /* Chai fund donation CTA */
 .chai-fund {
   position: relative;
