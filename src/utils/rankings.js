@@ -16,7 +16,7 @@ export const toTextOrNull = (value) => {
 };
 
 export const RANKING_ANNOUNCEMENT =
-  "Any important information I receive from you all and need to be out there for others to know I'll add them here—so just put the message in the contribution page using the message option :p ...";
+  "Important updates from the community will appear here. If you have a correction, a useful notice, or something other aspirants should know, share it from the Share info tab.";
 
 export function formatDateTime(value) {
   if (!isPresent(value)) return "N/A";

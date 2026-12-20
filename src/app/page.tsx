@@ -1,15 +1,15 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import {
   hasProfileData,
   useStudentProfile,
-  writeGuestProfile,
 } from "@/hooks/useStudentProfile";
 import { useInstituteData } from "@/hooks/useInstituteData";
 import { usePredictionMode } from "@/hooks/usePredictionMode";
 import { useWhatIfProfile } from "@/hooks/useWhatIfProfile";
+import { useSiteStats } from "@/components/SiteStatsProvider";
 import { rankInstitutesForStudent } from "@/utils/predictorEngine";
 import {
   displayText,
@@ -36,6 +36,14 @@ import PredictionModeSelect from "@/components/PredictionModeSelect";
 import TargetCatCell from "@/components/TargetCatCell";
 import TargetSectionalsCell from "@/components/TargetSectionalsCell";
 import {
+  ArrowRightIcon,
+  ArrowUpRightIcon,
+  CompassIcon,
+  SearchIcon,
+} from "@/components/icons";
+import {
+  compareHomeRanking,
+  isReachablePrediction,
   latestAvgStipend,
   roiRatioForInstitute,
   sortPredictionsByColumn,
@@ -269,11 +277,19 @@ function GdpiNeeded({ result }: { result: InstitutePrediction }) {
 }
 
 export default function Home() {
-  const { profile, setProfile, profileError } = useStudentProfile();
+  const {
+    profile,
+    setProfile,
+    profileError,
+    user,
+    loading: authLoading,
+  } = useStudentProfile();
   const { data, loading, error } = useInstituteData();
   const { mode, setMode } = usePredictionMode();
+  const { recordPredictorRun } = useSiteStats();
   const isTarget = mode === "target";
   const [showResults, setShowResults] = useState(false);
+  const [showSetupPrompt, setShowSetupPrompt] = useState(false);
   const [validation, setValidation] = useState("");
   const [sortConfig, setSortConfig] = useState<{
     key: string;
@@ -281,14 +297,23 @@ export default function Home() {
   } | null>(null);
   const whatIf = useWhatIfProfile(profile);
   const activeProfile = whatIf.dirty ? whatIf.simulatedProfile : profile;
+  const deferredActiveProfile = useDeferredValue(activeProfile);
+  const resultsActive = showResults || whatIf.dirty;
   const liveResults = useMemo(() => {
-    const ranked = rankInstitutesForStudent(activeProfile, data, { mode });
-    const ordered =
-      mode === "target"
-        ? ranked
-        : sortPredictionsByColumn(ranked, "roiChance", "desc");
-    return ordered.slice(0, 10) as InstitutePrediction[];
-  }, [activeProfile, data, mode]);
+    if (!resultsActive) return [] as InstitutePrediction[];
+    const ranked = rankInstitutesForStudent(deferredActiveProfile, data, {
+      mode,
+    }) as InstitutePrediction[];
+    if (mode === "target") {
+      const reachableTargets = ranked.filter(
+        (item) =>
+          item?.target?.feasible !== false && item?.targetFlag !== "Impossible",
+      );
+      return reachableTargets.slice(0, 10);
+    }
+    const reachable = ranked.filter((item) => isReachablePrediction(item));
+    return [...reachable].sort(compareHomeRanking).slice(0, 10);
+  }, [resultsActive, deferredActiveProfile, data, mode]);
   const displayedResults = useMemo(
     () =>
       sortConfig
@@ -330,6 +355,22 @@ export default function Home() {
     );
   }, [showResults]);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("setup") !== "1") return;
+    const timer = window.setTimeout(() => {
+      setShowSetupPrompt(true);
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      document.getElementById("profile-details")?.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const updateProfile = (patch: Record<string, unknown>) => {
     setProfile(patch);
     whatIf.reset();
@@ -370,10 +411,10 @@ export default function Home() {
         return;
       }
     }
-    const savedProfile = writeGuestProfile(profile);
     whatIf.reset();
-    setProfile(savedProfile);
+    setProfile(profile);
     setShowResults(true);
+    void recordPredictorRun();
   };
 
   const applySimulation = () => {
@@ -383,86 +424,77 @@ export default function Home() {
   };
 
   return (
-    <main className="min-h-[calc(100vh-4rem)] pb-28">
-      <section className="relative overflow-hidden border-b border-slate-200/80 bg-white">
-        <div className="hero-grid pointer-events-none absolute inset-0" />
+    <main className="min-h-[calc(100vh-4rem)] pb-28 lg:pb-10">
+      <section className="landing-hero relative overflow-hidden border-b border-slate-200/80 bg-white">
         <div className="relative mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[1.35fr_.65fr] lg:items-center lg:px-8 lg:py-16">
           <div>
-            <div className="flex items-center gap-2.5">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,0.12)]" />
-              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-indigo-600">
-                MBA admission intelligence
-              </p>
-            </div>
-            <h1 className="mt-4 max-w-3xl text-4xl font-black leading-[0.98] tracking-[-0.055em] text-slate-950 sm:text-5xl lg:text-6xl">
+            <h1 className="max-w-3xl text-4xl font-black leading-[0.98] tracking-[-0.04em] text-slate-950 sm:text-5xl lg:text-6xl">
               Know where you stand.
-              <span className="block bg-gradient-to-r from-indigo-600 via-sky-600 to-emerald-600 bg-clip-text text-transparent">
+              <span className="block text-[color:var(--accent-warm)]">
                 Decide where to go.
               </span>
             </h1>
-            <p className="mt-5 max-w-2xl text-base leading-7 text-slate-600">
-              Know where you stand with an existing CAT score — or find the CAT score you
-              need to get there. Compare your top outcomes, the GD/PI performance you need,
-              and the target percentile for future calls.
+            <p className="mt-5 max-w-[65ch] text-base leading-7 text-slate-600">
+              Check your chances of getting a college call, find the CAT score you need,
+              and compare B-schools that actually fit your profile — all in one free place.
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
               <StatusPill tone="indigo">37 B-schools</StatusPill>
-              <StatusPill tone="emerald">2022–2025 placement data</StatusPill>
-              <StatusPill tone="amber">5-tier GD/PI difficulty</StatusPill>
-              <StatusPill>2023–2025 cutoffs</StatusPill>
+              <StatusPill tone="emerald">Placement data from 2022</StatusPill>
+              <StatusPill tone="amber">GD/PI difficulty check</StatusPill>
+              <StatusPill>Recent cutoff history</StatusPill>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-[0_24px_60px_-38px_rgba(15,23,42,0.45)] backdrop-blur">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
-              How the model reads you
+          <div className="surface-dark rounded-2xl p-6 sm:p-7">
+            <h2 className="text-lg font-black tracking-[-0.02em]">
+              Why I built CAT Helper
+            </h2>
+            <p className="mt-3 text-sm leading-6 text-slate-200">
+              Hi, I&apos;m Gaurab — a two-time 94+ percentiler in CAT over the last two
+              years. That experience showed me how different the real admission process
+              is from the exam itself.
             </p>
-            <ol className="mt-4 space-y-4">
-              {[
-                ["01", "Eligibility", "Sectional and academic cutoffs are checked first."],
-                ["02", "PI call", "CAT percentile or scaled marks are evaluated on the institute scale."],
-                [
-                  "03",
-                  "Composite",
-                  "Academics, work-ex, diversity, and raw weights scaled only above 100%.",
-                ],
-                ["04", "GD/PI gap", "We solve for the performance needed to clear the final cutoff."],
-              ].map(([number, title, copy]) => (
-                <li key={number} className="flex gap-3">
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-slate-900 text-[10px] font-black text-white">
-                    {number}
-                  </span>
-                  <div>
-                    <p className="text-xs font-bold text-slate-900">{title}</p>
-                    <p className="mt-0.5 text-[11px] leading-5 text-slate-500">{copy}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
+            <p className="mt-3 text-sm leading-6 text-slate-300">
+              CAT is only the first step. Your school and college marks, work experience,
+              category, and other profile details also matter, and even a very high
+              percentile does not guarantee a call.
+            </p>
+            <p className="mt-3 text-sm leading-6 text-slate-300">
+              So this is a simple, free place to check your chances and see what to
+              improve next. I built it completely on my own using RTI data from previous
+              years, so it is still an early calculator and may not be 100% accurate yet
+              — there may be some discrepancies. With community help, I hope we can make
+              it nearly 100% accurate in the near future and help future generations of
+              aspirants too. Use it as a starting point, not a final answer.
+            </p>
+            <p className="mt-4 text-xs font-semibold text-rose-200">
+              No ads. No selling your data. Built by an aspirant, for aspirants.
+            </p>
           </div>
         </div>
       </section>
 
       <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[420px_minmax(0,1fr)] lg:px-8">
-        <aside className="lg:sticky lg:top-24 lg:h-fit">
+        <aside
+          id="profile-details"
+          className="scroll-mt-24 lg:sticky lg:top-24 lg:h-fit"
+        >
           <Card className="overflow-hidden">
             <div className="border-b border-slate-100 px-5 py-5 sm:px-6">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-                    Profile input
-                  </p>
-                  <h2 className="mt-1 text-xl font-black tracking-[-0.025em] text-slate-950">
-                    Build your candidate signal
-                  </h2>
-                  <p className="mt-1.5 text-xs leading-5 text-slate-500">
-                    Saved instantly on this device, then synced to your account when you sign in.
-                  </p>
+              <h2 className="text-xl font-black tracking-[-0.025em] text-slate-950">
+                Tell us about yourself
+              </h2>
+              <p className="mt-1.5 text-xs leading-5 text-slate-500">
+                Your details save on this device automatically and sync when you sign in.
+              </p>
+              {showSetupPrompt && (
+                <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-[11px] leading-5 text-emerald-900">
+                  <strong className="font-bold">Welcome to CAT Helper.</strong> Add
+                  your CAT scores and academic details here. They will save to your
+                  account so you can use them next time.
                 </div>
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-indigo-100 bg-indigo-50 text-xs font-black text-indigo-600">
-                  01
-                </span>
-              </div>
+              )}
             </div>
 
             <div className="space-y-6 px-5 py-5 sm:px-6">
@@ -471,7 +503,7 @@ export default function Home() {
               </div>
               <section>
                 <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                  Exam & background
+                  The basics
                 </h3>
                 <div className="mt-3 grid grid-cols-2 gap-3">
                   <SelectField
@@ -509,7 +541,7 @@ export default function Home() {
                         CAT percentiles
                       </h3>
                       <span className="text-[10px] font-semibold text-indigo-600">
-                        For percentile calls
+                        If you have them
                       </span>
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-3">
@@ -527,7 +559,7 @@ export default function Home() {
                   <section>
                     <div className="flex items-center justify-between">
                       <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                        CAT raw marks
+                        CAT marks
                       </h3>
                       <span className="text-[10px] font-semibold text-indigo-600">
                         Out of 204
@@ -544,8 +576,8 @@ export default function Home() {
                       ))}
                     </div>
                     <p className="mt-2 text-[11px] leading-5 text-slate-500">
-                      Used by institutes with composite call cutoffs. Sectional marks matter
-                      when an institute weights VARC, DILR, and QA separately.
+                      Some colleges use your raw CAT marks instead of percentile. Section
+                      marks also matter where VARC, DILR, and QA are checked separately.
                     </p>
                   </section>
                 </>
@@ -553,7 +585,7 @@ export default function Home() {
 
               <section>
                 <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                  Academics
+                  School &amp; college marks
                 </h3>
                 <div className="mt-3 grid grid-cols-3 gap-2">
                   {academicFields.map(([field, label]) => (
@@ -580,14 +612,14 @@ export default function Home() {
                   />
                 </div>
                 <p className="mt-2 text-[11px] leading-5 text-slate-500">
-                  Work-ex points step up at 12, 15, 18, and 21 months, peak at 24, then
-                  taper to 36.
+                  Many colleges give points for full-time work experience. The score
+                  usually rises until about 24 months and then lowers after 36 months.
                 </p>
               </section>
 
               <section>
                 <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                  Diversity flags
+                  Other details that may add points
                 </h3>
                 <div className="mt-3 space-y-2">
                   {flagFields.map(([field, label]) => (
@@ -599,23 +631,27 @@ export default function Home() {
                     />
                   ))}
                 </div>
+                <p className="mt-2 text-[11px] leading-5 text-slate-500">
+                  Choose &ldquo;Yes&rdquo; only where it applies to you. Some colleges give
+                  extra points for these.
+                </p>
               </section>
 
               {!isTarget && validation && (
                 <InlineAlert tone="warning">{validation}</InlineAlert>
               )}
               {isTarget && !hasTargetProfileSignals && (
-                <InlineAlert tone="info" title="Profile details improve the target">
-                  Add 10th, 12th, graduation, work experience, or diversity details above.
-                  Target mode can run without a CAT score, but these profile points make the
-                  calculated target more precise.
+                <InlineAlert tone="info" title="More details, better estimate">
+                  You can use this mode without a CAT score. Adding your school marks,
+                  graduation %, work experience, and other details makes the target score
+                  more accurate.
                 </InlineAlert>
               )}
               {isTarget && validation && (
                 <InlineAlert tone="warning">{validation}</InlineAlert>
               )}
               {profileError && (
-                <InlineAlert tone="warning" title="Profile sync issue">
+                <InlineAlert tone="warning" title="Profile not synced">
                   {profileError}
                 </InlineAlert>
               )}
@@ -626,11 +662,11 @@ export default function Home() {
                 disabled={loading}
                 className="btn-primary w-full py-3.5 text-sm"
               >
-                {isTarget ? "Calculate my target scores" : "Get my top 10 colleges"}
-                <span aria-hidden="true">→</span>
+                {isTarget ? "Find my target scores" : "See my top 10 colleges"}
+                <ArrowRightIcon className="h-4 w-4" />
               </button>
               <p className="-mt-2 text-center text-[10px] leading-4 text-slate-400">
-                Decision support only. Cutoffs and weights can change year to year.
+                For guidance only. This is an early calculator and may not be 100% accurate — always check the latest official rules.
               </p>
             </div>
           </Card>
@@ -639,23 +675,20 @@ export default function Home() {
         <section id="top-colleges" className="scroll-mt-24">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3 px-1">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-600">
-                {isTarget ? "Target score ranking" : "Live ranking"}
-              </p>
-              <h2 className="mt-1 text-2xl font-black tracking-[-0.03em] text-slate-950">
-                {isTarget ? "Top 10 target institutes" : "Top 10 possible colleges"}
+              <h2 className="text-2xl font-black tracking-[-0.03em] text-slate-950">
+                {isTarget ? "Colleges within reach for this target" : "Your top 10 colleges"}
               </h2>
               <p className="mt-1 text-sm text-slate-500">
                 {isTarget
-                  ? "Ranked by target difficulty first. Use the column headers to sort by target score, cutoff, fees, or placement; open the prediction explorer for the full list and sectional minimums."
-                  : "Ranked by a combined ROI and call-chance score. Use the column headers to re-sort by fees, placement, or any other visible metric."}
+                  ? "Only colleges where this target is possible are shown, sorted by how hard the target is. Use the columns to sort by target score, cutoff, fees, or placement — or open the full list for details."
+                  : "Only colleges where you have a realistic chance of a call are shown. Ranked mainly by college tier (60%), then GD/PI score needed (20%) and return on investment (20%). Click any column heading to sort."}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {whatIf.dirty && <StatusPill tone="amber">Simulation active</StatusPill>}
+              {whatIf.dirty && <StatusPill tone="amber">Preview active</StatusPill>}
               {(showResults || whatIf.dirty) && (
                 <StatusPill tone="emerald">
-                  {displayedResults.length} of {liveResults.length} matches
+                  {displayedResults.length} of {liveResults.length} colleges
                 </StatusPill>
               )}
             </div>
@@ -672,7 +705,7 @@ export default function Home() {
           />
 
           {error && (
-            <InlineAlert tone="error" title="B-school data unavailable" className="mb-4">
+            <InlineAlert tone="error" title="College data unavailable" className="mb-4">
               {error}
             </InlineAlert>
           )}
@@ -681,25 +714,25 @@ export default function Home() {
             <SkeletonTable rows={6} columns={6} />
           ) : !showResults && !whatIf.dirty ? (
             <EmptyState
-              icon="⌁"
-              title={isTarget ? "Your target scores are ready to calculate" : "Your ranking is ready to launch"}
+              icon={<SearchIcon className="h-6 w-6" />}
+              title={isTarget ? "Find the CAT score you need" : "Your college list is ready when you are"}
               description={
                 isTarget
-                  ? "Complete your academic, work experience, and diversity profile on the left. We will solve for the CAT percentile or raw CAT score each institute needs for a call."
-                  : "Complete your CAT profile on the left, then run the model to reveal your strongest B-school matches and the GD/PI score each one needs."
+                  ? "Add your school marks, work experience, and other details on the left. We'll work out the CAT percentile or score each college would need from you."
+                  : "Fill in your CAT scores and profile on the left, then check your chances. You'll see colleges that fit your profile and the GD/PI score each one may need."
               }
               action={
                 <div className="flex flex-wrap justify-center gap-2">
                   {isTarget ? (
                     <>
-                      <StatusPill tone="indigo">Profile-first target</StatusPill>
-                      <StatusPill tone="emerald">Percentile or raw CAT score</StatusPill>
-                      <StatusPill tone="amber">Sectional minimums</StatusPill>
+                      <StatusPill tone="indigo">Based on your profile</StatusPill>
+                      <StatusPill tone="emerald">Percentile or CAT score</StatusPill>
+                      <StatusPill tone="amber">Minimum sectionals</StatusPill>
                     </>
                   ) : (
                     <>
-                      <StatusPill tone="indigo">Sectional eligibility</StatusPill>
-                      <StatusPill tone="emerald">Composite score</StatusPill>
+                      <StatusPill tone="indigo">Basic eligibility</StatusPill>
+                      <StatusPill tone="emerald">Call chances</StatusPill>
                       <StatusPill tone="amber">GD/PI difficulty</StatusPill>
                     </>
                   )}
@@ -708,18 +741,28 @@ export default function Home() {
             />
           ) : liveResults.length === 0 ? (
             <EmptyState
-              icon="∅"
-              title="No institutes available to rank"
-              description="The institute dataset could not be loaded. Check the Supabase connection and try again."
+              icon={<CompassIcon className="h-6 w-6" />}
+              title={
+                data.institutes.length > 0
+                  ? "No matching colleges yet"
+                  : "No college data yet"
+              }
+              description={
+                data.institutes.length > 0
+                  ? isTarget
+                    ? "No college has a feasible target for this profile yet. Try adding or updating your marks, work experience, and other details."
+                    : "Every college is currently out of reach for this profile. Update your scores and details, or try different values on the left."
+                  : "College data could not be loaded right now. Please try again shortly."
+              }
             />
           ) : (
             <Card className="overflow-hidden">
               <div className="max-h-[75vh] overflow-auto thin-scrollbar">
                 <table className="w-full min-w-[1180px] text-left text-sm">
-                  <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50/95 text-[10px] uppercase tracking-[0.12em] text-slate-500 backdrop-blur">
+                  <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[10px] uppercase tracking-[0.12em] text-slate-500">
                     <tr>
                       <SortableHeader
-                        label="Rank & institute"
+                        label="Rank & college"
                         sortKey="institute"
                         sortConfig={sortConfig}
                         onSort={handleSort}
@@ -728,7 +771,7 @@ export default function Home() {
                       {isTarget ? (
                         <>
                           <SortableHeader
-                            label="Target CAT"
+                            label="Target CAT score"
                             sortKey="targetCat"
                             sortConfig={sortConfig}
                             onSort={handleSort}
@@ -742,7 +785,7 @@ export default function Home() {
                             className="px-5 py-3.5"
                           />
                           <SortableHeader
-                            label="Sectional minimums"
+                            label="Minimum sectionals"
                             sortKey="targetSectional"
                             sortConfig={sortConfig}
                             onSort={handleSort}
@@ -766,7 +809,7 @@ export default function Home() {
                       ) : (
                         <>
                           <SortableHeader
-                            label="Chance / eligibility"
+                            label="Chance of a call"
                             sortKey="chance"
                             sortConfig={sortConfig}
                             onSort={handleSort}
@@ -787,7 +830,7 @@ export default function Home() {
                             className="px-5 py-3.5"
                           />
                           <SortableHeader
-                            label="ROI"
+                            label="Return on investment"
                             sortKey="roi"
                             sortConfig={sortConfig}
                             onSort={handleSort}
@@ -836,8 +879,8 @@ export default function Home() {
                                 )}`}
                                 className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 hover:text-indigo-900"
                               >
-                                Expand Analytics
-                                <span aria-hidden="true">↗</span>
+                                View full breakdown
+                                <ArrowUpRightIcon className="h-3.5 w-3.5" />
                               </Link>
                               {!isTarget && (
                                 <p className="mt-1 text-[11px] text-slate-400">
@@ -907,10 +950,10 @@ export default function Home() {
                                 }`}
                               >
                                 {result.eligibleForCall
-                                  ? "Eligible for call"
+                                  ? "Meets call criteria"
                                   : result.clearedSectionals
                                     ? "Below call cutoff"
-                                    : "Sectional cutoffs unmet"}
+                                    : "Sectional cutoffs not met"}
                               </p>
                             </td>
                             <td className="px-5 py-4">
@@ -927,7 +970,7 @@ export default function Home() {
                                 percentage={result.requiredGdPiPercentage}
                               />
                               <p className="mt-1.5 max-w-36 text-[11px] leading-4 text-slate-500">
-                                {result.unreachable ? "Unreachable" : result.gdpiStatus}
+                                {result.unreachable ? "Out of reach" : result.gdpiStatus}
                               </p>
                             </td>
                             <td className="px-5 py-4">
@@ -954,7 +997,7 @@ export default function Home() {
                             {formatLpa(latestAvgStipend(result.institute))}
                           </p>
                           <p className="mt-0.5 text-[10px] text-slate-400">
-                            Latest available avg stipend
+Latest average stipend
                           </p>
                         </td>
                       </tr>
@@ -965,17 +1008,18 @@ export default function Home() {
               <div className="border-t border-slate-100 bg-slate-50/60 px-5 py-3 text-[11px] leading-5 text-slate-500">
                 {isTarget ? (
                   <>
-                    Target mode solves backward from each institute&apos;s Pre-PI call
-                    cutoff using your non-CAT profile points. Targets use the latest or
-                    YoY-projected cutoff and assume even sectional performance; sectional
-                    and academic minimums still apply separately. Open the prediction
-                    explorer for the full list and detailed target breakdown.
+                    This works backwards from each college&apos;s call cutoff using your
+                    profile details. It assumes similar performance across all sections —
+                    minimum sectional and academic requirements still apply separately.
+                    Open the full college list for each target breakdown.
                   </>
                 ) : (
                   <>
-                    Chance is a model estimate based on the latest available call cutoff, not
-                    an admission guarantee. Avg placement uses the most recent non-null
-                    average stipend from 2025 back to 2022.
+                    Only colleges where you have a realistic chance of a call are shown.
+                    Ranking: college tier 60%, GD/PI score needed 20%, return on
+                    investment 20%. These are estimates based on the latest available
+                    cutoffs — not an admission guarantee. Average placement uses the most
+                    recent average stipend on record.
                   </>
                 )}
               </div>
@@ -985,39 +1029,52 @@ export default function Home() {
       </div>
 
       <div className="mx-auto max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
-        <Card className="donation-note-card flex flex-col gap-4 border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-emerald-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div className="max-w-3xl">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-              Note from the project
-            </p>
-            <h2 className="mt-1 text-lg font-black tracking-[-0.02em] text-slate-950">
-              This predictor stays free because aspirants keep it honest.
+            <h2 className="text-lg font-black tracking-[-0.02em] text-slate-950">
+              Built by an aspirant. Kept free by the community.
             </h2>
             <p className="mt-2 text-xs leading-6 text-slate-600 sm:text-sm">
-              The model, cutoff archive, and community corrections live in public. If
-              this helped your shortlist, read the story behind the project or support
-              the donation section on the About page.
+              No ads, no selling your details, and no paid rankings. If this helped you,
+              read the story behind the project or support hosting and upkeep so it stays
+              independent.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link href="/about" className="btn-secondary">
-              About the project
+              Read our story
             </Link>
             <Link href="/about#donate" className="btn-primary">
-              Visit donation section
+              Support the project
             </Link>
           </div>
         </Card>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl gap-3 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-8">
-          <Link href="/home" className="btn-secondary flex-1">
-            Home dashboard
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 shadow-[0_-18px_40px_-30px_rgba(48,40,28,0.35)] lg:hidden">
+        <div className="mx-auto flex max-w-7xl gap-3 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+          <Link
+            href="/home"
+            className={`${user ? "btn-primary" : "btn-secondary"} flex-1`}
+          >
+            My dashboard
           </Link>
-          <Link href="/login" className="btn-primary flex-1">
-            Login / sign up
-          </Link>
+          {authLoading ? (
+            <span
+              className="btn-primary pointer-events-none flex-1 opacity-60"
+              aria-busy="true"
+            >
+              Checking account…
+            </span>
+          ) : user ? (
+            <Link href="/college-prediction" className="btn-secondary flex-1">
+              Explore colleges
+            </Link>
+          ) : (
+            <Link href="/login" className="btn-primary flex-1">
+              Sign in
+            </Link>
+          )}
         </div>
       </div>
     </main>

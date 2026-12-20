@@ -18,6 +18,7 @@ import {
 import InstituteSelectors from "@/components/comparison/InstituteSelectors";
 import RoiComparisonPanel from "@/components/comparison/RoiComparisonPanel";
 import CustomComparisonPanel from "@/components/comparison/CustomComparisonPanel";
+import { ArrowRightIcon, CompassIcon, SearchIcon } from "@/components/icons";
 import { randomInstituteSets } from "@/utils/comparison";
 import {
   displayText,
@@ -30,9 +31,9 @@ import {
 import { latestAvgStipend } from "@/utils/predictionTable";
 
 const TABS = [
-  { id: "overview", label: "Overview Comparison" },
-  { id: "placement", label: "ROI Comparison" },
-  { id: "custom", label: "Custom Checks" },
+  { id: "overview", label: "Overview" },
+  { id: "placement", label: "Placement & stipend" },
+  { id: "custom", label: "Custom compare" },
 ];
 
 const MAX_COMPARISONS = 4;
@@ -59,9 +60,9 @@ function ComparisonTable({ colleges, rows }) {
   if (colleges.length < 2) {
     return (
       <EmptyState
-        icon="⌕"
-        title="Select at least two institutes"
-        description="Use the institute selectors to build a comparison. The table updates as soon as two or more institutes are selected."
+        icon={<SearchIcon className="h-6 w-6" />}
+        title="Choose at least two colleges"
+        description="Pick two or more colleges from the selectors above and the table will update right away."
       />
     );
   }
@@ -73,7 +74,7 @@ function ComparisonTable({ colleges, rows }) {
           <thead>
             <tr>
               <th className="sticky left-0 top-0 z-30 min-w-44 border-b border-r border-slate-200 bg-slate-50 px-4 py-4 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">
-                Metric
+                Detail
               </th>
               {colleges.map((institute) => (
                 <th
@@ -110,8 +111,8 @@ function ComparisonTable({ colleges, rows }) {
         </table>
       </div>
       <div className="border-t border-slate-100 bg-slate-50/60 px-5 py-3 text-[11px] leading-5 text-slate-500">
-        Fees are shown in INR. Stipends are reported in lakhs per annum (LPA). Missing source
-        fields render as N/A.
+        Fees are in INR. Stipends are in lakhs per year (LPA). Missing values show as
+        N/A.
       </div>
     </Card>
   );
@@ -144,14 +145,14 @@ function OverviewSetCard({ index, colleges, active, onUse, predictionById }) {
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
-            Random set {index + 1}
+            Sample set {index + 1}
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            {colleges.length} institutes · Placement 2025 avg{" "}
+            {colleges.length} colleges · 2025 placement avg{" "}
             {formatPercent(avgPlacement, 0)} · Avg stipend {formatLpa(avgStipend)}
           </p>
         </div>
-        {active && <StatusPill tone="indigo">Active</StatusPill>}
+        {active && <StatusPill tone="indigo">Showing</StatusPill>}
       </div>
       <div className="mt-3 space-y-2">
         {colleges.map((institute) => {
@@ -174,7 +175,7 @@ function OverviewSetCard({ index, colleges, active, onUse, predictionById }) {
                   {formatPercent(institute.placement_percentage_2025, 0)}
                 </p>
                 <p className="text-[9px] text-slate-400">
-                  {prediction ? `${prediction.chancePercentage}% call` : "N/A"}
+                  {prediction ? `${prediction.chancePercentage}% call chance` : "N/A"}
                 </p>
               </div>
             </div>
@@ -186,8 +187,8 @@ function OverviewSetCard({ index, colleges, active, onUse, predictionById }) {
         onClick={onUse}
         className="mt-4 flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
       >
-        Use this comparison
-        <span aria-hidden="true">→</span>
+        Compare these colleges
+        <ArrowRightIcon className="h-3.5 w-3.5" />
       </button>
     </Card>
   );
@@ -331,15 +332,15 @@ export default function CollegeComparison() {
     <main className="min-h-screen pb-16">
       <PageHeader
         eyebrow="College comparison"
-        title="Compare programmes from every angle"
-        description="Start with a ready-made random comparison, explore four-year placement and stipend trends, or build a custom metric chart with compatibility checks."
+        title="Compare B-schools side by side"
+        description="Start with a ready-made set of colleges, compare placement and stipend trends across years, or build your own comparison in a few clicks."
         actions={
           <>
             <Link href="/college-prediction" className="btn-secondary">
-              Prediction explorer
+              All colleges
             </Link>
             <Link href="/" className="btn-primary">
-              Update profile
+              Update my details
             </Link>
           </>
         }
@@ -347,7 +348,7 @@ export default function CollegeComparison() {
         <div
           className="mt-6 flex gap-2 overflow-x-auto pb-1 thin-scrollbar"
           role="tablist"
-          aria-label="Comparison modes"
+          aria-label="Comparison tabs"
         >
           {TABS.map((tab) => (
             <TabButton
@@ -363,7 +364,7 @@ export default function CollegeComparison() {
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {error && (
-          <InlineAlert tone="error" title="Institute data unavailable" className="mb-5">
+          <InlineAlert tone="error" title="College data unavailable" className="mb-5">
             {error}
           </InlineAlert>
         )}
@@ -376,34 +377,31 @@ export default function CollegeComparison() {
           </div>
         ) : data.institutes.length === 0 ? (
           <EmptyState
-            icon="∅"
-            title="No institutes available"
-            description="The institute dataset is empty or could not be loaded."
+            icon={<CompassIcon className="h-6 w-6" />}
+            title="No college data yet"
+            description="College data is empty or could not be loaded right now."
           />
         ) : activeTab === "overview" ? (
           <section className="space-y-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-                  Ready-made comparisons
-                </p>
-                <h2 className="mt-1 text-2xl font-black tracking-[-0.03em] text-slate-950">
-                  Random comparison sets
+                <h2 className="text-2xl font-black tracking-[-0.03em] text-slate-950">
+                  Sample comparison sets
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
-                  Three sample groups are preloaded so you can start exploring immediately.
+                  Three ready-made groups so you can start comparing right away.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={shuffleOverview} className="btn-primary">
-                  Shuffle sets
+                  Try other sets
                 </button>
                 <button
                   type="button"
                   onClick={() => setOverviewPickerOpen((open) => !open)}
                   className="btn-secondary"
                 >
-                  {overviewPickerOpen ? "Close institute picker" : "Change institutes"}
+                  {overviewPickerOpen ? "Done choosing" : "Choose colleges"}
                 </button>
               </div>
             </div>
@@ -433,11 +431,11 @@ export default function CollegeComparison() {
                     overviewCustom.length ? overviewCustom : activeOverviewIds
                   }
                   onChange={setOverviewCustom}
-                  label="Change the active comparison"
+                  label="Choose colleges to compare"
                 />
                 {overviewCustom.length > 0 && overviewCustom.length < 2 && (
                   <p className="mt-2 text-xs font-semibold text-amber-700">
-                    Select at least two institutes to build a detailed comparison.
+                    Pick at least two colleges to see a detailed comparison.
                   </p>
                 )}
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -446,14 +444,14 @@ export default function CollegeComparison() {
                     onClick={() => setOverviewPickerOpen(false)}
                     className="btn-primary"
                   >
-                    Use selected institutes
+                    Use these colleges
                   </button>
                   <button
                     type="button"
                     onClick={() => setOverviewCustom([])}
                     className="btn-secondary"
                   >
-                    Back to random set
+                    Back to sample sets
                   </button>
                 </div>
               </Card>
@@ -462,17 +460,14 @@ export default function CollegeComparison() {
             <div>
               <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-600">
-                    Detailed comparison
-                  </p>
-                  <h3 className="mt-1 text-xl font-black tracking-[-0.025em] text-slate-950">
+                  <h3 className="text-xl font-black tracking-[-0.025em] text-slate-950">
                     {overviewCustom.length
-                      ? "Your selected institutes"
-                      : `Random set ${overviewActive + 1}`}
+                      ? "Your selected colleges"
+                      : `Sample set ${overviewActive + 1}`}
                   </h3>
                 </div>
                 <StatusPill tone="indigo">
-                  {overviewColleges.length} institutes
+                  {overviewColleges.length} colleges
                 </StatusPill>
               </div>
               <ComparisonTable colleges={overviewColleges} rows={overviewRows} />
@@ -482,20 +477,18 @@ export default function CollegeComparison() {
           <section className="space-y-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-                  ROI comparison
-                </p>
-                <h2 className="mt-1 text-2xl font-black tracking-[-0.03em] text-slate-950">
-                  ROI, placement &amp; stipend trends
+                <h2 className="text-2xl font-black tracking-[-0.03em] text-slate-950">
+                  Placement, stipend &amp; return on investment
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
-                  Compare placement percentages, average stipends, median stipends, and ROI
-                  signals across four years. Add up to four comparisons side by side.
+                  Compare placement rates, average and median stipends, and return on
+                  investment across four years. You can place up to four comparisons
+                  side by side.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <StatusPill tone="indigo">
-                  {placementPanels.length}/{MAX_COMPARISONS} comparisons
+                  {placementPanels.length}/{MAX_COMPARISONS} shown
                 </StatusPill>
                 <button
                   type="button"
@@ -504,15 +497,15 @@ export default function CollegeComparison() {
                   className="btn-primary disabled:cursor-not-allowed disabled:opacity-60"
                   title={
                     placementPanels.length >= MAX_COMPARISONS
-                      ? "Max 4 comparisons"
-                      : "Add another ROI comparison"
+                      ? "You can add up to 4 comparisons"
+                      : "Add another comparison"
                   }
                 >
-                  Add Comparison
+                  Add another
                 </button>
                 {placementPanels.length >= MAX_COMPARISONS && (
                   <span className="text-[10px] font-bold text-amber-700">
-                    Max 4 comparisons
+                    Up to 4 side by side
                   </span>
                 )}
               </div>
@@ -541,20 +534,17 @@ export default function CollegeComparison() {
           <section className="space-y-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-                  Custom checks
-                </p>
-                <h2 className="mt-1 text-2xl font-black tracking-[-0.03em] text-slate-950">
+                <h2 className="text-2xl font-black tracking-[-0.03em] text-slate-950">
                   Build your own comparison
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
-                  Choose institutes, a metric, and a compatible chart type. Add up to four
-                  custom comparisons side by side.
+                  Pick colleges, choose a metric, and select a chart type that fits. You
+                  can place up to four comparisons side by side.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <StatusPill tone="indigo">
-                  {customPanels.length}/{MAX_COMPARISONS} comparisons
+                  {customPanels.length}/{MAX_COMPARISONS} shown
                 </StatusPill>
                 <button
                   type="button"
@@ -563,15 +553,15 @@ export default function CollegeComparison() {
                   className="btn-primary disabled:cursor-not-allowed disabled:opacity-60"
                   title={
                     customPanels.length >= MAX_COMPARISONS
-                      ? "Max 4 comparisons"
-                      : "Add another custom comparison"
+                      ? "You can add up to 4 comparisons"
+                      : "Add another comparison"
                   }
                 >
-                  Add Comparison
+                  Add another
                 </button>
                 {customPanels.length >= MAX_COMPARISONS && (
                   <span className="text-[10px] font-bold text-amber-700">
-                    Max 4 comparisons
+                    Up to 4 side by side
                   </span>
                 )}
               </div>
@@ -600,10 +590,11 @@ export default function CollegeComparison() {
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5">
           <p className="text-xs text-slate-500">
-            Need the weighted PI/CS breakdown for a single institute?
+            Want the full score breakdown for one college?
           </p>
-          <Link href="/college-prediction" className="text-xs font-bold text-indigo-700">
-            Open the prediction explorer →
+          <Link href="/college-prediction" className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700">
+            Open the full college list
+            <ArrowRightIcon className="h-3.5 w-3.5" />
           </Link>
         </div>
       </div>

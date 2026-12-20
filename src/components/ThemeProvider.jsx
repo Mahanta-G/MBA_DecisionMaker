@@ -27,6 +27,10 @@ function applyTheme(theme) {
   const root = document.documentElement;
   root.classList.toggle("dark", theme === "dark");
   root.style.colorScheme = theme;
+  const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeColorMeta) {
+    themeColorMeta.setAttribute("content", theme === "dark" ? "#101713" : "#f4f0e7");
+  }
 }
 
 export function ThemeProvider({ children }) {

@@ -35,9 +35,9 @@ export function roiRatioForInstitute(institute) {
 }
 
 /**
- * Combined ranking signal for the home shortlist: half call chance, half
- * normalised ROI (a 2.0x stipend-to-fees ratio scores 100). Missing inputs fall
- * back to 0 for that half instead of producing NaN.
+ * Combined ranking signal for the prediction explorer default order: half call
+ * chance, half normalised ROI (a 2.0x stipend-to-fees ratio scores 100).
+ * Missing inputs fall back to 0 for that half instead of producing NaN.
  */
 export function combinedRoiChanceScore(prediction) {
   const chance = toFiniteNumber(prediction?.chancePercentage);
@@ -47,6 +47,72 @@ export function combinedRoiChanceScore(prediction) {
   const roiScore =
     roi === null ? 0 : Math.min(100, Math.max(0, roi * 50));
   return safeChance * 0.5 + roiScore * 0.5;
+}
+
+export function tierScoreForInstitute(institute) {
+  const rawTier = String(institute?.tier ?? "");
+  const match = rawTier.match(/tier\s*([0-9]+(?:\.[0-9]+)?)/i);
+  if (!match) return 50;
+  const tierNumber = Number(match[1]);
+  if (!Number.isFinite(tierNumber) || tierNumber <= 0) return 50;
+  return Math.max(0, Math.min(100, 100 - (tierNumber - 1) * 40));
+}
+
+export function isReachablePrediction(prediction) {
+  if (!prediction) return false;
+  const requiredGdpi = toFiniteNumber(prediction.requiredGdPiPercentage);
+  return !(
+    prediction.unreachable ||
+    prediction.gdpiStatus === "Unreachable" ||
+    prediction.difficultyTier === "Unreachable" ||
+    prediction.chanceTier === "Ineligible" ||
+    prediction.eligibleForCall === false ||
+    (requiredGdpi !== null && requiredGdpi > 100)
+  );
+}
+
+/**
+ * Home-page shortlist score: tier is the primary factor (60%), followed by
+ * lower required GD/PI (20%) and higher ROI (20%). Everything is normalised to
+ * 0-100 so the components remain comparable.
+ */
+export function homeRankingScore(prediction) {
+  const tierScore = tierScoreForInstitute(prediction?.institute);
+  const requiredGdpi = toFiniteNumber(prediction?.requiredGdPiPercentage);
+  const gdpiScore =
+    requiredGdpi === null
+      ? prediction?.gdpiStatus === "Already meets cutoff"
+        ? 100
+        : 0
+      : Math.min(100, Math.max(0, 100 - requiredGdpi));
+  const roi = roiRatioForInstitute(prediction?.institute);
+  const roiScore = roi === null ? 0 : Math.min(100, Math.max(0, roi * 50));
+  return tierScore * 0.6 + gdpiScore * 0.2 + roiScore * 0.2;
+}
+
+export function compareHomeRanking(left, right) {
+  const scoreDifference =
+    homeRankingScore(right) - homeRankingScore(left);
+  if (scoreDifference !== 0) return scoreDifference;
+
+  const tierDifference =
+    tierScoreForInstitute(right?.institute) -
+    tierScoreForInstitute(left?.institute);
+  if (tierDifference !== 0) return tierDifference;
+
+  const leftGdpi = toFiniteNumber(left?.requiredGdPiPercentage);
+  const rightGdpi = toFiniteNumber(right?.requiredGdPiPercentage);
+  if (leftGdpi !== null && rightGdpi !== null && leftGdpi !== rightGdpi) {
+    return leftGdpi - rightGdpi;
+  }
+
+  const leftRoi = roiRatioForInstitute(left?.institute) ?? -1;
+  const rightRoi = roiRatioForInstitute(right?.institute) ?? -1;
+  if (leftRoi !== rightRoi) return rightRoi - leftRoi;
+
+  const leftStipend = latestAvgStipend(left?.institute) ?? -1;
+  const rightStipend = latestAvgStipend(right?.institute) ?? -1;
+  return rightStipend - leftStipend;
 }
 
 const SORT_ACCESSORS = {

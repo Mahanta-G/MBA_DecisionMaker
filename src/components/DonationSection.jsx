@@ -1,10 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import { useMemo, useState } from "react";
-import { supabase } from "@/utils/supabaseClient";
 import { useStudentProfile } from "@/hooks/useStudentProfile";
 import { Card, InlineAlert, StatusPill } from "@/components/ui";
+import PhoneUpiPay from "@/components/PhoneUpiPay";
 import { toFiniteNumber } from "@/utils/format";
+import { INPUT_LIMITS, validateMaxLength, validateRange } from "@/utils/validation";
 
 function nameFromUser(user) {
   const metadata = user?.user_metadata ?? {};
@@ -44,14 +46,6 @@ export default function DonationSection() {
     event.preventDefault();
     setStatus(null);
 
-    if (!supabase) {
-      setStatus({
-        tone: "error",
-        message: "Supabase is not configured, so donations cannot be recorded yet.",
-      });
-      return;
-    }
-
     const donorName = effectiveName.trim();
     if (!donorName) {
       setStatus({
@@ -60,6 +54,26 @@ export default function DonationSection() {
           ? "Add the name to display with this donation."
           : "Name is required when you are not signed in.",
       });
+      return;
+    }
+    const nameError = validateMaxLength(
+      "Name",
+      donorName,
+      INPUT_LIMITS.donationName,
+    );
+    if (nameError) {
+      setStatus({ tone: "warning", message: nameError });
+      return;
+    }
+
+    const trimmedMessage = isPresent(message) ? message.trim() : "";
+    const messageError = validateMaxLength(
+      "Message",
+      trimmedMessage,
+      INPUT_LIMITS.donationMessage,
+    );
+    if (messageError) {
+      setStatus({ tone: "warning", message: messageError });
       return;
     }
 
@@ -71,17 +85,47 @@ export default function DonationSection() {
       });
       return;
     }
+    const amountError = validateRange("Donation amount", parsedAmount, {
+      max: INPUT_LIMITS.donationMaxAmount,
+    });
+    if (amountError) {
+      setStatus({ tone: "warning", message: amountError });
+      return;
+    }
 
     setSubmitting(true);
     try {
-      const { error } = await supabase.from("donations").insert({
-        donor_name: donorName,
-        amount: parsedAmount,
-        message: isPresent(message) ? message.trim() : null,
-        show_on_website: false,
-        submitted_at: new Date().toISOString(),
+      const response = await fetch("/api/donations", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          donorName,
+          amount: parsedAmount,
+          message: trimmedMessage || null,
+        }),
       });
-      if (error) throw error;
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        if (response.status === 429) {
+          setStatus({
+            tone: "warning",
+            message:
+              result.message ??
+              "Too many donation submissions. Please wait a few minutes and try again.",
+          });
+          return;
+        }
+        setStatus({
+          tone: "error",
+          message:
+            result.message ??
+            "The donation could not be recorded. Please try again.",
+        });
+        return;
+      }
 
       setStatus({
         tone: "success",
@@ -94,11 +138,10 @@ export default function DonationSection() {
       setAmount("");
       setMessage("");
     } catch (submitError) {
+      console.error("Donation could not be recorded:", submitError?.message);
       setStatus({
         tone: "error",
-        message:
-          submitError.message ||
-          "The donation could not be recorded. Please try again.",
+        message: "The donation could not be recorded. Please try again.",
       });
     } finally {
       setSubmitting(false);
@@ -110,36 +153,35 @@ export default function DonationSection() {
       <div className="grid gap-0 lg:grid-cols-[.9fr_1.1fr]">
         <div className="border-b border-slate-100 bg-slate-950 p-6 text-white sm:p-8 lg:border-b-0 lg:border-r">
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-300">
-            Donation
+            Support the project
           </p>
           <h2 className="mt-2 text-2xl font-black tracking-[-0.03em]">
-            Support the archive
+            Keep CAT Helper free
           </h2>
           <p className="mt-3 text-sm leading-6 text-slate-300">
-            Scan the payment QR to contribute. Optionally attach a message with your
-            donation; entries and messages are reviewed and verified before they appear
-            on the Ranking Board.
+            If this tool helped you, you can support hosting and upkeep. Scan the payment
+            QR to contribute, and add a message if you like. Donations and messages are
+            checked before they appear on the support board.
           </p>
 
-          <div className="mt-6 rounded-2xl border-2 border-dashed border-indigo-300/50 bg-white/[0.04] p-5 text-center">
-            <div className="mx-auto grid h-40 w-40 place-items-center rounded-2xl border border-white/15 bg-white/10 text-center">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-200">
-                  QR placeholder
-                </p>
-                <p className="mt-2 text-sm font-black text-white">UPI / Payment QR</p>
-                <p className="mt-1 text-[10px] text-slate-400">
-                  Add your scan-and-pay QR here
-                </p>
-              </div>
+          <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-center">
+            <div className="mx-auto w-fit max-w-full overflow-hidden rounded-2xl bg-[#ffffff] p-2.5 shadow-[0_18px_45px_-25px_rgba(0,0,0,0.8)]">
+              <Image
+                src="/QR_Payment.png"
+                alt="Payment QR code for CAT Helper donations"
+                width={640}
+                height={600}
+                sizes="(max-width: 640px) 190px, 210px"
+                className="h-auto w-[190px] max-w-full rounded-xl"
+              />
             </div>
-            <p className="mt-4 text-[11px] leading-5 text-slate-400">
-              Replace this placeholder box with your UPI or payment QR image. Aspirants
-              can scan and pay from another device.
+            <p className="mt-3 text-[11px] leading-5 text-slate-300">
+              Scan with any UPI app to pay any amount.
             </p>
+            <PhoneUpiPay />
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
             <StatusPill tone="emerald">Independent project</StatusPill>
             <StatusPill tone="sky">Reviewed before display</StatusPill>
           </div>
@@ -149,10 +191,10 @@ export default function DonationSection() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-600">
-                Record a donation
+                Record your support
               </p>
               <h2 className="mt-1 text-xl font-bold tracking-[-0.02em] text-slate-950">
-                Amount, name &amp; optional message
+                Amount, name &amp; an optional message
               </h2>
             </div>
             {loading ? (
@@ -167,13 +209,14 @@ export default function DonationSection() {
           <form onSubmit={submit} className="mt-5 space-y-4">
             <label className="block">
               <span className="field-label">
-                Name {isSignedIn ? "(autofilled from profile)" : "(required)"}
+                Name {isSignedIn ? "(from your account)" : "(required)"}
               </span>
               <input
                 type="text"
                 required={!isSignedIn || !autoName}
                 readOnly={isSignedIn}
                 aria-readonly={isSignedIn}
+                maxLength={INPUT_LIMITS.donationName}
                 value={effectiveName}
                 onChange={
                   isSignedIn
@@ -191,16 +234,17 @@ export default function DonationSection() {
               />
               {isSignedIn && (
                 <span className="mt-1 block text-[10px] text-slate-400">
-                  Auto-populated and locked to your signed-in profile.
+                  Filled in from your account and cannot be changed here.
                 </span>
               )}
             </label>
 
             <label className="block">
-              <span className="field-label">Amount (INR, required)</span>
+              <span className="field-label">Amount in INR (required)</span>
               <input
                 type="number"
                 min="1"
+                max={INPUT_LIMITS.donationMaxAmount}
                 step="any"
                 required
                 value={amount}
@@ -214,9 +258,10 @@ export default function DonationSection() {
               <span className="field-label">Message (optional)</span>
               <textarea
                 rows={3}
+                maxLength={INPUT_LIMITS.donationMessage}
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
-                placeholder="A note you want reviewed before appearing on the Ranking Board"
+                placeholder="A note you would like to share with others (optional)"
                 className="field mt-1.5 leading-6"
               />
             </label>
@@ -229,18 +274,17 @@ export default function DonationSection() {
                 disabled={submitting}
                 className="btn-primary"
               >
-                {submitting ? "Recording…" : "Record donation"}
+                {submitting ? "Saving…" : "Save my support"}
               </button>
               <p className="text-[10px] leading-4 text-slate-400">
-                Amount is compulsory. New entries stay pending verification before
-                public display.
+                Amount is required. New entries are checked before they appear publicly.
               </p>
             </div>
           </form>
 
           <p className="mt-5 rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-3 text-[11px] leading-5 text-slate-500">
-            Please pay only through the QR shown here. You can record the donation and
-            message after paying so it can be verified against the payment record.
+            Please pay only through the QR or phone payment options shown here. Recording
+            your support after paying helps us match it to the payment record.
           </p>
         </div>
       </div>

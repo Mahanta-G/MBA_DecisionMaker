@@ -1,12 +1,15 @@
 ﻿"use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/utils/supabaseClient";
 import { resolveAuthUser } from "@/utils/auth";
+import { clearGuestProfile } from "@/hooks/useStudentProfile";
 import { useTheme } from "@/components/ThemeProvider";
 import ProfileSettingsDialog from "@/components/ProfileSettingsDialog";
+import { ChevronDownIcon, ChevronRightIcon } from "@/components/icons";
 import {
   TEST_ACCOUNT,
   TEST_AUTH_EVENT,
@@ -16,11 +19,11 @@ import {
 
 const links = [
   ["/home", "Home"],
-  ["/college-prediction", "College Prediction"],
-  ["/college-comparison", "College Comparison"],
-  ["/prep-helper", "Preparation Helper"],
-  ["/info-board", "Information Board"],
-  ["/ranking-board", "Ranking Board"],
+  ["/college-prediction", "College Predictor"],
+  ["/college-comparison", "Compare Colleges"],
+  ["/prep-helper", "Prep Guide"],
+  ["/info-board", "Community"],
+  ["/ranking-board", "Supporters"],
   ["/about", "About"],
 ];
 
@@ -37,31 +40,38 @@ export default function Navbar() {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [profileSettings, setProfileSettings] = useState(null);
   const [user, setUser] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
   const profileMenuRef = useRef(null);
 
   useEffect(() => {
-    const syncUser = (sessionUser) => {
+    let active = true;
+
+    const applyUser = (sessionUser) => {
+      if (!active) return;
       const testUser = readTestUser();
       setUser(testUser ?? sessionUser ?? null);
+      setAuthReady(true);
     };
 
-    syncUser(null);
-    const onTestAuth = () => syncUser(null);
+    const initialTestUser = readTestUser();
+    if (initialTestUser) applyUser(null);
+
+    const onTestAuth = () => applyUser(null);
     window.addEventListener(TEST_AUTH_EVENT, onTestAuth);
 
     if (!supabase) {
-      return () => window.removeEventListener(TEST_AUTH_EVENT, onTestAuth);
+      if (!initialTestUser) applyUser(null);
+      return () => {
+        active = false;
+        window.removeEventListener(TEST_AUTH_EVENT, onTestAuth);
+      };
     }
 
-    let active = true;
-    const applyUser = (authUser) => {
-      if (!active) return;
-      const testUser = readTestUser();
-      setUser(testUser ?? authUser ?? null);
-    };
-
     const { data: subscription } = supabase.auth.onAuthStateChange(
-      (_event, session) => applyUser(session?.user ?? null),
+      (event, session) => {
+        if (event === "INITIAL_SESSION" && !session?.user) return;
+        applyUser(session?.user ?? null);
+      },
     );
     resolveAuthUser(supabase).then((authUser) => applyUser(authUser));
     return () => {
@@ -109,14 +119,22 @@ export default function Navbar() {
   };
 
   const signOut = async () => {
+    const hadTestUser = Boolean(readTestUser());
     clearTestUser();
-    window.dispatchEvent(new Event(TEST_AUTH_EVENT));
-    await supabase?.auth.signOut();
-    setUser(null);
-    setOpen(false);
-    setProfileMenuOpen(false);
-    setProfileSettings(null);
-    router.push("/");
+    clearGuestProfile();
+    if (hadTestUser) window.dispatchEvent(new Event(TEST_AUTH_EVENT));
+    try {
+      await supabase?.auth.signOut();
+    } catch (error) {
+      console.error("Sign out request failed:", error?.message);
+    } finally {
+      window.dispatchEvent(new Event(TEST_AUTH_EVENT));
+      setUser(null);
+      setOpen(false);
+      setProfileMenuOpen(false);
+      setProfileSettings(null);
+      router.push("/");
+    }
   };
 
   const displayIdentity = user?.isTestUser
@@ -148,19 +166,25 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
+      <header className="app-navbar sticky top-0 z-50 border-b border-slate-200/80 bg-white/90">
         <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <Link href="/home" className="flex shrink-0 items-center gap-2.5" aria-label="CAT Helper home">
-            <span className="relative grid h-9 w-9 place-items-center rounded-xl bg-indigo-600 text-sm font-black text-white shadow-sm shadow-indigo-200">
-              C
-              <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full border-2 border-white bg-emerald-400" />
+            <span className="brand-logo" aria-hidden="true">
+              <Image
+                src="/Logo.png"
+                alt=""
+                width={512}
+                height={512}
+                priority
+                sizes="128px"
+              />
             </span>
             <span className="leading-tight">
               <span className="block text-[15px] font-black tracking-[-0.03em] text-slate-950">
                 CAT <span className="text-indigo-600">Helper</span>
               </span>
               <span className="hidden text-[9px] font-bold uppercase tracking-[0.18em] text-slate-400 sm:block">
-                MBA admission intelligence
+                CAT &amp; B-school planning
               </span>
             </span>
           </Link>
@@ -182,7 +206,12 @@ export default function Navbar() {
           </div>
 
           <div className="hidden items-center gap-3 xl:flex">
-            {user ? (
+            {!authReady ? (
+              <span
+                className="h-10 w-28 rounded-xl bg-slate-100"
+                aria-hidden="true"
+              />
+            ) : user ? (
               <div className="relative" ref={profileMenuRef}>
                 <button
                   type="button"
@@ -203,21 +232,16 @@ export default function Navbar() {
                       {displayIdentity}
                     </span>
                   </span>
-                  <span
-                    aria-hidden="true"
-                    className={`text-[10px] text-slate-400 transition ${
-                      profileMenuOpen ? "rotate-180" : ""
-                    }`}
-                  >
-                    ▾
-                  </span>
+                  <ChevronDownIcon
+                    className={`h-3.5 w-3.5 text-slate-400 transition-transform ${profileMenuOpen ? "rotate-180" : ""}`}
+                  />
                 </button>
 
                 {profileMenuOpen && (
                   <div
                     role="menu"
                     aria-label="Account menu"
-                    className="absolute right-0 z-50 mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_24px_60px_-30px_rgba(15,23,42,0.55)]"
+                    className="profile-menu pop-in absolute right-0 z-50 mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_24px_60px_-30px_rgba(36, 31, 24,0.55)]"
                   >
                     <div className="px-2 pb-2 pt-1">
                       <p className="truncate text-xs font-bold text-slate-800">
@@ -237,9 +261,7 @@ export default function Navbar() {
                         className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                       >
                         Profile settings
-                        <span aria-hidden="true" className="text-slate-400">
-                          ›
-                        </span>
+                        <ChevronRightIcon className="h-3.5 w-3.5 text-slate-400" />
                       </button>
                       <button
                         type="button"
@@ -248,9 +270,7 @@ export default function Navbar() {
                         className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                       >
                         Change password
-                        <span aria-hidden="true" className="text-slate-400">
-                          ›
-                        </span>
+                        <ChevronRightIcon className="h-3.5 w-3.5 text-slate-400" />
                       </button>
                       <button
                         type="button"
@@ -316,7 +336,7 @@ export default function Navbar() {
         {open && (
           <div
             id="mobile-navigation"
-            className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-slate-200 bg-white px-4 py-4 shadow-lg shadow-slate-900/5 thin-scrollbar xl:hidden"
+            className="mobile-menu pop-in max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-slate-200 bg-white px-4 py-4 shadow-lg shadow-slate-900/5 thin-scrollbar xl:hidden"
           >
             <div className="mx-auto grid max-w-7xl gap-1">
               {links.map(([href, label]) => (
@@ -338,10 +358,15 @@ export default function Navbar() {
                 onClick={() => setOpen(false)}
                 className="mt-2 rounded-xl bg-slate-900 px-3 py-2.5 text-center text-sm font-bold text-white"
               >
-                Start a prediction
+                Open calculator
               </Link>
               <div className="mt-3 border-t border-slate-100 pt-3">
-                {user ? (
+                {!authReady ? (
+                  <span
+                    className="block h-10 w-full rounded-xl bg-slate-100"
+                    aria-hidden="true"
+                  />
+                ) : user ? (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2.5">
                       <div className="min-w-0">

@@ -1,13 +1,15 @@
 ﻿"use client";
 
+import { useState } from "react";
 import { StatusPill } from "@/components/ui";
+import { ChevronDownIcon, SlidersIcon } from "@/components/icons";
 import { formatNumber, toFiniteNumber } from "@/utils/format";
 
 const FLAG_FIELDS = [
-  ["has_masters", "Masters degree"],
-  ["is_ini", "Institute of national importance"],
-  ["has_diversity_leadership", "Diversity leadership"],
-  ["has_prof_qualification", "Professional qualification"],
+  ["has_masters", "Master's degree"],
+  ["is_ini", "Studied at an Institute of National Importance"],
+  ["has_diversity_leadership", "Leadership experience"],
+  ["has_prof_qualification", "Professional qualification (CA, CS, CFA, etc.)"],
   ["is_non_engg", "Non-engineering background"],
 ];
 
@@ -92,6 +94,7 @@ export default function WhatIfPanel({
   className = "",
   mode = "actual",
 }) {
+  const [expanded, setExpanded] = useState(false);
   const isTarget = mode === "target";
   const catPercentile = toFiniteNumber(simulatedProfile.cat_overall);
   const overallMarks = toFiniteNumber(simulatedProfile.overall_marks);
@@ -128,49 +131,51 @@ export default function WhatIfPanel({
 
   return (
     <details
-      className={`group rounded-2xl border border-indigo-200/80 bg-white shadow-[0_12px_30px_-24px_rgba(79,70,229,0.55)] ${className}`}
+      onToggle={(event) => setExpanded(event.currentTarget.open)}
+      className={`group rounded-2xl border border-indigo-200/80 bg-white shadow-[0_12px_30px_-24px_rgba(12, 107, 99,0.55)] ${className}`}
     >
       <summary className="what-if-summary flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-indigo-100 bg-indigo-50 text-sm font-black text-indigo-700">
-            ⚗
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-indigo-100 bg-indigo-50 text-[color:var(--ring)]">
+            <SlidersIcon className="h-4 w-4" />
           </span>
           <div className="min-w-0">
             <h2 className="text-sm font-black tracking-[-0.02em] text-slate-950">
               {isTarget
-                ? "Simulate Profile Changes (What-If)"
-                : "Simulate Score & Profile Changes (What-If)"}
+                ? "What if I change my profile?"
+                : "What if I score differently?"}
             </h2>
             <p className="mt-0.5 text-[11px] leading-5 text-slate-500">
               {isTarget
-                ? "Adjust academics, work experience, and diversity to see how the CAT target moves."
-                : "Move the sliders to see call chances, GD/PI requirements, and waitlist movement update instantly."}
+                ? "Move the sliders to see how your target CAT score changes. Nothing is saved until you apply it."
+                : "Move the sliders to see how your call chances and the GD/PI score you need change. Nothing is saved until you apply it."}
             </p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <StatusPill tone={dirty ? "amber" : "slate"} className="hidden sm:inline-flex">
-            {dirty ? "Simulation active" : "Saved profile"}
+            {dirty ? "Previewing changes" : "Your saved details"}
           </StatusPill>
           <span
             aria-hidden="true"
-            className="grid h-7 w-7 place-items-center rounded-lg border border-slate-200 bg-white text-xs text-slate-500 transition group-open:rotate-180"
+            className="grid h-7 w-7 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition duration-200 group-open:rotate-180"
           >
-            ⌄
+            <ChevronDownIcon className="h-3.5 w-3.5" />
           </span>
         </div>
       </summary>
 
+      {expanded && (
       <div className="border-t border-slate-100 px-5 pb-5 pt-4">
         <div className={`grid gap-5 ${isTarget ? "" : "xl:grid-cols-3"}`}>
           {!isTarget && (
             <>
           <section>
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
+              <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-[color:var(--ring)]">
                 CAT percentiles
               </h3>
-              <span className="text-[10px] font-semibold text-slate-400">0–100</span>
+              <span className="text-[10px] font-semibold text-slate-400">Out of 100</span>
             </div>
             <div className="mt-2.5 grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
               <RangeControl
@@ -206,10 +211,10 @@ export default function WhatIfPanel({
 
           <section>
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
-                Scaled CAT marks
+              <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-[color:var(--ring)]">
+                CAT marks
               </h3>
-              <span className="text-[10px] font-semibold text-slate-400">out of 204</span>
+              <span className="text-[10px] font-semibold text-slate-400">Out of 204</span>
             </div>
             <div className="mt-2.5">
               <RangeControl
@@ -219,7 +224,7 @@ export default function WhatIfPanel({
                 min={0}
                 max={204}
                 step={1}
-                hint="Section marks are re-balanced proportionally so sectional-weight institutes also move."
+                hint="Changing your overall marks adjusts the section marks in proportion."
                 onChange={updateOverallMarks}
               />
             </div>
@@ -247,7 +252,7 @@ export default function WhatIfPanel({
                 min={0}
                 max={48}
                 step={1}
-                hint={`Curve score ${formatNumber(workExCurve, 0)}/100. 12–15 mo = 25%, 15–18 = 50%, 18–21 = 75%, 21–24 = 100%, then tapers to 0% at 36.`}
+                hint={`Work experience score: ${formatNumber(workExCurve, 0)} out of 100. Many colleges give the most points around 21–24 months, then reduce the score after 36 months.`}
                 onChange={(value) => onChange({ work_ex_months: value })}
               />
             </div>
@@ -257,10 +262,10 @@ export default function WhatIfPanel({
 
           <section className={isTarget ? "xl:col-span-3" : ""}>
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
-                Academics &amp; diversity
+              <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-[color:var(--ring)]">
+                Marks &amp; other details
               </h3>
-              <span className="text-[10px] font-semibold text-slate-400">instant toggles</span>
+              <span className="text-[10px] font-semibold text-slate-400">Yes / No toggles</span>
             </div>
             <div className={`mt-2.5 grid gap-2 ${isTarget ? "sm:grid-cols-3" : ""}`}>
               {isTarget && (
@@ -308,7 +313,7 @@ export default function WhatIfPanel({
                   min={0}
                   max={48}
                   step={1}
-                  hint={`Curve score ${formatNumber(workExCurve, 0)}/100. 12–15 mo = 25%, 15–18 = 50%, 18–21 = 75%, 21–24 = 100%, then tapers to 0% at 36.`}
+                  hint={`Work experience score: ${formatNumber(workExCurve, 0)} out of 100. Many colleges give the most points around 21–24 months, then reduce the score after 36 months.`}
                   onChange={(value) => onChange({ work_ex_months: value })}
                 />
               </div>
@@ -337,7 +342,7 @@ export default function WhatIfPanel({
             disabled={!dirty}
             className="btn-secondary"
           >
-            Reset to saved profile
+            Reset changes
           </button>
           {onApply && (
             <button
@@ -346,15 +351,16 @@ export default function WhatIfPanel({
               disabled={!dirty}
               className="btn-primary"
             >
-              Apply simulation to my profile
+              Save these changes to my profile
             </button>
           )}
           <p className="text-[10px] leading-4 text-slate-400">
-            Sliders only change the simulation on this page. Nothing is written to localStorage
-            or Supabase until you apply it or use the main form.
+            These sliders only show a preview. Nothing is saved until you apply the
+            changes or update the main form.
           </p>
         </div>
       </div>
+      )}
     </details>
   );
 }

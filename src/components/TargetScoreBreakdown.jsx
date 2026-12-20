@@ -4,11 +4,12 @@
   StatusPill,
 } from "@/components/ui";
 import { TargetFlagPill } from "@/components/TargetCatCell";
+import CutoffTrendChart from "@/components/CutoffTrendChart";
 import { formatNumber, toFiniteNumber } from "@/utils/format";
 
 function formatCutoffType(type) {
   if (type === "percentile") return "Percentile cutoff";
-  if (type === "composite") return "Composite cutoff";
+  if (type === "composite") return "Final score cutoff";
   return "Cutoff";
 }
 
@@ -22,7 +23,7 @@ export default function TargetScoreBreakdown({ result }) {
   if (!target) {
     return (
       <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">
-        Target score details are not available for this institute.
+        Target score details are not available for this college yet.
       </div>
     );
   }
@@ -32,7 +33,7 @@ export default function TargetScoreBreakdown({ result }) {
       <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-sm leading-6 text-amber-900">
         <p className="font-bold">Target score not available</p>
         <p className="mt-1 text-xs leading-5">
-          {target.reason || target.note || "The institute is missing cutoff data for this category."}
+          {target.reason || target.note || "This college is missing cutoff data for this category."}
         </p>
       </div>
     );
@@ -41,6 +42,23 @@ export default function TargetScoreBreakdown({ result }) {
   const percentile = toFiniteNumber(target.targetPercentile);
   const scaledScore = toFiniteNumber(target.targetScaledScore);
   const cutoff = toFiniteNumber(target.cutoff);
+  const rawCutoffHistory = Array.isArray(target.cutoffHistory)
+    ? target.cutoffHistory
+    : [];
+  const validCutoffHistory = rawCutoffHistory.filter(
+    (row) =>
+      toFiniteNumber(row?.year) !== null &&
+      toFiniteNumber(row?.value) !== null,
+  );
+  const cutoffYearNumber = toFiniteNumber(target.cutoffYear);
+  const chartHistory =
+    validCutoffHistory.length > 0
+      ? validCutoffHistory
+      : cutoffYearNumber !== null && cutoff !== null
+        ? [{ year: cutoffYearNumber, value: cutoff }]
+        : [];
+  const chartProjectedValue =
+    toFiniteNumber(target.projectedCutoff) ?? cutoff;
   const profilePoints = toFiniteNumber(target.profilePoints);
   const rawComponent = toFiniteNumber(target.requiredCatComponentPercent);
   const profileShare = toFiniteNumber(target.profileShare);
@@ -57,11 +75,11 @@ export default function TargetScoreBreakdown({ result }) {
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Metric
-          label="Target CAT"
+          label="CAT score you need"
           value={targetLabel}
           hint={
             target.sectionalFloor !== null && target.sectionalFloor !== undefined
-              ? `Sectional floor ${formatNumber(target.sectionalFloor, 2)} percentile`
+              ? `Minimum sectional percentile ${formatNumber(target.sectionalFloor, 2)}`
               : "Based on the current profile"
           }
           className="rounded-xl border border-indigo-100 bg-white p-3"
@@ -75,7 +93,7 @@ export default function TargetScoreBreakdown({ result }) {
           className="rounded-xl border border-slate-200 bg-white p-3"
         />
         <Metric
-          label="Profile points"
+          label="Points from your profile"
           value={
             profilePoints === null
               ? "N/A"
@@ -91,7 +109,7 @@ export default function TargetScoreBreakdown({ result }) {
           className="rounded-xl border border-slate-200 bg-white p-3"
         />
         <Metric
-          label="Raw CAT component"
+          label="CAT score needed for the call"
           value={
             rawComponent === null
               ? "N/A"
@@ -101,10 +119,10 @@ export default function TargetScoreBreakdown({ result }) {
           }
           hint={
             target.feasible === false
-              ? "Profile gap remains even at full CAT marks"
+              ? "Even full CAT marks leave a gap"
               : target.catOption === "scaled"
-                ? "Before sectional floors"
-                : "Before sectional floors"
+                ? "Before checking sectional minimums"
+                : "Before checking sectional minimums"
           }
           className="rounded-xl border border-slate-200 bg-white p-3"
         />
@@ -114,7 +132,7 @@ export default function TargetScoreBreakdown({ result }) {
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-indigo-600">
-              Target call threshold
+              Target to get a PI call
             </p>
             <p className="mt-1 text-sm font-bold text-slate-900">
               What you need for a PI call
@@ -126,7 +144,7 @@ export default function TargetScoreBreakdown({ result }) {
         <div className="mt-3 flex flex-wrap gap-1.5">
           {target.cutoffMethod && target.cutoffMethod !== "N/A" && (
             <StatusPill tone={target.cutoffMethod === "Latest Cutoff" ? "slate" : "indigo"}>
-              {target.cutoffMethod}
+              {target.cutoffMethod === "Latest Cutoff" ? "Latest cutoff" : target.cutoffMethod === "Capped YoY Increase" || target.cutoffMethod === "Capped YoY Decrease" ? "Projected from recent trend" : target.cutoffMethod === "Rebound Toward Previous Cutoff" ? "Projected with a partial rebound" : target.cutoffMethod}
               {target.cutoffYears?.length ? ` · ${target.cutoffYears.join("–")}` : ""}
             </StatusPill>
           )}
@@ -141,21 +159,30 @@ export default function TargetScoreBreakdown({ result }) {
         </div>
         {target.catOption === "scaled" && percentile === null && (
           <p className="mt-2 text-[10px] leading-4 text-slate-400">
-            A percentile equivalent is not available from the stored scaled-cutoff data.
+            A percentile equivalent is not available from the stored scaled-score cutoff data.
           </p>
         )}
       </div>
 
+      <CutoffTrendChart
+        history={chartHistory}
+        projectedValue={chartProjectedValue}
+        projectedYear={target.projectedYear}
+        hasProjection={Boolean(target.hasProjectedCutoff)}
+        cutoffType={target.cutoffType}
+        cutoffMethod={target.cutoffMethod === "Latest Cutoff" ? "Latest cutoff" : target.cutoffMethod === "Capped YoY Increase" || target.cutoffMethod === "Capped YoY Decrease" ? "Projected from recent trend" : target.cutoffMethod === "Rebound Toward Previous Cutoff" ? "Projected with a partial rebound" : target.cutoffMethod}
+      />
+
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <h4 className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
-            Non-CAT profile contribution
+            Points from your profile (not CAT)
           </h4>
           {profileItems.length === 0 ? (
             <p className="mt-2 text-xs leading-5 text-slate-500">
               {target.method === "direct-percentile"
-                ? "This is a direct percentile call cutoff. Non-CAT profile points do not change the required CAT percentile."
-                : "This institute assigns no Pre-PI points to academics, work experience, or diversity. The CAT target is therefore fixed by the cutoff."}
+                ? "This is a direct percentile cutoff. Other profile details do not change the CAT percentile you need."
+                : "This college does not give extra points for past marks, work experience, or other profile details in this step, so the CAT target comes straight from the cutoff."}
             </p>
           ) : (
             <div className="mt-3 space-y-3">
@@ -184,7 +211,7 @@ export default function TargetScoreBreakdown({ result }) {
 
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <h4 className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
-            Sectional & academic minimums
+            Section and academic minimums
           </h4>
           <div className="mt-3 grid grid-cols-3 gap-2">
             {[
@@ -218,8 +245,8 @@ export default function TargetScoreBreakdown({ result }) {
 
       {target.missingAcademics && (
         <p className="text-[10px] leading-4 text-amber-700">
-          Academic inputs are incomplete. Add 10th, 12th, and graduation percentages on
-          the predictor form to make this target more precise.
+          Some of your academic details are missing. Add Class 10, Class 12, and graduation percentages on
+          the calculator page to make this target more accurate.
         </p>
       )}
     </div>

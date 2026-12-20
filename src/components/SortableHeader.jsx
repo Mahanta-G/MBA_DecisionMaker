@@ -1,5 +1,7 @@
 "use client";
 
+import { SortIcon } from "@/components/icons";
+
 export default function SortableHeader({
   label,
   sortKey,
@@ -34,7 +36,7 @@ export default function SortableHeader({
               : "text-slate-300 group-hover:text-slate-500"
           }
         >
-          {active ? (direction === "asc" ? "↑" : "↓") : "↕"}
+          <SortIcon direction={direction} />
         </span>
       </button>
     </th>

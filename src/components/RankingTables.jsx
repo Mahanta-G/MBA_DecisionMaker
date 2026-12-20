@@ -8,7 +8,7 @@ export function LeaderboardCard({
   count = 0,
   loading,
   error,
-  empty = "No entries to display yet.",
+  empty = "Nothing to show yet.",
   children,
 }) {
   const isEmpty = Number(count) <= 0;
@@ -21,7 +21,7 @@ export function LeaderboardCard({
             {description}
           </p>
         </div>
-        <StatusPill tone="indigo">{formatInteger(count)} ranked</StatusPill>
+        <StatusPill tone="indigo">{formatInteger(count)} listed</StatusPill>
       </div>
       {loading ? (
         <div className="p-5">
@@ -29,7 +29,7 @@ export function LeaderboardCard({
         </div>
       ) : error ? (
         <div className="p-5">
-          <InlineAlert tone="error" title="Leaderboard unavailable">
+          <InlineAlert tone="error" title="This list could not be loaded">
             {error}
           </InlineAlert>
         </div>
@@ -46,7 +46,7 @@ export function DonationLeaderboard({ rows = [], scrollable = false }) {
   if (!rows.length) {
     return (
       <p className="px-5 py-8 text-center text-sm text-slate-500">
-        No public donations to display yet.
+        No public donations to show yet.
       </p>
     );
   }
@@ -60,9 +60,9 @@ export function DonationLeaderboard({ rows = [], scrollable = false }) {
       <table className="w-full min-w-[560px] text-left text-xs">
         <thead className="sticky top-0 bg-slate-50 text-[10px] tracking-wider text-slate-400">
           <tr>
-            <th className="px-4 py-2.5">User Name</th>
+            <th className="px-4 py-2.5">Name</th>
             <th className="px-4 py-2.5">Message</th>
-            <th className="px-4 py-2.5 text-right">Donation Amount</th>
+            <th className="px-4 py-2.5 text-right">Amount</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -94,7 +94,7 @@ export function ContributionLeaderboard({ rows = [], scrollable = false }) {
   if (!rows.length) {
     return (
       <p className="px-5 py-8 text-center text-sm text-slate-500">
-        No public contribution rankings yet.
+        No community contributions to show yet.
       </p>
     );
   }
@@ -108,9 +108,9 @@ export function ContributionLeaderboard({ rows = [], scrollable = false }) {
       <table className="w-full min-w-[560px] text-left text-xs">
         <thead className="sticky top-0 bg-slate-50 text-[10px] tracking-wider text-slate-400">
           <tr>
-            <th className="px-4 py-2.5">Username</th>
-            <th className="px-4 py-2.5">Contributions</th>
-            <th className="px-4 py-2.5 text-right">Contribution Amounts</th>
+            <th className="px-4 py-2.5">Member</th>
+            <th className="px-4 py-2.5">What they shared</th>
+            <th className="px-4 py-2.5 text-right">Contribution score</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -129,7 +129,7 @@ export function ContributionLeaderboard({ rows = [], scrollable = false }) {
                   className="line-clamp-2"
                   title={row.contributions || undefined}
                 >
-                  {row.contributions || "Community Entry"}
+                  {row.contributions || "Community contribution"}
                 </p>
               </td>
               <td className="px-4 py-3 text-right font-bold tabular-nums text-slate-800">
@@ -143,11 +143,19 @@ export function ContributionLeaderboard({ rows = [], scrollable = false }) {
   );
 }
 
-export function MessageLeaderboard({ rows = [] }) {
+export function MessageLeaderboard({
+  rows = [],
+  signedIn = false,
+  checkingAuth = false,
+}) {
   if (!rows.length) {
     return (
       <p className="px-5 py-8 text-center text-sm text-slate-500">
-        No community messages yet. Sign in on the Information Board to send one.
+        No notes from the community yet.
+        {!checkingAuth &&
+          (signedIn
+            ? " Open the Share info tab to add one."
+            : " Sign in to share one from the Share info tab.")}
       </p>
     );
   }

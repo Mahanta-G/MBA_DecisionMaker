@@ -29,26 +29,17 @@ function logSupabaseError(label, error) {
   );
 }
 
-function formatQueryError(error) {
-  const message = error?.message || "Unknown error";
-  const meta = [
-    error?.code ? `code: ${error.code}` : null,
-    error?.details ? `details: ${error.details}` : null,
-  ].filter(Boolean);
-  return meta.length ? `${message} (${meta.join(" · ")})` : message;
-}
-
 export default function RankingBoard() {
   const [donations, setDonations] = useState([]);
   const [donationsLoading, setDonationsLoading] = useState(Boolean(supabase));
   const [donationsError, setDonationsError] = useState(
-    supabase ? "" : "Supabase environment variables are not configured.",
+    supabase ? "" : "Online data services are not available right now.",
   );
 
   const [submissions, setSubmissions] = useState([]);
   const [submissionsLoading, setSubmissionsLoading] = useState(Boolean(supabase));
   const [submissionsError, setSubmissionsError] = useState(
-    supabase ? "" : "Supabase environment variables are not configured.",
+    supabase ? "" : "Online data services are not available right now.",
   );
 
   useEffect(() => {
@@ -60,6 +51,7 @@ export default function RankingBoard() {
         const { data, error } = await supabase
           .from("donations")
           .select(DONATION_SELECT)
+          .eq("show_on_website", true)
           .order("amount", { ascending: false });
 
         if (!mounted) return;
@@ -67,7 +59,9 @@ export default function RankingBoard() {
         if (error) {
           logSupabaseError("donations", error);
           setDonations([]);
-          setDonationsError(formatQueryError(error));
+          setDonationsError(
+            "Supporters could not be loaded right now. Please try again shortly.",
+          );
           return;
         }
 
@@ -82,7 +76,9 @@ export default function RankingBoard() {
         };
         logSupabaseError("donations", normalized);
         setDonations([]);
-        setDonationsError(formatQueryError(normalized));
+        setDonationsError(
+          "Supporters could not be loaded right now. Please try again shortly.",
+        );
       } finally {
         if (mounted) setDonationsLoading(false);
       }
@@ -103,14 +99,18 @@ export default function RankingBoard() {
       try {
         const { data, error } = await supabase
           .from("community_submissions")
-          .select(CONTRIBUTION_SELECT);
+          .select(CONTRIBUTION_SELECT)
+          .eq("status", "approved")
+          .eq("review_flag", true);
 
         if (!mounted) return;
 
         if (error) {
           logSupabaseError("community_submissions", error);
           setSubmissions([]);
-          setSubmissionsError(formatQueryError(error));
+          setSubmissionsError(
+            "Community contributions could not be loaded right now. Please try again shortly.",
+          );
           return;
         }
 
@@ -125,7 +125,9 @@ export default function RankingBoard() {
         };
         logSupabaseError("community_submissions", normalized);
         setSubmissions([]);
-        setSubmissionsError(formatQueryError(normalized));
+        setSubmissionsError(
+          "Community contributions could not be loaded right now. Please try again shortly.",
+        );
       } finally {
         if (mounted) setSubmissionsLoading(false);
       }
@@ -150,13 +152,13 @@ export default function RankingBoard() {
   return (
     <main className="min-h-screen pb-16">
       <PageHeader
-        eyebrow="Ranking board"
-        title="Donations & contributions leaderboards"
-        description="Top 5 and all-time rankings for supporters and crowdsourcing contributors."
+        eyebrow="Community board"
+        title="People who keep CAT Helper going"
+        description="A thank-you list of supporters and members who have shared verified college details with the community. Entries appear here only after review."
         actions={
           <>
             <Link href="/info-board" className="btn-secondary">
-              Contribute
+              Share college details
             </Link>
             <Link href="/about#donate" className="btn-primary">
               Support the project
@@ -167,7 +169,7 @@ export default function RankingBoard() {
 
       <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
         {(donationsError || submissionsError) && (
-          <InlineAlert tone="error" title="Ranking data could not be loaded">
+          <InlineAlert tone="error" title="This list could not be loaded">
             <ul className="space-y-1 text-xs leading-5">
               {donationsError && (
                 <li>
@@ -187,15 +189,12 @@ export default function RankingBoard() {
         <section>
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-                Top 5 rankings
-              </p>
-              <h2 className="mt-1 text-2xl font-black tracking-[-0.03em] text-slate-950">
-                Top 5 donations &amp; contributions
+              <h2 className="text-2xl font-black tracking-[-0.03em] text-slate-950">
+                Top 5 supporters &amp; contributors
               </h2>
               <p className="mt-1 max-w-3xl text-sm leading-5 text-slate-500">
-                Donations are ranked by total amount. Contributions are ranked by
-                contribution amount/entries.
+                Supporters are ranked by total amount given. Contributors are ranked by
+                the amount and depth of college information they have shared.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -211,23 +210,23 @@ export default function RankingBoard() {
 
           <div className="grid gap-4 xl:grid-cols-2">
             <LeaderboardCard
-              title="Top 5 Donations"
-              description="Ranked by total donation amount."
+              title="Top 5 supporters"
+              description="Ranked by total amount given."
               count={Math.min(5, donationRankings.length)}
               loading={donationsLoading}
               error={donationsError}
-              empty="No public donations to display yet."
+              empty="No public donations to show yet."
             >
               <DonationLeaderboard rows={donationRankings.slice(0, 5)} />
             </LeaderboardCard>
 
             <LeaderboardCard
-              title="Top 5 Contributions"
-              description="Ranked by contribution amount/entries."
+              title="Top 5 contributors"
+              description="Ranked by the information they have shared."
               count={Math.min(5, contributionRankings.length)}
               loading={submissionsLoading}
               error={submissionsError}
-              empty="No public contribution rankings yet."
+              empty="No community contributions to show yet."
             >
               <ContributionLeaderboard rows={contributionRankings.slice(0, 5)} />
             </LeaderboardCard>
@@ -236,36 +235,33 @@ export default function RankingBoard() {
 
         <section>
           <div className="mb-3">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-600">
-              All rankings
-            </p>
-            <h2 className="mt-1 text-2xl font-black tracking-[-0.03em] text-slate-950">
-              All Donations &amp; Contributions
+            <h2 className="text-2xl font-black tracking-[-0.03em] text-slate-950">
+              Everyone who helped
             </h2>
             <p className="mt-1 max-w-3xl text-sm leading-5 text-slate-500">
-              Every qualifying donation and contribution entry, ordered descending.
+              Every approved supporter and contributor, sorted from highest to lowest.
             </p>
           </div>
 
           <div className="grid gap-4 xl:grid-cols-2">
             <LeaderboardCard
-              title="All Donations"
-              description="Complete donations ranking."
+              title="All supporters"
+              description="Complete list of public supporters."
               count={donationRankings.length}
               loading={donationsLoading}
               error={donationsError}
-              empty="No public donations to display yet."
+              empty="No public donations to show yet."
             >
               <DonationLeaderboard rows={donationRankings} scrollable />
             </LeaderboardCard>
 
             <LeaderboardCard
-              title="All Contributions"
-              description="Complete contributions ranking."
+              title="All contributors"
+              description="Complete list of approved community contributors."
               count={contributionRankings.length}
               loading={submissionsLoading}
               error={submissionsError}
-              empty="No public contribution rankings yet."
+              empty="No community contributions to show yet."
             >
               <ContributionLeaderboard rows={contributionRankings} scrollable />
             </LeaderboardCard>

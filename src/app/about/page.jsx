@@ -1,27 +1,51 @@
 import Link from "next/link";
 import { PageHeader, Card, StatusPill } from "@/components/ui";
 import DonationSection from "@/components/DonationSection";
+import AboutAccountCard from "@/components/AboutAccountCard";
+import {
+  ChartIcon,
+  CompassIcon,
+  SlidersIcon,
+} from "@/components/icons";
 
 export const metadata = {
   title: "About",
   description:
-    "The mission, methodology, and contact route behind CAT Helper's MBA admission analytics.",
+    "Why Gaurab built CAT Helper: a free, private place for CAT aspirants to check call chances, compare colleges, and build a community-run college database together.",
 };
+
+const PRINCIPLES = [
+  {
+    Icon: ChartIcon,
+    title: "Free for everyone",
+    copy: "A simple eligibility and call calculator, college comparisons, and a free preparation guide — all in one place, without paid walls.",
+  },
+  {
+    Icon: SlidersIcon,
+    title: "Your data stays yours",
+    copy: "No ads and no selling your details. Your profile is only used to make the tools work for you — nothing else.",
+  },
+  {
+    Icon: CompassIcon,
+    title: "Better together",
+    copy: "A community-run college database that grows with every verified submission and correction. With enough aspirants helping, we can make the estimates nearly 100% accurate and far more complete than any single person could alone.",
+  },
+];
 
 export default function About() {
   return (
     <main className="min-h-screen pb-16">
       <PageHeader
         eyebrow="About CAT Helper"
-        title="Built for clarity in MBA admissions"
-        description="A transparent, profile-first analytics project for CAT aspirants who want to understand the math behind a call — not just collect a list of colleges."
+        title="Built by an aspirant, for aspirants"
+        description="CAT Helper is a free, independent project by Gaurab — one place to check your chances, compare colleges, prepare, and help build a college database that belongs to the community."
         actions={
           <>
             <Link href="/info-board" className="btn-secondary">
-              Contact & corrections
+              Share feedback or a correction
             </Link>
             <Link href="/" className="btn-primary">
-              Run a prediction
+              Try the calculator
             </Link>
           </>
         }
@@ -30,69 +54,60 @@ export default function About() {
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
         <section className="grid gap-4 lg:grid-cols-[1.25fr_.75fr]">
           <Card className="p-6 sm:p-8">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-              The mission
-            </p>
-            <h2 className="mt-2 max-w-2xl text-2xl font-black tracking-[-0.03em] text-slate-950 sm:text-3xl">
-              Make every cutoff, weight, and bonus point explainable.
+            <h2 className="max-w-2xl text-2xl font-black tracking-[-0.03em] text-slate-950 sm:text-3xl">
+              Why I built CAT Helper
             </h2>
             <div className="mt-5 space-y-4 text-sm leading-7 text-slate-600">
               <p>
-                CAT Helper turns complex RTI cutoffs, academic slabs, diversity points, and
-                interview archives into a transparent profile-based experience. It is built
-                around an engineering and analytics mindset: document assumptions, expose the
-                data, and make every score understandable.
+                Hi, I&apos;m Gaurab, a two-time 94+ percentiler in CAT over the last two
+                years. That experience taught me something important: clearing the exam
+                is only the first step.
               </p>
               <p>
-                The predictor does not pretend that admission is a single formula. It separates
-                sectional eligibility, the PI call, the final composite score, and the GD/PI
-                performance needed to clear the last hurdle. That separation is the point.
+                The admission process is very different from the exam itself. Your school
+                and college marks, work experience, category, and other profile details
+                can change your chances completely. Even a very high percentile does not
+                guarantee a call or a seat.
+              </p>
+              <p>
+                So I built a simple calculator to help you see where you stand and what
+                you need to improve, and a place to compare colleges and prepare for
+                GD/PI. Big coaching centres have teams and more resources behind their
+                tools. I built this completely on my own using RTI data from previous
+                years, so it may not be 100% accurate yet and there may be some
+                discrepancies. Please use it as a guide to plan your preparation, not as
+                a final answer.
+              </p>
+              <p>
+                I hope that with community help we can fix those gaps, keep improving the
+                data, and make CAT Helper nearly 100% accurate in the near future — and
+                help future generations of aspirants too.
               </p>
             </div>
           </Card>
 
-          <Card className="relative overflow-hidden bg-slate-950 p-6 text-white sm:p-8">
-            <div className="hero-grid pointer-events-none absolute inset-0 opacity-20" />
+          <Card className="surface-dark relative overflow-hidden p-6 sm:p-8">
             <div className="relative">
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-300">
-                Creator motto
-              </p>
-              <blockquote className="mt-4 text-2xl font-black leading-9 tracking-[-0.03em]">
+              <blockquote className="text-2xl font-black leading-9 tracking-[-0.03em]">
                 “Clarity before confidence. Evidence before ambition.”
               </blockquote>
               <p className="mt-5 text-sm leading-6 text-slate-300">
-                CAT Helper was built by an MBA aspirant who wanted one honest surface for
-                profile evaluation, B-school analytics, and interview preparation.
+                No ads. No selling your data. No paid rankings. Just one honest, free
+                place built by an aspirant, for aspirants.
               </p>
               <div className="mt-6 flex flex-wrap gap-2">
                 <StatusPill tone="emerald">Independent project</StatusPill>
-                <StatusPill tone="sky">No paid rankings</StatusPill>
+                <StatusPill tone="sky">Private by default</StatusPill>
               </div>
             </div>
           </Card>
         </section>
 
         <section className="grid gap-4 md:grid-cols-3">
-          {[
-            [
-              "01",
-              "Transparent data",
-              "Every prediction exposes the institutional weights, academic slabs, diversity rows, and cutoff year used.",
-            ],
-            [
-              "02",
-              "Profile first",
-              "The same percentile can produce very different outcomes by category, gender, stream, and work experience.",
-            ],
-            [
-              "03",
-              "Decision support",
-              "A model is a starting point for shortlisting, not a guarantee. Always verify the official admission policy.",
-            ],
-          ].map(([number, title, copy]) => (
-            <Card key={number} className="p-5">
-              <span className="grid h-9 w-9 place-items-center rounded-xl border border-indigo-100 bg-indigo-50 text-xs font-black text-indigo-700">
-                {number}
+          {PRINCIPLES.map(({ Icon, title, copy }) => (
+            <Card key={title} className="p-5">
+              <span className="grid h-9 w-9 place-items-center rounded-xl border border-indigo-100 bg-indigo-50 text-[color:var(--ring)]">
+                <Icon className="h-4 w-4" />
               </span>
               <h3 className="mt-4 text-base font-bold text-slate-950">{title}</h3>
               <p className="mt-2 text-sm leading-6 text-slate-500">{copy}</p>
@@ -102,51 +117,105 @@ export default function About() {
 
         <section className="grid gap-4 lg:grid-cols-2">
           <Card className="p-6">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-600">
-              Contact / About me
-            </p>
-            <h2 className="mt-1 text-xl font-bold text-slate-950">
-              Corrections are part of the product.
+            <h2 className="text-xl font-black tracking-[-0.02em] text-slate-950">
+              Your data, your choice
             </h2>
             <p className="mt-3 text-sm leading-7 text-slate-600">
-              If you spot an outdated cutoff, a missing weight, an incorrect slab, or a typo in
-              an interview prompt, send it through the information board. Verified corrections
-              are reviewed before they enter the dataset.
+              Your details should stay private — forever. This site does not run ads or
+              sell your information to anyone, so you do not have to worry about spam
+              calls or your profile being passed around.
             </p>
+            <p className="mt-3 text-sm leading-7 text-slate-600">
+              If CAT Helper ever partners with someone or changes how data is handled,
+              you will see a clear pop-up first. You can accept or reject it yourself.
+              Nothing is shared unless you choose to share it.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <StatusPill tone="emerald">No ads</StatusPill>
+              <StatusPill tone="indigo">No data selling</StatusPill>
+              <StatusPill tone="amber">You choose, always</StatusPill>
+            </div>
+          </Card>
+
+          <AboutAccountCard />
+        </section>
+
+        <section className="grid gap-4 lg:grid-cols-2">
+          <Card className="p-6">
+            <h2 className="text-xl font-black tracking-[-0.02em] text-slate-950">
+              One place for the whole journey
+            </h2>
+            <div className="mt-3 space-y-3 text-sm leading-7 text-slate-600">
+              <p>
+                CAT Helper aims to bring together an easy calculator, a call predictor, a
+                free preparation guide using the best resources already online, and
+                simple college comparisons — all in one free website.
+              </p>
+              <p>
+                The community database is the part I am most excited about. As more
+                aspirants share verified college details, cutoffs, fees, placements, and
+                interview experiences, the estimates can become more accurate over time.
+              </p>
+              <p>
+                This is meant to be an ecosystem built and looked after by aspirants —
+                not a money-first business or a website that profits from selling your
+                details. And it is not only a predictor: the preparation guide and
+                college comparison tools are meant to grow alongside it.
+              </p>
+              <p>
+                If I find likeminded people who want to build with me, I would love to
+                create helpers for more exams too. The bigger dream is a safe home for
+                peers from different exams and backgrounds — one single place where they
+                can connect with their community, get help with their exams and
+                preparation, and find what they need without needing to pay for anything.
+              </p>
+            </div>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <StatusPill tone="indigo">Calculator + predictor</StatusPill>
+              <StatusPill tone="emerald">Free prep guide</StatusPill>
+              <StatusPill tone="sky">College comparisons</StatusPill>
+              <StatusPill tone="amber">Community database</StatusPill>
+            </div>
             <div className="mt-5 flex flex-wrap gap-3">
               <Link href="/info-board" className="btn-primary">
-                Submit a correction
+                Share college details or a correction
               </Link>
-              <Link href="/college-prediction" className="btn-secondary">
-                View methodology in context
+              <Link href="/college-comparison" className="btn-secondary">
+                Compare colleges
               </Link>
             </div>
           </Card>
 
           <Card className="p-6">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-              Methodology notes
-            </p>
-            <h2 className="mt-1 text-xl font-bold text-slate-950">What the engine does</h2>
+            <h2 className="text-xl font-black tracking-[-0.02em] text-slate-950">
+              How the estimate works
+            </h2>
             <ul className="mt-4 space-y-3 text-sm leading-6 text-slate-600">
               <li className="flex gap-3">
                 <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500" />
-                Uses the latest usable year per category, falling back to GEN when a category
-                row is absent.
+                We first check basic eligibility using the published category, academic,
+                and sectional requirements.
               </li>
               <li className="flex gap-3">
                 <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
-                Distinguishes percentile call cutoffs from composite call scores and normalizes
-                0–1 institute scales to 0–100.
+                Where colleges publish weights for past marks, work experience, CAT
+                score, and other factors, we use those weights to estimate your position.
               </li>
               <li className="flex gap-3">
                 <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
-                Solves the final composite cutoff backwards into a required GD/PI percentage and
-                assigns a five-tier difficulty label.
+                Where a final cutoff is available, we work backwards to estimate the
+                GD/PI performance that may be needed.
+              </li>
+              <li className="flex gap-3">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-400" />
+                This is still a basic calculation and may not cover every rule or every
+                college. Always check the official admission policy before making a
+                decision.
               </li>
             </ul>
           </Card>
         </section>
+
         <section>
           <DonationSection />
         </section>

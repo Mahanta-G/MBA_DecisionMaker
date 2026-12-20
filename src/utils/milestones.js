@@ -1,48 +1,58 @@
 export const MILESTONES = [
   {
-    target: 10,
+    target: 100,
     key: "playlist",
-    title: "Curated Free YouTube Playlist for CAT Preparation",
-    shortTitle: "Free CAT Prep Playlist",
+    title: "Free CAT preparation playlist",
+    shortTitle: "Free prep playlist",
     reward:
-      "A curated free YouTube playlist structured to help aspirants aim for 90+ percentile if studied consistently.",
-    shortReward: "Free curated 90+ percentile CAT YouTube playlist",
+      "A free, organised YouTube playlist to help you prepare for CAT and work towards 90+ percentile with steady study.",
+    shortReward: "Free CAT preparation playlist",
     poll: false,
   },
   {
-    target: 100,
-    key: "feature_1",
-    title: "Community-Voted Feature Drop #1",
-    shortTitle: "Feature Drop #1",
-    reward:
-      "Selected via a live community poll based on feature requests and messages sent by users.",
-    shortReward: "Community-voted feature poll",
-    poll: true,
-  },
-  {
     target: 1000,
-    key: "feature_2",
-    title: "Community-Voted Feature Drop #2",
-    shortTitle: "Feature Drop #2",
+    key: "feature_1",
+    title: "Community-chosen feature #1",
+    shortTitle: "Feature #1",
     reward:
-      "Selected via a live community poll from user-submitted feature requests and messages.",
-    shortReward: "Community-voted feature poll",
+      "The first feature picked by members through a community poll.",
+    shortReward: "Community feature poll",
     poll: true,
   },
   {
     target: 10000,
-    key: "feature_3",
-    title: "Community-Voted Feature Drop #3",
-    shortTitle: "Feature Drop #3",
+    key: "feature_2",
+    title: "Community-chosen feature #2",
+    shortTitle: "Feature #2",
     reward:
-      "Selected via a live community poll from user-submitted feature requests and messages.",
-    shortReward: "Community-voted feature poll",
+      "Another feature chosen by members from ideas shared on the site.",
+    shortReward: "Community feature poll",
+    poll: true,
+  },
+  {
+    target: 100000,
+    key: "feature_3",
+    title: "Community-chosen feature #3",
+    shortTitle: "Feature #3",
+    reward:
+      "A major feature shaped by the community's ideas and votes.",
+    shortReward: "Community feature poll",
+    poll: true,
+  },
+  {
+    target: 200000,
+    key: "feature_4",
+    title: "Community-chosen feature #4",
+    shortTitle: "Feature #4",
+    reward:
+      "A big milestone feature picked by members from their most-requested ideas.",
+    shortReward: "Community feature poll",
     poll: true,
   },
 ];
 
 export const MILESTONE_EXPLANATION =
-  "Whenever a milestone (100, 1,000, or 10,000 users) is achieved, a community poll opens up featuring the top feature requests messaged by users — and the winning feature gets built next. At 10 users, the curated free YouTube playlist for CAT preparation (structured to help aspirants aim for 90+ percentile if studied consistently) unlocks automatically.";
+  "This is a small, independent project, so every member helps it grow. At 100 members, the free CAT preparation playlist opens for everyone. At 1,000, 10,000, 100,000, and 200,000 members, the community votes on the next feature to build. Share your ideas in the message box to help choose what comes next.";
 
 export function toSafeCount(value) {
   if (value === null || value === undefined || value === "") return 0;
@@ -67,14 +77,14 @@ export function getMilestoneView(totalUsers) {
       ...milestone,
       unlocked,
       progress,
-      status: unlocked ? "Unlocked" : "Locked",
+      status: unlocked ? "Available" : "Coming soon",
       pollLabel: milestone.poll
         ? unlocked
           ? "Community poll open"
-          : "Poll Open When Reached"
+          : "Poll opens at this milestone"
         : unlocked
-          ? "Unlocked"
-          : "Locked",
+          ? "Available"
+          : "Coming soon",
     };
   });
   const allUnlocked = tiers.every((tier) => tier.unlocked);

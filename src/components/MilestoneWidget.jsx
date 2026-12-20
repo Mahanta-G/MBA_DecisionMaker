@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { StatusPill } from "@/components/ui";
+import { ArrowRightIcon, CloseIcon } from "@/components/icons";
 import MilestoneProgressBar from "@/components/MilestoneProgressBar";
 import { useSiteStats } from "@/components/SiteStatsProvider";
 import {
@@ -12,9 +14,11 @@ import {
 } from "@/utils/milestones";
 
 export default function MilestoneWidget() {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const { totalUsers } = useSiteStats();
   const view = getMilestoneView(totalUsers);
+  const liftForMobileCta = pathname === "/";
 
   useEffect(() => {
     if (!open) return;
@@ -26,33 +30,39 @@ export default function MilestoneWidget() {
   }, [open]);
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end">
+    <div
+      className={`fixed right-4 z-50 flex flex-col items-end ${
+        liftForMobileCta
+          ? "bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:bottom-4"
+          : "bottom-4"
+      }`}
+    >
       {open && (
         <div
           role="dialog"
-          aria-label="Community milestone tracker"
-          className="mb-3 max-h-[calc(100vh-6rem)] w-[min(23rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-indigo-200 bg-white p-4 shadow-[0_24px_70px_-24px_rgba(79,70,229,0.65)] ring-4 ring-indigo-100/60 thin-scrollbar"
+          aria-label="Community progress"
+          className="mb-3 max-h-[calc(100vh-6rem)] w-[min(23rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-indigo-200 bg-white p-4 shadow-[0_24px_70px_-24px_rgba(12, 107, 99,0.65)] ring-4 ring-indigo-100/60 thin-scrollbar"
         >
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
-                Community milestone tracker
+                Growing together
               </p>
               <h2 className="mt-1 text-sm font-black tracking-[-0.02em] text-slate-950">
                 {view.allUnlocked
-                  ? "All milestones unlocked"
+                  ? "Every community goal is unlocked"
                   : `${formatCount(view.users)} of ${formatCount(
                       view.nextTarget,
-                    )} users to the next unlock`}
+                    )} members — next unlock`}
               </h2>
             </div>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              aria-label="Close milestone tracker"
+              aria-label="Close community progress"
               className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-slate-200 text-sm font-bold text-slate-500 hover:bg-slate-50 hover:text-slate-800"
             >
-              ×
+              <CloseIcon className="h-3.5 w-3.5" />
             </button>
           </div>
 
@@ -76,7 +86,7 @@ export default function MilestoneWidget() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-[11px] font-bold text-slate-800">
-                    {formatCount(tier.target)} users · {tier.shortTitle}
+                    {formatCount(tier.target)} members · {tier.shortTitle}
                   </p>
                   <StatusPill
                     tone={
@@ -102,8 +112,8 @@ export default function MilestoneWidget() {
             onClick={() => setOpen(false)}
             className="mt-4 flex items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100"
           >
-            View full milestone details
-            <span aria-hidden="true">→</span>
+            See all community goals
+            <ArrowRightIcon className="h-3.5 w-3.5" />
           </Link>
         </div>
       )}
@@ -113,13 +123,13 @@ export default function MilestoneWidget() {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-white px-3.5 py-2.5 text-[11px] font-bold text-indigo-700 shadow-[0_14px_35px_-18px_rgba(79,70,229,0.65)] transition hover:border-indigo-300 hover:bg-indigo-50"
+        className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-white px-3.5 py-2.5 text-[11px] font-bold text-indigo-700 shadow-[0_14px_35px_-18px_rgba(12, 107, 99,0.65)] transition hover:border-indigo-300 hover:bg-indigo-50 active:scale-[0.97]"
       >
         <span className="relative flex h-2 w-2">
           <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 prep-pulse" />
           <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
         </span>
-        Milestones • {formatCount(view.users)}/{formatCount(view.nextTarget)} Users
+        Community • {formatCount(view.users)}/{formatCount(view.nextTarget)} members
       </button>
     </div>
   );

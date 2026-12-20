@@ -22,7 +22,15 @@ import {
   formatPercent,
   toFiniteNumber,
 } from "@/utils/format";
-import { combinedRoiChanceScore } from "@/utils/predictionTable";
+import {
+  compareHomeRanking,
+  isReachablePrediction,
+} from "@/utils/predictionTable";
+import {
+  ArrowLeftIcon,
+  ArrowUpRightIcon,
+  ChartIcon,
+} from "@/components/icons";
 
 const PLACEMENT_YEARS = [2025, 2024, 2023, 2022];
 const STIPEND_YEARS = [2022, 2023, 2024, 2025];
@@ -86,24 +94,21 @@ export default function HomeDashboard() {
     const institutes = Array.isArray(data.institutes)
       ? data.institutes.filter(Boolean)
       : [];
-    const sorted = [...institutes];
-    const scoreFor = (institute, prediction) =>
-      combinedRoiChanceScore(
-        profileReady ? prediction : { institute, chancePercentage: 0 },
-      );
-    sorted.sort((left, right) => {
-      const leftPrediction = predictionById.get(String(left.institute_id));
-      const rightPrediction = predictionById.get(String(right.institute_id));
-      return (
-        scoreFor(right, rightPrediction) - scoreFor(left, leftPrediction) ||
-        (rightPrediction?.chancePercentage ?? 0) -
-          (leftPrediction?.chancePercentage ?? 0) ||
-        (placementValue(right, latestPlacementYear(right) ?? 2025) ?? 0) -
-          (placementValue(left, latestPlacementYear(left) ?? 2025) ?? 0) ||
-        (toFiniteNumber(right.median_stipend_2025) ?? 0) -
-          (toFiniteNumber(left.median_stipend_2025) ?? 0)
-      );
-    });
+    const reachableInstitutes = profileReady
+      ? institutes.filter((institute) =>
+          isReachablePrediction(
+            predictionById.get(String(institute.institute_id)),
+          ),
+        )
+      : institutes;
+    const sorted = [...reachableInstitutes];
+    const rankingEntryFor = (institute) => {
+      const prediction = predictionById.get(String(institute.institute_id));
+      return profileReady && prediction ? prediction : { institute };
+    };
+    sorted.sort((left, right) =>
+      compareHomeRanking(rankingEntryFor(left), rankingEntryFor(right)),
+    );
     return sorted.slice(0, 10);
   }, [data.institutes, predictionById, profileReady]);
 
@@ -120,75 +125,65 @@ export default function HomeDashboard() {
   return (
     <main className="min-h-screen pb-16">
       <section className="relative overflow-hidden bg-slate-950 text-white">
-        <div className="hero-grid pointer-events-none absolute inset-0 opacity-25" />
         <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-indigo-500/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 left-1/4 h-64 w-64 rounded-full bg-emerald-400/10 blur-3xl" />
         <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.3fr_.7fr] lg:items-center lg:px-8 lg:py-16">
           <div>
-            <div className="flex items-center gap-2.5">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_0_4px_rgba(52,211,153,0.12)]" />
-              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-indigo-300">
-                The CAT Helper motto
-              </p>
-            </div>
-            <h1 className="mt-4 max-w-3xl text-4xl font-black leading-[1.02] tracking-[-0.055em] sm:text-5xl">
+            <h1 className="max-w-3xl text-4xl font-black leading-[1.02] tracking-[-0.04em] sm:text-5xl">
               Clarity before confidence.
-              <span className="mt-2 block bg-gradient-to-r from-indigo-300 via-sky-300 to-emerald-300 bg-clip-text text-transparent">
+              <span className="mt-2 block text-rose-200">
                 Evidence before ambition.
               </span>
             </h1>
-            <p className="mt-5 max-w-2xl text-base leading-7 text-slate-300">
-              CAT Helper turns cutoffs, academic slabs, diversity points, and placement
-              archives into one transparent decision surface — so you can choose the schools
-              worth your next six months.
+            <p className="mt-5 max-w-[65ch] text-base leading-7 text-slate-300">
+              One free place to plan your B-school journey: check your chances of a call,
+              see the scores you need, compare colleges, and understand what to improve next.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href="/" className="btn-primary">
-                Update your profile
+                Update my details
               </Link>
               <Link
                 href="/college-prediction"
+                data-cursor-button="true"
                 className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-bold text-white hover:bg-white/10"
               >
-                Explore all predictions
+                Explore all colleges
               </Link>
             </div>
           </div>
 
-          <aside className="rounded-2xl border border-white/10 bg-white/[0.06] p-6 backdrop-blur">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-300">
-              Creator note
-            </p>
-            <blockquote className="mt-4 text-xl font-bold leading-8 tracking-[-0.02em] text-white">
-              “Every aspirant deserves to see the math behind the call.”
+          <aside className="rounded-2xl border border-white/10 bg-white/[0.06] p-6">
+            <blockquote className="text-xl font-bold leading-8 tracking-[-0.02em] text-white">
+              “Every aspirant deserves to see why a college says yes — or no.”
             </blockquote>
             <p className="mt-4 text-sm leading-6 text-slate-300">
-              Built around an analytics mindset: document the assumption, expose the data, and
-              make every score explainable.
+              Built by an aspirant, for aspirants. No ads, no selling your details, and no
+              paid rankings — just a clear look at the numbers behind each call.
             </p>
             <div className="mt-6 grid grid-cols-2 gap-3 border-t border-white/10 pt-5">
               <div>
                 <p className="text-2xl font-black">{formatInteger(data.institutes.length || 37)}</p>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                  B-schools mapped
+                  B-schools covered
                 </p>
               </div>
               <div>
                 <p className="text-2xl font-black">4 yrs</p>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                  Placement archive
+                  Years of placement data
                 </p>
               </div>
               <div>
                 <p className="text-2xl font-black">3 yrs</p>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                  Cutoff history
+                  Years of cutoff history
                 </p>
               </div>
               <div>
                 <p className="text-2xl font-black">5 tiers</p>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                  GD/PI difficulty
+                  GD/PI difficulty levels
                 </p>
               </div>
             </div>
@@ -198,33 +193,30 @@ export default function HomeDashboard() {
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {profileError && (
-          <InlineAlert tone="warning" title="Profile sync issue" className="mb-5">
+          <InlineAlert tone="warning" title="Profile not synced" className="mb-5">
             {profileError}
           </InlineAlert>
         )}
         {error && (
-          <InlineAlert tone="error" title="Institute data unavailable" className="mb-5">
+          <InlineAlert tone="error" title="College data unavailable" className="mb-5">
             {error}
           </InlineAlert>
         )}
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-              Placement & stipend intelligence
-            </p>
-            <h2 className="mt-1 text-2xl font-black tracking-[-0.03em] text-slate-950">
-              Top 10 by ROI + call chance
+            <h2 className="text-2xl font-black tracking-[-0.03em] text-slate-950">
+              Your top 10 matches
             </h2>
             <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-500">
               {profileReady
-                ? "Ordered by a combined score of ROI and chance of call, with placement and stipend outcomes as tie-breakers."
-                : "ROI drives the shortlist until you add a profile. Add your profile to combine it with call chance."}
+                ? "Only colleges where your profile has a realistic chance of a call are shown. Ranked mainly by college tier (60%), then GD/PI score needed (20%) and return on investment (20%)."
+                : "Add your scores and academic details to see colleges where you have a real chance. Until then, colleges are ranked by tier and return on investment."}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <StatusPill tone="indigo">2022–2025 archive</StatusPill>
-            <StatusPill tone="emerald">Latest 2025 outcomes</StatusPill>
+            <StatusPill tone="indigo">Placement data from 2022</StatusPill>
+            <StatusPill tone="emerald">Latest 2025 results</StatusPill>
           </div>
         </div>
 
@@ -237,12 +229,20 @@ export default function HomeDashboard() {
         ) : cards.length === 0 ? (
           <EmptyState
             className="mt-6"
-            icon="◎"
-            title="No institute analytics yet"
-            description="Once the institutes table is populated, programme cards will appear here."
+            icon={<ChartIcon className="h-6 w-6" />}
+            title={
+              profileReady && data.institutes.length > 0
+                ? "No matching colleges yet"
+                : "No college data yet"
+            }
+            description={
+              profileReady && data.institutes.length > 0
+                ? "Every college is currently out of reach for this profile. Update your scores and details on the calculator page, or try different values there."
+                : "College cards will appear here once the data is available."
+            }
             action={
               <Link href="/" className="btn-primary">
-                Open predictor
+                {profileReady ? "Update my details" : "Open calculator"}
               </Link>
             }
           />
@@ -259,7 +259,7 @@ export default function HomeDashboard() {
                 <Card
                   key={institute.institute_id}
                   className="reveal-up flex flex-col p-5"
-                  style={{ animationDelay: `${Math.min(index * 35, 240)}ms` }}
+                  style={{ animationDelay: `${Math.min(index * 45, 160)}ms` }}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -284,7 +284,7 @@ export default function HomeDashboard() {
                         percentage={prediction.chancePercentage}
                       />
                     ) : (
-                      <StatusPill>Profile needed</StatusPill>
+                      <StatusPill>Add your details</StatusPill>
                     )}
                   </div>
 
@@ -302,7 +302,7 @@ export default function HomeDashboard() {
                       </div>
                       <p className="text-[10px] leading-4 text-slate-400">
                         {placementYear
-                          ? `Most recent placement year in the database (${placementYear})`
+                          ? `Latest placement year on record (${placementYear})`
                           : "No placement percentage available"}
                       </p>
                     </div>
@@ -311,8 +311,8 @@ export default function HomeDashboard() {
                   <div className="mt-3 rounded-xl border border-slate-100 bg-white px-3 py-2">
                     <div className="grid grid-cols-[44px_1fr_1fr] gap-x-2 border-b border-slate-100 pb-1.5 text-[8px] font-bold uppercase tracking-wider text-slate-400">
                       <span>Year</span>
-                      <span>Avg package</span>
-                      <span>Median package</span>
+                      <span>Avg stipend</span>
+                      <span>Median stipend</span>
                     </div>
                     {stipendYearList.length === 0 ? (
                       <p className="pt-2 text-[11px] text-slate-400">N/A</p>
@@ -360,8 +360,8 @@ export default function HomeDashboard() {
                       onClick={() => openAnalytics(institute)}
                       className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
                     >
-                      <span>Expand Analytics</span>
-                      <span aria-hidden="true">↗</span>
+                      <span>See details</span>
+                      <ArrowUpRightIcon className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </Card>
@@ -372,35 +372,32 @@ export default function HomeDashboard() {
 
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-6">
           <p className="max-w-2xl text-xs leading-5 text-slate-500">
-            Expand Analytics opens the full prediction explorer and scrolls directly to that
-            institute&apos;s scoring breakdown. Sign in is required inside the explorer to view
-            detailed breakdowns.
+            &ldquo;See details&rdquo; opens the full college list and jumps to that college&apos;s
+            score breakdown. A free account is needed there to see the full breakdown.
           </p>
-          <Link href="/" className="text-xs font-bold text-indigo-700 hover:text-indigo-800">
-            ← Update your profile
+          <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 hover:text-indigo-800">
+            <ArrowLeftIcon className="h-3.5 w-3.5" />
+            Update my details
           </Link>
         </div>
 
         <div className="mt-8 pb-4">
-          <Card className="donation-note-card flex flex-col gap-4 border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-emerald-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div className="max-w-3xl">
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-                Note from the project
-              </p>
-              <h2 className="mt-1 text-lg font-black tracking-[-0.02em] text-slate-950">
-                Keep the archive free and transparent.
+              <h2 className="text-lg font-black tracking-[-0.02em] text-slate-950">
+                Built by an aspirant. Kept free by the community.
               </h2>
               <p className="mt-2 text-xs leading-6 text-slate-600 sm:text-sm">
-                Read the story behind CAT Helper or visit the donation section on the About
-                page to support hosting, verification, and community data cleanup.
+                Read the story behind CAT Helper, or support hosting and community data
+                checks on the About page. Your details stay private either way.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Link href="/about" className="btn-secondary">
-                About the project
+                Read our story
               </Link>
               <Link href="/about#donate" className="btn-primary">
-                Visit donation section
+                Support the project
               </Link>
             </div>
           </Card>

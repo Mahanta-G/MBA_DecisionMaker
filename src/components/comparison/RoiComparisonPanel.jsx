@@ -101,11 +101,11 @@ export default function RoiComparisonPanel({
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
-            ROI comparison {index + 1}
+            Placement & return on investment {index + 1}
           </p>
           <h3 className="mt-1 text-base font-black tracking-[-0.02em] text-slate-950">
             {effectiveMetrics.length > 1
-              ? "Placement & stipend profile"
+              ? "Placement & stipend snapshot"
               : `${metricConfig?.label ?? "Placement"} by year`}
           </h3>
         </div>
@@ -131,7 +131,7 @@ export default function RoiComparisonPanel({
           institutes={institutes}
           selected={ids}
           onChange={updateSelection}
-          label="Comparison institutes"
+          label="Colleges to compare"
           max={4}
           compact
         />
@@ -139,14 +139,14 @@ export default function RoiComparisonPanel({
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <StatusPill tone={singleInstitute ? "indigo" : "slate"}>
-          {singleInstitute ? "Single-institute mode" : "Multi-institute mode"}
+          {singleInstitute ? "One college selected" : "Several colleges selected"}
         </StatusPill>
         <p className="text-[10px] leading-4 text-slate-500">
           {colleges.length === 0
-            ? "Select at least one institute."
+            ? "Choose at least one college."
             : singleInstitute
-              ? "Combine multiple metrics; mixed units use a normalized 0–100 index."
-              : "One metric at a time for 2+ institutes. Select a single institute to combine metrics."}
+              ? "You can combine several metrics here. When units differ, they are shown on a common 0–100 scale."
+              : "Compare one metric at a time for two or more colleges. Choose a single college to combine metrics."}
         </p>
       </div>
 
@@ -185,15 +185,15 @@ export default function RoiComparisonPanel({
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <p className="text-[10px] text-slate-500">
             {effectiveMetrics.length > 1
-              ? "Each metric is normalized to its own maximum; tooltips show exact values."
-              : "Each series is labelled by institute name."}
+              ? "Each metric is scaled to its own highest value. Hover or tap for exact numbers."
+              : "Each bar or line is labelled with the college name."}
           </p>
           <button
             type="button"
             onClick={shuffle}
             className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-bold text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
           >
-            Shuffle
+            Try other colleges
           </button>
         </div>
 

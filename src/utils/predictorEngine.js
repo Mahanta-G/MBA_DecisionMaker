@@ -730,11 +730,15 @@ const averageOf = (values) =>
 
 /**
  * Forward-looking cutoff used only in target mode. Actual-mode predictions keep
- * using the latest published cutoff. Rising/flat trends add the average
- * positive YoY increase; a falling latest cutoff rebounds toward the previous
- * year, capped at that previous value.
+ * using the latest published cutoff. The projection stays close to the latest
+ * observed cutoff:
+ * - rising latest year: add a small capped YoY step (0.5 for percentiles,
+ *   up to 2 composite points), so 90 -> 95 becomes 95.5 rather than 100;
+ * - falling latest year: move most of the way back toward the higher previous
+ *   cutoff (capped at that previous cutoff, and at +2 for composite scores);
+ * - flat latest year: use the latest cutoff directly.
  */
-const projectTargetCutoff = (history) => {
+const projectTargetCutoff = (history, options = {}) => {
   const rows = (Array.isArray(history) ? history : [])
     .filter((row) => Number.isFinite(row?.value))
     .sort((left, right) => number(left.year) - number(right.year));
@@ -769,6 +773,11 @@ const projectTargetCutoff = (history) => {
   }
 
   const previous = rows[rows.length - 2];
+  const isComposite = options.cutoffType
+    ? options.cutoffType === "composite"
+    : latest.cutoffType === "composite";
+  const maxCompositeIncrease = 2;
+  const maxPercentileIncrease = 0.5;
   const deltas = rows.slice(1).map((row, index) => {
     const from = rows[index];
     const delta = row.value - from.value;
@@ -783,29 +792,45 @@ const projectTargetCutoff = (history) => {
     deltas.filter((delta) => delta.delta > 0).map((delta) => delta.delta),
   );
   const latestDelta = latest.value - previous.value;
-  const yearsLabel = rows.map((row) => row.year).join("–");
 
   let method = "Latest Cutoff";
   let value = latest.value;
   let note = `Latest cutoff from ${latest.year} used directly.`;
 
-  if (latestDelta >= 0) {
-    if (averagePositiveIncrease !== null && averagePositiveIncrease > 0) {
-      method = "Avg YoY Increase";
-      value = latest.value + averagePositiveIncrease;
-      note = `Projected from the average positive YoY increase (+${averagePositiveIncrease.toFixed(
-        2,
-      )} points) across ${yearsLabel}.`;
-    }
-  } else {
+  if (latestDelta > 0) {
+    const increase = isComposite
+      ? Math.min(latestDelta, maxCompositeIncrease)
+      : Math.min(latestDelta, maxPercentileIncrease);
+    method = "Capped YoY Increase";
+    value = latest.value + increase;
+    note = `The ${latest.year} cutoff rose ${latestDelta.toFixed(
+      2,
+    )} points from ${previous.year}; projecting a nearby +${increase.toFixed(
+      2,
+    )}-point move from ${latest.value.toFixed(2)} ${
+      isComposite
+        ? "(capped at 2 composite points)"
+        : "(capped at 0.5 percentile points)"
+    }.`;
+  } else if (latestDelta < 0) {
     const gapToPrevious = previous.value - latest.value;
-    const reboundStep =
-      averagePositiveIncrease !== null && averagePositiveIncrease > 0
-        ? averagePositiveIncrease
-        : gapToPrevious / 2;
+    const rawRebound = gapToPrevious * 0.75;
+    const reboundStep = isComposite
+      ? Math.min(rawRebound, maxCompositeIncrease)
+      : rawRebound;
     method = "Rebound Toward Previous Cutoff";
     value = Math.min(previous.value, latest.value + reboundStep);
-    note = `The ${latest.year} cutoff fell below ${previous.year}; projecting a rebound toward ${previous.year}, capped at the previous cutoff.`;
+    note = `The ${latest.year} cutoff fell ${gapToPrevious.toFixed(
+      2,
+    )} points below ${previous.year}; moving back toward the higher ${previous.year} cutoff (${previous.value.toFixed(
+      2,
+    )})${
+      isComposite && reboundStep < rawRebound
+        ? " with the increase capped at 2 composite points."
+        : ` (+${reboundStep.toFixed(2)} points).`
+    }`;
+  } else {
+    note = `Latest cutoff from ${latest.year} is unchanged from ${previous.year}; using it directly.`;
   }
 
   value = Math.min(100, Math.max(0, value));
@@ -994,6 +1019,9 @@ export function evaluateInstitute(profile = {}, instituteBundle = {}) {
     "final_composite_score",
   );
   const cutoffMovement = movementSummary(csCutoffHistory);
+  const csCutoffProjection = projectTargetCutoff(csCutoffHistory, {
+    cutoffType: "composite",
+  });
 
   let requiredGdPiPercentage = null;
   let requiredGdPiPoints = null;
@@ -1203,6 +1231,10 @@ export function evaluateInstitute(profile = {}, instituteBundle = {}) {
     postPi,
     waitlist,
     csCutoffHistory,
+    projectedCsCutoff: csCutoffProjection.value ?? csCutoffOn100,
+    csCutoffProjectedYear: csCutoffProjection.projectedYear,
+    csCutoffProjectionMethod: csCutoffProjection.method,
+    csHasProjectedCutoff: csCutoffProjection.method !== "Latest Cutoff",
     chanceTier,
     chancePercentage: finalChance,
     requiredGdPiPoints,
@@ -1407,7 +1439,7 @@ export function evaluateInstituteTarget(profile = {}, instituteBundle = {}) {
     "call_cutoff_score",
     { cutoffType },
   );
-  const projection = projectTargetCutoff(history);
+  const projection = projectTargetCutoff(history, { cutoffType });
   const effectiveCutoff = projection.value ?? latestCutoffValue;
 
   const base = {
@@ -1435,6 +1467,12 @@ export function evaluateInstituteTarget(profile = {}, instituteBundle = {}) {
       projectedYear: projection.projectedYear,
       cutoffMethod: projection.method,
       cutoffYears: projection.years,
+      cutoffHistory: history.map((row) => ({
+        year: row.year,
+        value: row.value,
+      })),
+      projectedCutoff: projection.value ?? latestCutoffValue,
+      hasProjectedCutoff: projection.method !== "Latest Cutoff",
       category: cutoffCategory,
       requestedCategory: category,
       categoryFallback,

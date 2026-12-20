@@ -12,7 +12,7 @@ export default function RoiBadge({ institutes = [], className = "" }) {
   return (
     <div
       className={`rounded-xl border border-indigo-200 bg-indigo-50/90 px-3 py-2 shadow-sm ${className}`}
-      title="ROI formula: latest available stipend divided by total fees."
+      title="How return on investment is worked out: latest available stipend divided by total fees."
     >
       <div className="flex items-center justify-between gap-3">
         <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-indigo-700">
@@ -20,13 +20,13 @@ export default function RoiBadge({ institutes = [], className = "" }) {
         </p>
         <span
           className="cursor-help text-[10px] font-bold text-indigo-500"
-          title="ROI = latest available stipend (average, falling back to median) ÷ total fees."
+          title="Latest stipend (average, or median if average is missing) divided by total fees."
         >
           ⓘ
         </span>
       </div>
       <p className="mt-0.5 text-[9px] leading-3 text-indigo-500">
-        Latest stipend ÷ total fees
+        Latest stipend divided by total fees
       </p>
       <div className="mt-1.5 space-y-1">
         {rows.length === 0 ? (

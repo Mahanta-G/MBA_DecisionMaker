@@ -7,11 +7,11 @@ export const PREDICTION_MODE_STORAGE_KEY = "cat_helper_prediction_mode";
 export const PREDICTION_MODES = [
   {
     value: "actual",
-    label: "Have Given CAT (Know Score / Percentile)",
+    label: "I already have a CAT score or percentile",
   },
   {
     value: "target",
-    label: "Planning to Take CAT (Target Score Needed for Calls)",
+    label: "I want to find the CAT score I need",
   },
 ];
 

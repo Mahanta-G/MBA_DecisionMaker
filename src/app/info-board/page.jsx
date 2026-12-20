@@ -13,12 +13,14 @@ import {
 } from "@/components/ui";
 import { displayText } from "@/utils/format";
 import { RANKING_ANNOUNCEMENT, buildCommunityMessages } from "@/utils/rankings";
+import { INPUT_LIMITS, validateMaxLength } from "@/utils/validation";
 import MilestoneSection from "@/components/MilestoneSection";
 import { MessageLeaderboard } from "@/components/RankingTables";
+import { ChartIcon } from "@/components/icons";
 
 const TABS = [
   { id: "overview", label: "Overview" },
-  { id: "submit", label: "Submit Data" },
+  { id: "submit", label: "Share info" },
 ];
 
 const CATEGORY_OPTIONS = ["", "GEN", "OBC", "EWS", "SC", "ST", "PWD"];
@@ -120,6 +122,7 @@ function TextField({
   placeholder = "",
   className = "",
   readOnly = false,
+  maxLength,
 }) {
   return (
     <label className={`block ${className}`}>
@@ -127,6 +130,7 @@ function TextField({
       <input
         type={type}
         step={type === "number" ? "any" : undefined}
+        maxLength={maxLength}
         value={value}
         onChange={
           readOnly ? undefined : (event) => onChange(event.target.value)
@@ -154,12 +158,13 @@ function NumberField({ label, value, onChange, placeholder = "" }) {
   );
 }
 
-function TextAreaField({ label, value, onChange, rows = 3 }) {
+function TextAreaField({ label, value, onChange, rows = 3, maxLength }) {
   return (
     <label className="block">
       <span className="field-label">{label}</span>
       <textarea
         rows={rows}
+        maxLength={maxLength}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className="field mt-1.5 leading-6"
@@ -174,7 +179,7 @@ export default function InfoBoard() {
   const [institutes, setInstitutes] = useState([]);
   const [institutesLoading, setInstitutesLoading] = useState(Boolean(supabase));
   const [institutesError, setInstitutesError] = useState(
-    supabase ? "" : "Supabase environment variables are not configured.",
+    supabase ? "" : "Online data services are not available right now.",
   );
 
   const [form, setForm] = useState({ ...EMPTY_FORM });
@@ -188,7 +193,7 @@ export default function InfoBoard() {
   const [communityMessages, setCommunityMessages] = useState([]);
   const [messagesLoading, setMessagesLoading] = useState(Boolean(supabase));
   const [messagesError, setMessagesError] = useState(
-    supabase ? "" : "Supabase environment variables are not configured.",
+    supabase ? "" : "Online data services are not available right now.",
   );
 
   const username = useMemo(
@@ -202,11 +207,17 @@ export default function InfoBoard() {
     let mounted = true;
     supabase
       .from("community_messages")
-      .select("*")
+      .select("id, username, display_name, message, created_at")
+      .eq("show_on_website", true)
+      .order("created_at", { ascending: false })
       .then(({ data, error }) => {
         if (!mounted) return;
-        if (error) setMessagesError(error.message);
-        else {
+        if (error) {
+          console.error("Community updates could not be loaded:", error.message);
+          setMessagesError(
+            "Community updates are temporarily unavailable. Please try again shortly.",
+          );
+        } else {
           setCommunityMessages(Array.isArray(data) ? data : []);
           setMessagesError("");
         }
@@ -231,8 +242,12 @@ export default function InfoBoard() {
       .order("institute_name")
       .then(({ data, error }) => {
         if (!mounted) return;
-        if (error) setInstitutesError(error.message);
-        else {
+        if (error) {
+          console.error("Institute options could not be loaded:", error.message);
+          setInstitutesError(
+            "Institute options are temporarily unavailable. Please try again shortly.",
+          );
+        } else {
           setInstitutes(Array.isArray(data) ? data : []);
           setInstitutesError("");
         }
@@ -267,7 +282,8 @@ export default function InfoBoard() {
     if (!supabase) {
       setSubmissionStatus({
         tone: "error",
-        message: "Supabase is not configured, so submissions cannot be saved yet.",
+        message:
+          "Sharing is unavailable right now. Please try again shortly.",
       });
       return;
     }
@@ -287,6 +303,24 @@ export default function InfoBoard() {
         message: "Enter the custom college name when 'Other College' is selected.",
       });
       return;
+    }
+
+    const textChecks = [
+      ["Display name", form.display_name, INPUT_LIMITS.displayName],
+      ["Custom college name", form.custom_institute_name, INPUT_LIMITS.instituteName],
+      ["Weightage notes", form.weightage_notes, INPUT_LIMITS.submissionText],
+      ["Slab notes", form.slab_notes, INPUT_LIMITS.submissionText],
+      ["Diversity notes", form.diversity_notes, INPUT_LIMITS.submissionText],
+      ["Interview questions", form.interview_questions, INPUT_LIMITS.submissionText],
+      ["Message / Notes", form.notes, INPUT_LIMITS.submissionText],
+      ["Source / URL", form.source, INPUT_LIMITS.submissionSource],
+    ];
+    for (const [label, value, max] of textChecks) {
+      const error = validateMaxLength(label, value, max);
+      if (error) {
+        setSubmissionStatus({ tone: "warning", message: error });
+        return;
+      }
     }
 
     const selectedInstitute = isOtherCollege
@@ -360,15 +394,14 @@ export default function InfoBoard() {
       setSubmissionStatus({
         tone: "success",
         message:
-          "Submission received for review. Thank you for improving the dataset.",
+          "Submission received for review. Approved entries appear on the Ranking Board.",
       });
       setForm({ ...EMPTY_FORM });
     } catch (submitError) {
+      console.error("Submission could not be saved:", submitError?.message);
       setSubmissionStatus({
         tone: "error",
-        message:
-          submitError.message ||
-          "The submission could not be saved. Please try again.",
+        message: "The submission could not be saved. Please try again.",
       });
     } finally {
       setSubmitting(false);
@@ -382,7 +415,8 @@ export default function InfoBoard() {
     if (!supabase) {
       setMessageStatus({
         tone: "error",
-        message: "Supabase is not configured, so messages cannot be saved yet.",
+        message:
+          "Sharing is unavailable right now. Please try again shortly.",
       });
       return;
     }
@@ -402,6 +436,24 @@ export default function InfoBoard() {
       });
       return;
     }
+    const messageLengthError = validateMaxLength(
+      "Message",
+      message,
+      INPUT_LIMITS.communityMessage,
+    );
+    if (messageLengthError) {
+      setMessageStatus({ tone: "warning", message: messageLengthError });
+      return;
+    }
+    const displayNameError = validateMaxLength(
+      "Display name",
+      messageForm.display_name ?? "",
+      INPUT_LIMITS.displayName,
+    );
+    if (displayNameError) {
+      setMessageStatus({ tone: "warning", message: displayNameError });
+      return;
+    }
 
     setMessageSubmitting(true);
     try {
@@ -410,20 +462,21 @@ export default function InfoBoard() {
         username: username || "Aspirant",
         display_name: toTextOrNull(messageForm.display_name),
         message,
+        show_on_website: false,
       });
       if (error) throw error;
 
       setMessageStatus({
         tone: "success",
-        message: "Message sent. It may appear on the Ranking Board after review.",
+        message:
+          "Message submitted for review. Approved messages appear on the Ranking Board.",
       });
       setMessageForm({ ...EMPTY_MESSAGE_FORM });
     } catch (submitError) {
+      console.error("Message could not be saved:", submitError?.message);
       setMessageStatus({
         tone: "error",
-        message:
-          submitError.message ||
-          "The message could not be saved. Please try again.",
+        message: "Your note could not be saved. Please try again.",
       });
     } finally {
       setMessageSubmitting(false);
@@ -433,16 +486,16 @@ export default function InfoBoard() {
   return (
     <main className="min-h-screen pb-16">
       <PageHeader
-        eyebrow="Methodology & community data"
-        title="Transparent data, built in public"
-        description="Understand how predictions are assembled, submit verified data, and send a message to the community board. Sign in is required to contribute."
+        eyebrow="Community"
+        title="Help keep the college data honest"
+        description="See how the estimates are made, share college details you have checked, and send a note to other aspirants. You need an account to post so the community stays useful and spam-free."
         actions={
           <>
             <Link href="/ranking-board" className="btn-secondary">
-              View ranking board
+              View community board
             </Link>
             <Link href="/" className="btn-primary">
-              Run a prediction
+              Open calculator
             </Link>
           </>
         }
@@ -450,7 +503,7 @@ export default function InfoBoard() {
         <div
           className="mt-6 flex gap-2 overflow-x-auto pb-1 thin-scrollbar"
           role="tablist"
-          aria-label="Information board views"
+          aria-label="Community page tabs"
         >
           {TABS.map((tab) => (
             <button
@@ -481,12 +534,9 @@ export default function InfoBoard() {
         {activeTab === "overview" && (
           <div className="space-y-6">
             <Card className="border-amber-200 bg-amber-50/70 p-5">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-700">
-                    Community announcement
-                  </p>
-                  <p className="mt-2 max-w-4xl text-sm leading-6 text-amber-950">
+                  <p className="max-w-4xl text-sm leading-6 text-amber-950">
                     {RANKING_ANNOUNCEMENT}
                   </p>
                 </div>
@@ -495,7 +545,7 @@ export default function InfoBoard() {
                   onClick={() => setActiveTab("submit")}
                   className="btn-secondary shrink-0"
                 >
-                  Send a message
+                  Share a note
                 </button>
               </div>
             </Card>
@@ -505,18 +555,16 @@ export default function InfoBoard() {
             <Card className="overflow-hidden">
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-                    Community notifications
-                  </p>
-                  <h2 className="mt-1 text-lg font-bold text-slate-950">
-                    Community Notifications from Users
+                  <h2 className="text-lg font-bold text-slate-950">
+                    Notes from the community
                   </h2>
                   <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-500">
-                    Messages and updates submitted by signed-in users.
+                    Updates, corrections, and messages shared by members. New posts are
+                    checked before they appear here.
                   </p>
                 </div>
                 <StatusPill tone="indigo">
-                  {notifications.length} notification
+                  {notifications.length} note
                   {notifications.length === 1 ? "" : "s"}
                 </StatusPill>
               </div>
@@ -526,51 +574,50 @@ export default function InfoBoard() {
                 </div>
               ) : messagesError ? (
                 <div className="p-5">
-                  <InlineAlert tone="warning" title="Notifications unavailable">
+                  <InlineAlert tone="warning" title="Notes unavailable">
                     {messagesError}
                   </InlineAlert>
                 </div>
               ) : (
-                <MessageLeaderboard rows={notifications} />
+                <MessageLeaderboard
+                  rows={notifications}
+                  signedIn={isSignedIn}
+                  checkingAuth={profileLoading}
+                />
               )}
             </Card>
 
             <section className="grid gap-4 lg:grid-cols-[1.2fr_.8fr]">
               <Card className="p-6">
                 <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-                      How predictions work
-                    </p>
-                    <h2 className="mt-1 text-xl font-bold tracking-[-0.02em] text-slate-950">
-                      Every number has a rule
-                    </h2>
-                  </div>
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-indigo-50 text-lg text-indigo-600">
-                    ∑
+                  <h2 className="text-xl font-bold tracking-[-0.02em] text-slate-950">
+                    How your chances are worked out
+                  </h2>
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-indigo-50 text-[color:var(--ring)]">
+                    <ChartIcon className="h-5 w-5" />
                   </span>
                 </div>
                 <div className="mt-5 grid gap-3 sm:grid-cols-2">
                   {[
                     [
                       "01",
-                      "Eligibility first",
-                      "Sectional and academic cutoffs are checked before any score is shown.",
+                      "Check basic eligibility",
+                      "We first check whether you meet the minimum sectional and academic requirements for each college.",
                     ],
                     [
                       "02",
-                      "Only 100%+ is scaled",
-                      "Weights at or below 100% are applied as written; only pools above 100% are rescaled.",
+                      "Use published weightings",
+                      "Each college gives different weight to past marks, work experience, CAT score, and other factors. We use the weights available for that college.",
                     ],
                     [
                       "03",
-                      "Diversity is additive",
-                      "Matching gender and education rows add their published bonus points.",
+                      "Add extra points",
+                      "Where a college gives points for diversity or other profile details, those are added as published.",
                     ],
                     [
                       "04",
-                      "GD/PI is solved backwards",
-                      "The target composite cutoff determines the GD/PI performance needed.",
+                      "Work backwards from GD/PI",
+                      "If the final cutoff is known, we estimate the GD/PI score that could be needed to reach it.",
                     ],
                   ].map(([number, title, copy]) => (
                     <div
@@ -591,40 +638,38 @@ export default function InfoBoard() {
                 </div>
               </Card>
 
-              <Card className="overflow-hidden border-indigo-200 bg-gradient-to-br from-indigo-700 via-indigo-600 to-indigo-800 p-6 text-white">
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-200">
-                  Support CAT Helper
-                </p>
-                <h2 className="mt-2 text-2xl font-black tracking-[-0.03em]">
-                  Keep the archive independent.
+              <Card className="surface-dark overflow-hidden p-6">
+                <h2 className="text-2xl font-black tracking-[-0.03em]">
+                  Why this can stay free
                 </h2>
-                <p className="mt-3 text-sm leading-6 text-indigo-100">
-                  Hosting, verification, and cleanup of community data take time.
-                  Contributions and verified corrections keep the platform free for
-                  the next aspirant.
+                <p className="mt-3 text-sm leading-6 text-slate-300">
+                  There are no ads or paid rankings here, and your details are never
+                  sold. This project grows through time and corrections shared by
+                  aspirants like you. If it helped you, share what you know or support
+                  the running costs.
                 </p>
                 <div className="mt-5 flex flex-wrap gap-2">
-                  <StatusPill tone="emerald">Community-verified</StatusPill>
-                  <StatusPill tone="sky">No paid rankings</StatusPill>
+                  <StatusPill tone="emerald">Built by aspirants</StatusPill>
+                  <StatusPill tone="sky">No ads or data selling</StatusPill>
                 </div>
                 <div className="mt-6 flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => setActiveTab("submit")}
-                    className="inline-flex items-center justify-center rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-indigo-700 hover:bg-indigo-50"
+                    className="btn-primary"
                   >
-                    Contribute data
+                    Share college details
                   </button>
                   <Link
                     href="/about#donate"
                     className="inline-flex items-center justify-center rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-bold text-white hover:bg-white/15"
                   >
-                    Donate
+                    Support the project
                   </Link>
                 </div>
-                <p className="mt-4 text-[10px] leading-4 text-indigo-200">
-                  CAT Helper is an independent analytics project and is not affiliated
-                  with IIMs, CAT, or any admission authority.
+                <p className="mt-4 text-[10px] leading-4 text-slate-400">
+                  CAT Helper is an independent project and is not connected with IIMs,
+                  CAT, or any admission authority.
                 </p>
               </Card>
             </section>
@@ -632,15 +677,15 @@ export default function InfoBoard() {
             <Card className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-sm font-bold text-slate-900">
-                  Donation &amp; contribution rankings moved
+                  Supporters &amp; contributors board
                 </p>
                 <p className="mt-0.5 text-xs leading-5 text-slate-500">
-                  The Top 10 and full leaderboards now live on the dedicated Ranking
-                  Board, along with public community messages.
+                  See everyone who has supported the project or shared approved college
+                  details, along with notes from the community.
                 </p>
               </div>
               <Link href="/ranking-board" className="btn-primary shrink-0">
-                Open Ranking Board
+                Open community board
               </Link>
             </Card>
           </div>
@@ -656,23 +701,20 @@ export default function InfoBoard() {
             ) : !isSignedIn ? (
               <Card id="submit-data" className="scroll-mt-24 p-6 sm:p-8">
                 <div className="max-w-2xl">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-                    Account required
-                  </p>
-                  <h2 className="mt-2 text-2xl font-black tracking-[-0.03em] text-slate-950">
-                    Sign in to submit data or send a message.
+                  <h2 className="text-2xl font-black tracking-[-0.03em] text-slate-950">
+                    Sign in to share with the community
                   </h2>
                   <p className="mt-3 text-sm leading-6 text-slate-600">
-                    Community submissions and messages are tied to an account so the
-                    board can attribute contributions and reduce spam. Sign in, then
-                    return to this page.
+                    An account keeps bots and spam out, saves your details for next
+                    time, and lets you share college information and notices as a real
+                    member. Sign in, then come back here.
                   </p>
                   <div className="mt-5 flex flex-wrap gap-3">
                     <Link href={signInHref} className="btn-primary">
-                      Login / Sign up
+                      Sign in or create account
                     </Link>
                     <Link href="/ranking-board" className="btn-secondary">
-                      View Ranking Board
+                      See community board
                     </Link>
                   </div>
                 </div>
@@ -685,32 +727,29 @@ export default function InfoBoard() {
                     <span className="font-bold text-slate-900">
                       {username || user.email}
                     </span>
-                    . Your username is auto-filled and read-only. Add an optional display
-                    name if you want a different public name on the boards.
+                    . Your username is filled in automatically. Add an optional display
+                    name if you want a different name shown publicly.
                   </p>
                 </Card>
 
                 <Card className="p-6">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>
-                      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-600">
-                        Community message
-                      </p>
-                      <h2 className="mt-1 text-xl font-bold tracking-[-0.02em] text-slate-950">
-                        Send a message to the board
+                      <h2 className="text-xl font-bold tracking-[-0.02em] text-slate-950">
+                        Share a note with the community
                       </h2>
                       <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">
-                        Important updates, corrections, or notes you want other aspirants
-                        to see. Messages may be reviewed before display.
+                        Useful updates, corrections, or tips other aspirants should know.
+                        Your note stays private until it is checked and approved.
                       </p>
                     </div>
-                    <StatusPill tone="sky">community_messages</StatusPill>
+                    <StatusPill tone="amber">Checked before posting</StatusPill>
                   </div>
 
                   <form onSubmit={submitMessage} className="mt-5 space-y-4">
                     <div className="grid gap-3 sm:grid-cols-2">
                       <TextField
-                        label="Username (autofilled)"
+                        label="Username (filled in)"
                         value={username}
                         readOnly
                       />
@@ -719,13 +758,15 @@ export default function InfoBoard() {
                         value={messageForm.display_name}
                         onChange={(value) => setMessageField("display_name", value)}
                         placeholder="Name shown publicly"
+                        maxLength={INPUT_LIMITS.displayName}
                       />
                     </div>
                     <TextAreaField
-                      label="Message"
+                      label="Your note"
                       value={messageForm.message}
                       onChange={(value) => setMessageField("message", value)}
                       rows={4}
+                      maxLength={INPUT_LIMITS.communityMessage}
                     />
                     {messageStatus && (
                       <InlineAlert tone={messageStatus.tone}>
@@ -737,7 +778,7 @@ export default function InfoBoard() {
                       disabled={messageSubmitting}
                       className="btn-primary"
                     >
-                      {messageSubmitting ? "Sending…" : "Send message"}
+                      {messageSubmitting ? "Sending…" : "Send note"}
                     </button>
                   </form>
                 </Card>
@@ -745,38 +786,34 @@ export default function InfoBoard() {
                 <Card id="submit-data" className="scroll-mt-24 p-6">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>
-                      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-600">
-                        Community submission
-                      </p>
-                      <h2 className="mt-1 text-xl font-bold tracking-[-0.02em] text-slate-950">
-                        Submit verified data
+                      <h2 className="text-xl font-bold tracking-[-0.02em] text-slate-950">
+                        Share college details you know
                       </h2>
                       <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">
-                        Fill only what you know; empty values are stored as null.
-                        Signed-in accounts are required for attribution and review.
+                        Fill in only what you know and leave the rest blank. You need to
+                        be signed in so we can check and credit your contribution.
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <StatusPill tone="amber">Pending review</StatusPill>
-                      <StatusPill tone="slate">review_flag: false</StatusPill>
+                      <StatusPill tone="amber">Checked by hand</StatusPill>
+                      <StatusPill tone="slate">Approved before posting</StatusPill>
                     </div>
                   </div>
 
                   <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs leading-6 text-amber-900">
-                    Don&apos;t want to fill out every box? Skip the rest and put your
-                    data in the <span className="font-bold">Message / Notes</span> box
-                    below. Submissions without a source may be ignored during review, so
-                    include a link or reference whenever possible.
+                    Short on time? Just add what you know in the{" "}
+                    <span className="font-bold">Message / Notes</span> box below. A source
+                    link helps us check it faster, so include one whenever possible.
                   </div>
 
                   <form onSubmit={submitContribution} className="mt-5 space-y-6">
                     <section>
                       <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                        Identity &amp; context
+                        About you
                       </h3>
                       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <TextField
-                          label="Username (autofilled)"
+                          label="Username (filled in)"
                           value={username}
                           readOnly
                         />
@@ -785,6 +822,7 @@ export default function InfoBoard() {
                           value={form.display_name}
                           onChange={(value) => setField("display_name", value)}
                           placeholder="Name shown publicly"
+                          maxLength={INPUT_LIMITS.displayName}
                         />
                         <label className="block">
                           <span className="field-label">Institute</span>
@@ -831,17 +869,18 @@ export default function InfoBoard() {
                         </label>
                         {form.institute_id === OTHER_COLLEGE_VALUE && (
                           <TextField
-                            label="Custom college name"
+                            label="College name"
                             value={form.custom_institute_name}
                             onChange={(value) =>
                               setField("custom_institute_name", value)
                             }
                             placeholder="Type the college name"
                             className="sm:col-span-2"
+                            maxLength={INPUT_LIMITS.instituteName}
                           />
                         )}
                         <NumberField
-                          label="Data year"
+                          label="Year of data"
                           value={form.data_year}
                           onChange={(value) => setField("data_year", value)}
                           placeholder="2025"
@@ -851,7 +890,7 @@ export default function InfoBoard() {
 
                     <section className="border-t border-slate-100 pt-5">
                       <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                        Fees &amp; intake
+                        Fees &amp; seats
                       </h3>
                       <div className="mt-3 grid gap-3 sm:grid-cols-3">
                         <NumberField
@@ -861,13 +900,13 @@ export default function InfoBoard() {
                           placeholder="Optional"
                         />
                         <NumberField
-                          label="Intake"
+                          label="Total seats"
                           value={form.intake}
                           onChange={(value) => setField("intake", value)}
                           placeholder="Optional"
                         />
                         <NumberField
-                          label="Intake diversity (%)"
+                          label="Diversity intake (%)"
                           value={form.intake_diversity}
                           onChange={(value) =>
                             setField("intake_diversity", value)
@@ -879,7 +918,7 @@ export default function InfoBoard() {
 
                     <section className="border-t border-slate-100 pt-5">
                       <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                        Placement &amp; stipend figures (2022–2025)
+                        Placements &amp; stipends (2022–2025)
                       </h3>
                       <div className="mt-3 grid gap-3 md:grid-cols-2">
                         {YEARS.map((year) => (
@@ -892,7 +931,7 @@ export default function InfoBoard() {
                             </p>
                             <div className="mt-2 grid grid-cols-3 gap-2">
                               <NumberField
-                                label="Placement %"
+                                label="Placement rate (%)"
                                 value={form[`placement_percentage_${year}`]}
                                 onChange={(value) =>
                                   setField(`placement_percentage_${year}`, value)
@@ -920,7 +959,7 @@ export default function InfoBoard() {
 
                     <section className="border-t border-slate-100 pt-5">
                       <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                        Admission &amp; prep details
+                        Cutoffs &amp; preparation details
                       </h3>
                       <div className="mt-3 grid gap-3 sm:grid-cols-2">
                         <NumberField
@@ -932,7 +971,7 @@ export default function InfoBoard() {
                           placeholder="Optional"
                         />
                         <NumberField
-                          label="Composite cutoff"
+                          label="Final cutoff score"
                           value={form.composite_cutoff}
                           onChange={(value) =>
                             setField("composite_cutoff", value)
@@ -940,19 +979,22 @@ export default function InfoBoard() {
                           placeholder="Optional"
                         />
                         <TextAreaField
-                          label="Weightage notes"
+                          label="Selection weightage notes"
                           value={form.weightage_notes}
                           onChange={(value) => setField("weightage_notes", value)}
+                          maxLength={INPUT_LIMITS.submissionText}
                         />
                         <TextAreaField
-                          label="Slab notes"
+                          label="Academic slab notes"
                           value={form.slab_notes}
                           onChange={(value) => setField("slab_notes", value)}
+                          maxLength={INPUT_LIMITS.submissionText}
                         />
                         <TextAreaField
                           label="Diversity notes"
                           value={form.diversity_notes}
                           onChange={(value) => setField("diversity_notes", value)}
+                          maxLength={INPUT_LIMITS.submissionText}
                         />
                         <TextAreaField
                           label="Interview questions"
@@ -961,18 +1003,21 @@ export default function InfoBoard() {
                             setField("interview_questions", value)
                           }
                           rows={4}
+                          maxLength={INPUT_LIMITS.submissionText}
                         />
                         <TextAreaField
-                          label="Message / Notes"
+                          label="Message / notes"
                           value={form.notes}
                           onChange={(value) => setField("notes", value)}
                           rows={4}
+                          maxLength={INPUT_LIMITS.submissionText}
                         />
                         <TextAreaField
-                          label="Source / URL"
+                          label="Source link"
                           value={form.source}
                           onChange={(value) => setField("source", value)}
                           rows={3}
+                          maxLength={INPUT_LIMITS.submissionSource}
                         />
                       </div>
                     </section>
@@ -989,11 +1034,11 @@ export default function InfoBoard() {
                         disabled={submitting}
                         className="btn-primary"
                       >
-                        {submitting ? "Submitting…" : "Submit for review"}
+                        {submitting ? "Sending…" : "Send for review"}
                       </button>
                       <p className="text-[11px] leading-5 text-slate-400">
-                        Submissions are not automatically published; review_flag defaults
-                        to false. Add a source or reference whenever possible.
+                        Your details stay private until checked and approved. Add a
+                        source link whenever possible.
                       </p>
                     </div>
                   </form>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   Fragment,
   startTransition,
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -13,6 +14,7 @@ import { useInstituteData } from "@/hooks/useInstituteData";
 import { usePredictionMode } from "@/hooks/usePredictionMode";
 import { hasProfileData, useStudentProfile } from "@/hooks/useStudentProfile";
 import { useWhatIfProfile } from "@/hooks/useWhatIfProfile";
+import { useSiteStats } from "@/components/SiteStatsProvider";
 import { rankInstitutesForStudent } from "@/utils/predictorEngine";
 import {
   Card,
@@ -31,6 +33,7 @@ import TargetSectionalsCell from "@/components/TargetSectionalsCell";
 import PredictionModeSelect from "@/components/PredictionModeSelect";
 import WhatIfPanel from "@/components/WhatIfPanel";
 import SortableHeader from "@/components/SortableHeader";
+import { ChevronDownIcon, SearchIcon } from "@/components/icons";
 import {
   latestAvgStipend,
   roiRatioForInstitute,
@@ -49,12 +52,12 @@ import {
 
 const ACTUAL_COLUMN_OPTIONS = [
   { key: "chance", label: "Chance" },
-  { key: "sectionals", label: "Sectionals" },
-  { key: "piCall", label: "Pre-PI score / cutoff" },
-  { key: "gdpi", label: "Required GD/PI score" },
-  { key: "csCutoff", label: "Composite Score Cutoff" },
-  { key: "difficulty", label: "Difficulty tier" },
-  { key: "roi", label: "ROI" },
+  { key: "sectionals", label: "Sectional cutoffs" },
+  { key: "piCall", label: "CAT score vs cutoff" },
+  { key: "gdpi", label: "GD/PI score needed" },
+  { key: "csCutoff", label: "Final cutoff score" },
+  { key: "difficulty", label: "Difficulty level" },
+  { key: "roi", label: "Return on investment" },
   { key: "fees", label: "Fees" },
   { key: "placement", label: "Avg placement" },
 ];
@@ -66,7 +69,7 @@ const DEFAULT_ACTUAL_VISIBLE_COLUMNS = ACTUAL_COLUMN_OPTIONS.map(
 const TARGET_COLUMN_OPTIONS = [
   { key: "targetCat", label: "Target CAT" },
   { key: "callCutoff", label: "Call cutoff" },
-  { key: "targetSectionals", label: "Sectional minimums" },
+  { key: "targetSectionals", label: "Minimum sectionals" },
   { key: "fees", label: "Fees" },
   { key: "placement", label: "Avg placement" },
 ];
@@ -144,7 +147,7 @@ function PredictionResultsCard({
   open,
   onToggle,
   rows,
-  emptyMessage = "No institutes match these filters.",
+  emptyMessage = "No colleges match these filters.",
   activeColumnKeys,
   columnConfigs,
   sortConfig,
@@ -190,18 +193,15 @@ function PredictionResultsCard({
             onClick={onToggle}
             aria-expanded={open}
             aria-controls={`${id}-panel`}
-            aria-label={`${open ? "Collapse" : "Expand"} ${title}`}
+            aria-label={`${open ? "Hide" : "Show"} ${title}`}
             className="btn-secondary whitespace-nowrap"
           >
-            {open ? "Collapse" : "Expand"}
-            <span
-              aria-hidden="true"
-              className={`inline-block text-[10px] transition-transform ${
+            {open ? "Hide" : "Show"}
+            <ChevronDownIcon
+              className={`h-3.5 w-3.5 transition-transform ${
                 open ? "rotate-180" : ""
               }`}
-            >
-              ▾
-            </span>
+            />
           </button>
         </div>
       </div>
@@ -215,10 +215,10 @@ function PredictionResultsCard({
             <>
               <div className="max-h-[76vh] overflow-auto thin-scrollbar">
                 <table className="w-full min-w-[1200px] text-left text-sm">
-                  <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50/95 text-[10px] uppercase tracking-[0.12em] text-slate-500 backdrop-blur">
+                  <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[10px] uppercase tracking-[0.12em] text-slate-500">
                     <tr>
                       <SortableHeader
-                        label="Institute"
+                        label="College"
                         sortKey="institute"
                         sortConfig={sortConfig}
                         onSort={onSort}
@@ -234,7 +234,7 @@ function PredictionResultsCard({
                           className="px-5 py-3.5"
                         />
                       ))}
-                      <th className="px-5 py-3.5 font-bold">Details</th>
+                      <th className="px-5 py-3.5 font-bold">More</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -271,10 +271,10 @@ function PredictionResultsCard({
                                   authLoading
                                     ? "Checking your session…"
                                     : !user
-                                      ? "Login required to view detailed scoring breakdown"
+                                      ? "Sign in to see the full breakdown"
                                       : isOpen
-                                        ? "Hide breakdown"
-                                        : "Open detailed breakdown"
+                                        ? "Hide details"
+                                        : "See full details"
                                 }
                                 className="btn-ghost whitespace-nowrap disabled:cursor-wait disabled:opacity-50"
                                 aria-expanded={isOpen}
@@ -285,8 +285,8 @@ function PredictionResultsCard({
                                   : isOpen
                                     ? "Hide"
                                     : isTarget
-                                      ? "Target details"
-                                      : "Breakdown"}
+                                      ? "See details"
+                                      : "See details"}
                               </button>
                             </td>
                           </tr>
@@ -296,7 +296,7 @@ function PredictionResultsCard({
                                 colSpan={activeColumnKeys.length + 2}
                                 className="px-5 py-5"
                               >
-                                <div className="rounded-2xl border-2 border-indigo-300 bg-white p-4 shadow-[0_24px_60px_-24px_rgba(79,70,229,0.65)] ring-4 ring-indigo-100/80">
+                                <div className="rounded-2xl border-2 border-indigo-300 bg-white p-4 shadow-[0_24px_60px_-24px_rgba(12, 107, 99,0.65)] ring-4 ring-indigo-100/80">
                                   {isTarget ? (
                                     <TargetScoreBreakdown result={item} />
                                   ) : (
@@ -329,6 +329,8 @@ export default function CollegePrediction() {
   const { profile, setProfile, user, loading: authLoading } = useStudentProfile();
   const { data, loading, error } = useInstituteData();
   const { mode, setMode } = usePredictionMode();
+  const { recordPredictorRun } = useSiteStats();
+  const predictorTracked = useRef(false);
   const isTarget = mode === "target";
   const [search, setSearch] = useState("");
   const [tier, setTier] = useState("All");
@@ -350,6 +352,8 @@ export default function CollegePrediction() {
   const deepLinkHandled = useRef(false);
   const whatIf = useWhatIfProfile(profile);
   const activeProfile = whatIf.dirty ? whatIf.simulatedProfile : profile;
+  const deferredActiveProfile = useDeferredValue(activeProfile);
+  const deferredSearch = useDeferredValue(search);
   const activeColumnOptions = isTarget
     ? TARGET_COLUMN_OPTIONS
     : ACTUAL_COLUMN_OPTIONS;
@@ -358,8 +362,14 @@ export default function CollegePrediction() {
     ? DEFAULT_TARGET_VISIBLE_COLUMNS
     : DEFAULT_ACTUAL_VISIBLE_COLUMNS;
 
+  useEffect(() => {
+    if (predictorTracked.current || loading || authLoading) return;
+    predictorTracked.current = true;
+    void recordPredictorRun();
+  }, [loading, authLoading, recordPredictorRun]);
+
   const { results, ineligibleResults } = useMemo(() => {
-    const ranked = rankInstitutesForStudent(activeProfile, data, { mode });
+    const ranked = rankInstitutesForStudent(deferredActiveProfile, data, { mode });
     const eligible = [];
     const ineligible = [];
 
@@ -384,7 +394,7 @@ export default function CollegePrediction() {
     });
 
     return { results: eligible, ineligibleResults: ineligible };
-  }, [activeProfile, data, mode]);
+  }, [deferredActiveProfile, data, mode]);
 
   const ineligibleTableItems = useMemo(
     () =>
@@ -518,7 +528,7 @@ export default function CollegePrediction() {
     setExpandedId((previous) => (previous === id ? null : id));
   };
 
-  const filterQuery = search.trim().toLowerCase();
+  const filterQuery = deferredSearch.trim().toLowerCase();
   const filterState = {
     query: filterQuery,
     tier,
@@ -628,18 +638,18 @@ export default function CollegePrediction() {
               item.eligibleForCall ? "text-emerald-700" : "text-rose-600"
             }`}
           >
-            {item.eligibleForCall ? "Eligible" : "Not eligible"}
+            {item.eligibleForCall ? "Meets criteria" : "Not eligible"}
           </p>
         </>
       ),
     },
     sectionals: {
-      label: "Sectionals",
+      label: "Sectional cutoffs",
       sortKey: "sectionals",
       render: (item) => (
         <>
           <StatusPill tone={item.clearedSectionals ? "emerald" : "rose"}>
-            {item.clearedSectionals ? "Cleared" : "Unmet"}
+            {item.clearedSectionals ? "Met" : "Not met"}
           </StatusPill>
           {!item.clearedSectionals && (
             <p className="mt-1.5 max-w-44 text-[10px] leading-4 text-slate-500">
@@ -650,7 +660,7 @@ export default function CollegePrediction() {
       ),
     },
     piCall: {
-      label: "Pre-PI score / cutoff",
+      label: "CAT score vs cutoff",
       sortKey: "piCall",
       render: (item) => (
         <>
@@ -670,7 +680,7 @@ export default function CollegePrediction() {
       ),
     },
     gdpi: {
-      label: "Required GD/PI score",
+      label: "GD/PI score needed",
       sortKey: "gdpi",
       render: (item) => (
         <>
@@ -687,14 +697,14 @@ export default function CollegePrediction() {
             </>
           )}
           <p className="mt-1.5 text-[10px] text-slate-400">
-            Pre-CS {formatNumber(item.calculatedCsScore, 2)} / target{" "}
+            Current score {formatNumber(item.calculatedCsScore, 2)} / target{" "}
             {formatNumber(item.targetCsCutoff, 2)}
           </p>
         </>
       ),
     },
     difficulty: {
-      label: "Difficulty tier",
+      label: "Difficulty level",
       sortKey: "difficulty",
       render: (item) => (
         <>
@@ -704,7 +714,7 @@ export default function CollegePrediction() {
             percentage={item.requiredGdPiPercentage}
           />
           <p className="mt-1.5 max-w-36 text-[10px] leading-4 text-slate-500">
-            {item.unreachable ? "Unreachable" : item.gdpiStatus}
+            {item.unreachable ? "Out of reach" : item.gdpiStatus}
           </p>
         </>
       ),
@@ -731,19 +741,19 @@ export default function CollegePrediction() {
       ),
     },
     csCutoff: {
-      label: "Composite Score Cutoff",
+      label: "Final cutoff score",
       sortKey: "csCutoff",
       render: (item) => (
         <>
           <p className="font-semibold text-slate-800">
             {formatNumber(item.targetCsCutoff, 2)}
           </p>
-          <p className="mt-0.5 text-[10px] text-slate-400">Final composite</p>
+          <p className="mt-0.5 text-[10px] text-slate-400">Final cutoff</p>
         </>
       ),
     },
     roi: {
-      label: "ROI",
+      label: "Return on investment",
       sortKey: "roi",
       render: (item) => {
         const ratio = roiRatioForInstitute(item.institute);
@@ -753,7 +763,7 @@ export default function CollegePrediction() {
               {ratio === null ? "N/A" : `${formatNumber(ratio, 2)}×`}
             </p>
             <p className="mt-0.5 text-[10px] text-slate-400">
-              Latest stipend ÷ fees
+              Stipend divided by fees
             </p>
           </>
         );
@@ -763,7 +773,7 @@ export default function CollegePrediction() {
 
   const targetColumnConfigs = {
     targetCat: {
-      label: "Target CAT",
+      label: "Target CAT score",
       sortKey: "targetCat",
       render: (item) => <TargetCatCell prediction={item} showNote={false} />,
     },
@@ -791,7 +801,7 @@ export default function CollegePrediction() {
       ),
     },
     targetSectionals: {
-      label: "Sectional minimums",
+      label: "Minimum sectionals",
       sortKey: "targetSectional",
       render: (item) => <TargetSectionalsCell prediction={item} />,
     },
@@ -817,18 +827,16 @@ export default function CollegePrediction() {
 
   const tableFooterNote = isTarget ? (
     <>
-      Target mode inverts each institute&apos;s Pre-PI cutoff using your non-CAT
-      profile points and the latest or YoY-projected call cutoff. CAT targets
-      assume even sectional performance; sectional and academic minimums must
-      still be cleared separately. Actual-score mode keeps using the latest
-      published cutoff.
+      This works backwards from each college&apos;s call cutoff using your profile
+      details. It assumes similar performance across all sections — minimum
+      sectional and academic requirements still apply separately. The actual-score
+      view uses the latest published cutoff.
     </>
   ) : (
     <>
-      PI and CS composite cutoffs of 1 or less are treated as a 0–1 institute scale
-      and normalized to 100 for comparison. Fees are in INR; avg placement uses the
-      most recent non-null average stipend from 2025 back to 2022. Waitlist insight
-      remains available inside each breakdown.
+      Some cutoff values on a 0–1 scale are converted to a 0–100 scale for
+      comparison. Fees are in INR and placement uses the latest average stipend on
+      record. Waitlist context is available inside each detailed breakdown.
     </>
   );
 
@@ -836,19 +844,19 @@ export default function CollegePrediction() {
     <main className="min-h-screen pb-16">
       <PageHeader
         eyebrow="Prediction explorer"
-        title={isTarget ? "Find the CAT score each B-school needs" : "Every institute, one comparison surface"}
+        title={isTarget ? "Find the CAT score you need" : "Compare every B-school in one place"}
         description={
           isTarget
-            ? "See the target CAT percentile or raw CAT score each institute needs from your academics, work experience, category, and diversity profile. Filter by target band, tier, and location."
-            : "Filter the full B-school universe by tier, location, sectionals, and call chance. Open any row to inspect the exact weighted components behind the prediction."
+            ? "See the CAT percentile or score each college would need from your profile — no CAT score required. Filter by target range, tier, or location."
+            : "Filter every college by tier, location, sectional cutoffs, and chance of a call. Open any row to see how its estimate is worked out."
         }
         actions={
           <>
             <Link href="/" className="btn-secondary">
-              Update profile
+              Update my details
             </Link>
             <Link href="/home" className="btn-primary">
-              Dashboard
+              My dashboard
             </Link>
           </>
         }
@@ -856,26 +864,26 @@ export default function CollegePrediction() {
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {!isTarget && !hasProfileData(activeProfile) && (
-          <InlineAlert tone="warning" title="Your profile is empty" className="mb-5">
-            Percentile and marks inputs are needed for a meaningful call chance.{" "}
+          <InlineAlert tone="warning" title="Add your CAT scores to see a realistic result" className="mb-5">
+            Call chances need at least your CAT percentile or marks.{" "}
             <Link href="/" className="font-bold underline">
-              Complete the predictor form
+              Open the calculator
             </Link>{" "}
-            or use the simulation panel below.
+            or try the What-If panel below.
           </InlineAlert>
         )}
         {isTarget && !hasTargetProfileSignals && (
-          <InlineAlert tone="info" title="Add profile details" className="mb-5">
-            CAT scores are not required in target mode. Add 10th, 12th, graduation,
-            work experience, and diversity details on the{" "}
+          <InlineAlert tone="info" title="Add more details for a better target" className="mb-5">
+            You do not need a CAT score in this mode. Add your Class 10, Class 12, graduation,
+            work experience, and other details on the{" "}
             <Link href="/" className="font-bold underline">
-              predictor form
+              calculator page
             </Link>{" "}
-            to make each target more precise.
+            to make each target more accurate.
           </InlineAlert>
         )}
         {error && (
-          <InlineAlert tone="error" title="Institute data unavailable" className="mb-5">
+          <InlineAlert tone="error" title="College data unavailable" className="mb-5">
             {error}
           </InlineAlert>
         )}
@@ -891,7 +899,7 @@ export default function CollegePrediction() {
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Institute, city, or tier…"
+                placeholder="College, city, or tier…"
                 className="field mt-1.5"
               />
             </label>
@@ -936,17 +944,17 @@ export default function CollegePrediction() {
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-xs text-slate-500">
                 <span className="font-bold text-slate-800">{filtered.length}</span> of{" "}
-                {results.length} eligible institutes
+                {results.length} colleges shown
               </p>
               {ineligibleResults.length > 0 && (
                 <StatusPill tone="rose">
-                  {ineligibleResults.length} ineligible
+                  {ineligibleResults.length} not eligible
                 </StatusPill>
               )}
-              {whatIf.dirty && <StatusPill tone="amber">Simulation active</StatusPill>}
+              {whatIf.dirty && <StatusPill tone="amber">Preview active</StatusPill>}
             </div>
             <button type="button" onClick={reset} className="btn-ghost">
-              Reset filters
+              Clear filters
             </button>
           </div>
         </Card>
@@ -968,8 +976,8 @@ export default function CollegePrediction() {
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-slate-500">
               {isTarget
-                ? "Click a column header to sort ascending or descending."
-                : "Default order: ROI + call chance. Click a column header to sort ascending or descending."}
+                ? "Click a column heading to sort."
+                : "Default order: return on investment and chance of a call. Click a column heading to sort."}
             </p>
             <div className="relative">
               <button
@@ -979,17 +987,17 @@ export default function CollegePrediction() {
                 aria-haspopup="dialog"
                 className="btn-secondary"
               >
-                Columns ({activeVisibleColumns.length})
+                Choose columns ({activeVisibleColumns.length})
               </button>
               {columnsOpen && (
                 <div
                   role="dialog"
-                  aria-label="Choose prediction table columns"
+                  aria-label="Choose which columns to show"
                   className="absolute right-0 z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-3 shadow-xl"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
-                      Visible columns
+                      Show columns
                     </p>
                     <button
                       type="button"
@@ -1001,7 +1009,7 @@ export default function CollegePrediction() {
                   </div>
                   <label className="mt-3 flex items-center gap-2 rounded-lg bg-slate-50 px-2 py-1.5 text-xs font-semibold text-slate-500">
                     <input type="checkbox" checked disabled className="accent-indigo-600" />
-                    Institute name (pinned)
+                    College name (always shown)
                   </label>
                   <div className="mt-1 space-y-1">
                     {activeColumnOptions.map((option) => (
@@ -1025,10 +1033,10 @@ export default function CollegePrediction() {
                       onClick={() => setActiveVisibleColumns(defaultVisibleColumns)}
                       className="text-[10px] font-bold text-indigo-600 hover:text-indigo-800"
                     >
-                      Show all columns
+                      Show all
                     </button>
                     <span className="text-[10px] text-slate-400">
-                      At least one stays visible
+                      Keep at least one column on
                     </span>
                   </div>
                 </div>
@@ -1042,12 +1050,12 @@ export default function CollegePrediction() {
             <SkeletonTable rows={8} columns={activeColumnKeys.length + 2} />
           ) : filtered.length === 0 && filteredIneligible.length === 0 ? (
             <EmptyState
-              icon="⌕"
-              title="No institutes match these filters"
-              description="Try widening the tier, location, or eligibility filters."
+              icon={<SearchIcon className="h-6 w-6" />}
+              title="No colleges match these filters"
+              description="Try clearing a filter or choosing a wider range."
               action={
                 <button type="button" onClick={reset} className="btn-primary">
-                  Reset filters
+                  Clear filters
                 </button>
               }
             />
@@ -1057,18 +1065,18 @@ export default function CollegePrediction() {
                 <section aria-labelledby="eligible-colleges-heading">
                   <PredictionResultsCard
                     id="eligible-colleges"
-                    eyebrow="Eligible results"
-                    title="Eligible Colleges"
+                    eyebrow="Matches"
+                    title="Colleges that meet the criteria"
                     description={
                       isTarget
-                        ? "Institutes with a feasible target score for your current profile. Required sectional minimums remain visible in each row."
-                        : "Institutes with a reachable call outcome and a required GD/PI score at or below 100%."
+                        ? "Colleges where this target is possible for your profile. Minimum sectional requirements are still shown in each row."
+                        : "Colleges with a realistic chance of a call and a GD/PI requirement of 100% or less."
                     }
-                    badgeText={`${filtered.length} of ${results.length} eligible`}
+                    badgeText={`${filtered.length} of ${results.length} shown`}
                     open={eligibleTableOpen}
                     onToggle={() => setEligibleTableOpen((value) => !value)}
                     rows={displayedResults}
-                    emptyMessage="No eligible colleges match these filters. Ineligible colleges, if any, are shown below."
+                    emptyMessage="No colleges match these filters. Colleges you are not eligible for, if any, are shown below."
                     activeColumnKeys={activeColumnKeys}
                     columnConfigs={columnConfigs}
                     sortConfig={sortConfig}
@@ -1083,8 +1091,8 @@ export default function CollegePrediction() {
                 </section>
               ) : (
                 <Card className="p-5 text-center text-sm text-slate-500">
-                  No eligible colleges match these filters. Ineligible colleges are shown
-                  below.
+                  No colleges match these filters. Colleges you are not eligible for are
+                  shown below.
                 </Card>
               )}
 
@@ -1092,7 +1100,7 @@ export default function CollegePrediction() {
                 <section aria-labelledby="ineligible-colleges-heading">
                   <PredictionResultsCard
                     id="ineligible-colleges"
-                    title="Ineligible Colleges"
+                    title="Colleges not eligible for a call"
                     badgeText={`${displayedIneligibleResults.length} of ${ineligibleResults.length}`}
                     badgeTone="rose"
                     open={ineligibleTableOpen}
@@ -1117,7 +1125,7 @@ export default function CollegePrediction() {
 
       {loginPrompt && (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="breakdown-login-title"
@@ -1127,17 +1135,17 @@ export default function CollegePrediction() {
         >
           <Card className="w-full max-w-md p-6 shadow-2xl">
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-600">
-              Detailed scoring breakdown
+              Full score breakdown
             </p>
             <h2
               id="breakdown-login-title"
               className="mt-2 text-xl font-black tracking-[-0.03em] text-slate-950"
             >
-              Login required to view detailed scoring breakdown
+              Sign in to see the full breakdown
             </h2>
             <p className="mt-3 text-sm leading-6 text-slate-600">
-              Sign in to inspect the weighted PI/CS components, academic slabs, and cutoff
-              history for{" "}
+              Sign in to see how the score is built for
+{" "}
               <span className="font-bold text-slate-900">
                 {loginPrompt.instituteName || "this institute"}
               </span>
@@ -1152,14 +1160,14 @@ export default function CollegePrediction() {
                 )}`}
                 className="btn-primary"
               >
-                Sign In
+                Sign in
               </Link>
               <button
                 type="button"
                 onClick={() => setLoginPrompt(null)}
                 className="btn-secondary"
               >
-                Cancel
+                Not now
               </button>
             </div>
           </Card>

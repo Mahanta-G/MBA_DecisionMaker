@@ -66,13 +66,15 @@ Every prediction exposes the weights, slabs, diversity points, and cutoff year b
 - Links out to the separate Ranking Board for leaderboards.
 
 ### Community milestone tracker
-- Live registered-user progress across **10 / 100 / 1,000 / 10,000** user milestones.
+- Live registered-user progress across **100 / 1,000 / 10,000 / 100,000 / 200,000** user milestones.
 - Floating bottom-right tracker widget with unlock roadmap and poll explanations.
-- Footer badges for total site traffic and registered userbase.
-- Runs through Supabase RPCs `increment_site_traffic` and `get_site_stats` with session-storage visit guarding and safe zero fallbacks.
+- Footer badges for total visits, unique visits, total users, and predictor runs.
+- Runs through Supabase RPCs `increment_site_traffic`, `increment_predictor_usage`, and `get_site_stats` with session-storage visit guarding and safe zero fallbacks.
 
 ### Accounts and data
 - Supabase email/password authentication.
+- Google OAuth sign-in / sign-up (enable the Google provider and allow `/auth/callback` in Supabase to activate it).
+- New Google users without saved profile details are sent to the profile form; returning users with saved details go to `/home`.
 - Signed-in profile sync across sessions.
 - Guest profile persistence in `localStorage`.
 - Graceful empty/error states when Supabase is not configured.
@@ -104,7 +106,8 @@ Every prediction exposes the weights, slabs, diversity points, and cutoff year b
 | `/info-board` | Methodology, announcements, signed-in data and message submission |
 | `/ranking-board` | Top 10 and full donation, contribution, and community message rankings |
 | `/login` | Supabase authentication |
-| `/about` | Mission, methodology notes, QR donation placeholder and donation form |
+| `/auth/callback` | OAuth callback for Google sign-in / sign-up |
+| `/about` | Mission, methodology notes, UPI QR and phone payment options, donation form |
 
 ---
 
@@ -131,11 +134,22 @@ Create `.env.local` in the project root:
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+SUPABASE_SERVICE_ROLE_KEY=your-server-only-secret-key
 ```
 
-`NEXT_PUBLIC_SUPABASE_ANON_KEY` is also supported as a fallback for older Supabase projects.
+`NEXT_PUBLIC_SUPABASE_ANON_KEY` is also supported as a fallback for older Supabase projects, and `SUPABASE_SECRET_KEY` is supported as an alias for the server-only key.
 
-> `.env.local` is git-ignored. Never commit real project keys or service-role secrets.
+The service-role/secret key is only used by Next.js API routes for rate-limited analytics and donation writes. Never prefix it with `NEXT_PUBLIC_`, and never commit real project keys or service-role secrets to git.
+
+### Google sign-in setup
+
+1. In the Supabase dashboard, open **Authentication → Providers → Google**, enable it, and add your Google OAuth client ID and secret.
+2. In Google Cloud Console, add this authorized redirect URI to your OAuth client:
+   `https://<your-project-ref>.supabase.co/auth/v1/callback`
+3. In Supabase **Authentication → URL Configuration**, add the app callback URLs:
+   - `http://localhost:3000/auth/callback`
+   - `https://your-production-domain/auth/callback`
+4. Keep `/auth/callback` reachable on the deployed domain; the route exchanges the OAuth code, checks `user_profiles`, and redirects new users to the profile form or returning users to `/home`.
 
 ### Run locally
 
@@ -173,9 +187,10 @@ The app reads and writes these tables:
 | `donations` | Public donation leaderboard and About-page donation records |
 | `community_submissions` | Community-contributed B-school data |
 | `community_messages` | Public community messages submitted by signed-in users |
-| `site_stats` | Traffic counter backing `increment_site_traffic` / `get_site_stats` |
+| `site_stats` | Visit, unique-visitor, registered-user, and predictor-run counters backing the stats RPCs |
+| `site_visitors` | Opaque browser tokens used to count unique visits |
 
-> Run `supabase/community_updates.sql` in the Supabase SQL editor to create `community_messages`, add contributor attribution columns to `community_submissions`, and install the matching Row Level Security policies. Run `supabase/site_stats.sql` to create the traffic counter table/functions if they are not already present. Run `supabase/username_unique.sql` to add the unique `user_profiles.username` constraint/index and the `is_username_available` RPC used during sign-up.
+> Database tables, Row Level Security policies, and RPC functions are already configured in the Supabase project.
 
 Configure Row Level Security appropriately for your deployment:
 
@@ -220,8 +235,6 @@ src/
 │   └── comparison/
 ├── hooks/                  # Data loading, profile, What-If state
 └── utils/                  # Prediction engine, comparison helpers, formatting
-utils/
-└── supabase/               # Server and middleware Supabase clients
 ```
 
 ---

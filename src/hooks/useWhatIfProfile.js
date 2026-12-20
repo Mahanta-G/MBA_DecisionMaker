@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { EMPTY_PROFILE } from "@/hooks/useStudentProfile";
 
 /**
@@ -20,12 +20,12 @@ export function useWhatIfProfile(profile) {
     [profile, overrides],
   );
 
-  const update = (patch) => {
+  const update = useCallback((patch) => {
     if (!patch || typeof patch !== "object") return;
     setOverrides((previous) => ({ ...previous, ...patch }));
-  };
+  }, []);
 
-  const reset = () => setOverrides({});
+  const reset = useCallback(() => setOverrides({}), []);
 
   return {
     simulatedProfile,

@@ -4,21 +4,25 @@ export default function MilestoneProgressBar({ totalUsers = 0 }) {
   const view = getMilestoneView(totalUsers);
 
   return (
-    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4" aria-label="Community milestone progress">
+    <div
+      className="flex flex-wrap gap-2.5"
+      aria-label="Community milestone progress"
+    >
       {view.tiers.map((tier) => (
-        <div key={tier.target}>
+        <div key={tier.target} className="min-w-[5.5rem] flex-1">
           <div className="flex items-center justify-between gap-1 text-[10px] font-bold">
             <span className={tier.unlocked ? "text-emerald-700" : "text-slate-500"}>
-              {formatCount(tier.target)} users
+              {formatCount(tier.target)}
             </span>
             <span className={tier.unlocked ? "text-emerald-700" : "text-slate-400"}>
               {tier.unlocked ? "Unlocked" : `${Math.floor(tier.progress)}%`}
             </span>
           </div>
+          <p className="text-[9px] font-semibold text-slate-400">members</p>
           <div
             className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"
             role="progressbar"
-            aria-label={`${formatCount(tier.target)} user milestone`}
+            aria-label={`${formatCount(tier.target)} member goal`}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(tier.progress)}

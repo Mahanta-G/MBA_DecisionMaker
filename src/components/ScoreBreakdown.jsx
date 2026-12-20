@@ -4,6 +4,7 @@ import {
   StatusPill,
 } from "@/components/ui";
 import WaitlistInsight from "@/components/WaitlistInsight";
+import CutoffTrendChart from "@/components/CutoffTrendChart";
 import {
   formatNumber,
   formatPercent,
@@ -27,13 +28,13 @@ function BreakdownList({ title, subtitle, items, totalWeight, accent = "indigo" 
           <StatusPill tone={normalized ? "amber" : "slate"}>
             Weight {formatNumber(totalWeight, 2)}%
           </StatusPill>
-          {normalized && <StatusPill tone="amber">Normalized (&gt;100%)</StatusPill>}
+          {normalized && <StatusPill tone="amber">Scaled to 100%</StatusPill>}
         </div>
       </div>
       <div className="space-y-3">
         {items.length === 0 && (
           <p className="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-xs text-slate-500">
-            No component weightage available for this stage.
+            No weighting details are available for this stage.
           </p>
         )}
         {items.map((item) => {
@@ -100,7 +101,7 @@ function BreakdownList({ title, subtitle, items, totalWeight, accent = "indigo" 
                     : awaitingGdpi
                       ? `${formatNumber(item.maxContribution, 2)} pts max`
                       : normalized
-                        ? `Raw ${formatNumber(item.rawContribution, 2)} pts → Applied ${formatNumber(item.contribution, 2)} pts`
+                        ? `Original ${formatNumber(item.rawContribution, 2)} pts, scaled to ${formatNumber(item.contribution, 2)} pts`
                         : `Contribution ${formatNumber(item.contribution, 2)} pts`}
                 </span>
               </div>
@@ -128,6 +129,23 @@ export default function ScoreBreakdown({ result }) {
     targetFinalScore !== null && preGdpiScore !== null
       ? targetFinalScore - preGdpiScore
       : null;
+  const rawCsCutoffHistory = Array.isArray(result.csCutoffHistory)
+    ? result.csCutoffHistory
+    : [];
+  const validCsCutoffHistory = rawCsCutoffHistory.filter(
+    (row) =>
+      toFiniteNumber(row?.year) !== null &&
+      toFiniteNumber(row?.value) !== null,
+  );
+  const csCutoffYearNumber = toFiniteNumber(result.csCutoffYear);
+  const csChartHistory =
+    validCsCutoffHistory.length > 0
+      ? validCsCutoffHistory
+      : csCutoffYearNumber !== null && targetFinalScore !== null
+        ? [{ year: csCutoffYearNumber, value: targetFinalScore }]
+        : [];
+  const csProjectedCutoff =
+    toFiniteNumber(result.projectedCsCutoff) ?? targetFinalScore;
 
   return (
     <div className="space-y-5">
@@ -148,7 +166,7 @@ export default function ScoreBreakdown({ result }) {
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-3">
           <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
-            Pre-GD/PI CS
+            Score before GD/PI
           </p>
           <p className="mt-1 text-lg font-black text-slate-900">
             {formatNumber(result.calculatedCsScore, 2)}
@@ -183,7 +201,7 @@ export default function ScoreBreakdown({ result }) {
             />
           </div>
           {result.unreachable && (
-            <p className="mt-1 text-[10px] font-semibold text-rose-600">Unreachable</p>
+            <p className="mt-1 text-[10px] font-semibold text-rose-600">Out of reach</p>
           )}
         </div>
       </div>
@@ -192,25 +210,25 @@ export default function ScoreBreakdown({ result }) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
-              Post-PI composite conversion
+              After the PI stage
             </p>
             <h4 className="mt-1 text-sm font-bold text-slate-900">
-              What it takes to convert
+              What you need to convert the call
             </h4>
           </div>
           <div className="flex flex-wrap gap-1.5">
             <StatusPill tone="indigo">
-              PI CAT: {result.piCatOption === "percentile" ? "Percentile" : "Scaled marks"}
+              CAT score for PI: {result.piCatOption === "percentile" ? "Percentile" : "Scaled marks"}
             </StatusPill>
             <StatusPill tone="emerald">
-              CS CAT: {result.csCatOption === "percentile" ? "Percentile" : "Scaled marks"}
+              CAT score for final score: {result.csCatOption === "percentile" ? "Percentile" : "Scaled marks"}
             </StatusPill>
           </div>
         </div>
         <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2">
             <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
-              Target final composite
+              Final cutoff score
             </p>
             <p className="mt-0.5 text-xs font-bold text-slate-800">
               {formatNumber(postPi.targetFinalCompositeScore, 2)}
@@ -221,18 +239,18 @@ export default function ScoreBreakdown({ result }) {
           </div>
           <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2">
             <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
-              Pre-GD/PI CS contribution
+              Score before GD/PI contribution
             </p>
             <p className="mt-0.5 text-xs font-bold text-slate-800">
               {formatNumber(postPi.preGdpiCompositeScore, 2)}
             </p>
             <p className="text-[10px] text-slate-400">
-              Cutoff gap {formatNumber(preGdpiGap, 2)}
+              Gap to cutoff {formatNumber(preGdpiGap, 2)}
             </p>
           </div>
           <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2">
             <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
-              Post-PI / GD-PI needed
+              GD/PI score needed
             </p>
             <p className="mt-0.5 text-xs font-bold text-slate-800">
               {postPi.requiredGdPiPercentage === null
@@ -246,7 +264,7 @@ export default function ScoreBreakdown({ result }) {
           </div>
           <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2">
             <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
-              Best case at 100% GD/PI
+              Best case if you score 100% in GD/PI
             </p>
             <p className="mt-0.5 text-xs font-bold text-slate-800">
               {formatNumber(postPi.bestCaseCompositeScore, 2)}
@@ -263,17 +281,32 @@ export default function ScoreBreakdown({ result }) {
         <WaitlistInsight waitlist={result.waitlist} className="mt-3" />
       </div>
 
+      <CutoffTrendChart
+        history={csChartHistory}
+        projectedValue={csProjectedCutoff}
+        projectedYear={result.csCutoffProjectedYear}
+        hasProjection={Boolean(result.csHasProjectedCutoff)}
+        cutoffType="composite"
+        cutoffMethod={result.csCutoffProjectionMethod}
+        eyebrow="Final cutoff trend"
+        title="How the final cutoff has moved over the years"
+        historicalLabel="Past cutoff"
+        projectionLabel="Projected cutoff"
+        cutoffLabel="Final cutoff score"
+        usageNote="The actual-score view uses the latest published cutoff directly. The dashed point shows a simple trend estimate for the next year."
+      />
+
       <div className="grid gap-5 lg:grid-cols-2">
         <BreakdownList
-          title="Pre-PI weighted components"
-          subtitle="CAT source follows the institute's cat_option_pi setting."
+          title="What counts before the PI"
+          subtitle="How the college uses your CAT score and other details at this stage."
           items={piItems}
           totalWeight={piTotal}
           accent="indigo"
         />
         <BreakdownList
-          title="Final composite components"
-          subtitle="CAT source follows the institute's cat_option_final setting; GD/PI weight is reserved."
+          title="What counts in the final score"
+          subtitle="How the college uses your CAT score and other details for the final cutoff. GD/PI points are added after this stage."
           items={csItems}
           totalWeight={csTotal}
           accent="emerald"
@@ -282,29 +315,29 @@ export default function ScoreBreakdown({ result }) {
 
       <div className="flex flex-wrap gap-2">
         <StatusPill tone="indigo">
-          PI diversity {formatNumber(piDiversityRow?.contribution ?? 0, 2)} pts
+          Diversity points before PI {formatNumber(piDiversityRow?.contribution ?? 0, 2)} pts
         </StatusPill>
         <StatusPill tone="emerald">
-          CS diversity {formatNumber(csDiversityRow?.contribution ?? 0, 2)} pts
+          Diversity points in final score {formatNumber(csDiversityRow?.contribution ?? 0, 2)} pts
         </StatusPill>
         {piTotal > 100 && (
           <StatusPill tone="amber">
-            PI normalized: {formatNumber(piTotal, 2)}% → 100%
+            PI weightings above 100% were scaled to 100%
           </StatusPill>
         )}
         {piTotal > 0 && piTotal <= 100 && (
           <StatusPill tone="slate">
-            PI weight pool {formatNumber(piTotal, 2)}% · no scaling
+            PI weight total {formatNumber(piTotal, 2)}% · kept as published
           </StatusPill>
         )}
         {csTotal > 100 && (
           <StatusPill tone="amber">
-            CS normalized: {formatNumber(csTotal, 2)}% → 100%
+            Final-score weightings above 100% were scaled to 100%
           </StatusPill>
         )}
         {csTotal > 0 && csTotal <= 100 && (
           <StatusPill tone="slate">
-            CS weight pool {formatNumber(csTotal, 2)}% · no scaling
+            Final-score weight total {formatNumber(csTotal, 2)}% · kept as published
           </StatusPill>
         )}
       </div>

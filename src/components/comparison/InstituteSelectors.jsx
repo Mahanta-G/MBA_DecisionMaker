@@ -7,7 +7,7 @@ export default function InstituteSelectors({
   selected = [],
   onChange,
   max = 4,
-  label = "Institutes",
+  label = "Colleges",
   compact = false,
 }) {
   const selectedIds = selected.map(String);
@@ -41,14 +41,14 @@ export default function InstituteSelectors({
         {slots.map((value, index) => (
           <label key={index} className="block">
             <span className="mb-1 block text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
-              Institute {index + 1}
+              College {index + 1}
             </span>
             <select
               value={value}
               onChange={(event) => updateSlot(index, event.target.value)}
               className="field"
             >
-              <option value="">Select institute</option>
+              <option value="">Choose a college</option>
               {institutes.map((institute) => {
                 const id = String(institute.institute_id);
                 const selectedElsewhere =

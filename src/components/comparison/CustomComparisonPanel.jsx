@@ -14,6 +14,7 @@ import MultiAttributeChart from "@/components/comparison/MultiAttributeChart";
 import PieChart from "@/components/comparison/PieChart";
 import RoiBadge from "@/components/comparison/RoiBadge";
 import SingleValueChart from "@/components/comparison/SingleValueChart";
+import { GridIcon } from "@/components/icons";
 import {
   COMPARISON_METRICS,
   COMPARISON_TABLE_METRICS,
@@ -57,9 +58,9 @@ function MultiAttributeComparisonTable({ colleges, predictionById, metricKeys })
   if (colleges.length < 2 || metricKeys.length === 0) {
     return (
       <EmptyState
-        icon="▦"
-        title="Build a multi-college, multi-attribute table"
-        description="Select at least two institutes and one or more attributes. This Table view supports multiple colleges and multiple attributes together."
+        icon={<GridIcon className="h-6 w-6" />}
+        title="Choose at least two colleges and a few details to compare"
+        description="Pick two or more colleges and one or more details. The table view shows all of them side by side."
       />
     );
   }
@@ -69,7 +70,7 @@ function MultiAttributeComparisonTable({ colleges, predictionById, metricKeys })
     if (key === "roi") {
       rows.push({
         key,
-        label: "ROI (latest stipend ÷ fees)",
+        label: "Return on investment (stipend ÷ fees)",
         render: (institute) => {
           const roi = roiForInstitute(institute);
           return roi.ratio === null ? "N/A" : `${formatNumber(roi.ratio, 2)}×`;
@@ -212,10 +213,10 @@ export default function CustomComparisonPanel({
     chartableForCharts.length === 1 &&
     chartableForCharts[0] === "intake_diversity";
   const pieReason = !singleInstitute
-    ? "Pie charts show one institute's intake composition. Select a single institute."
+    ? "Pie charts show one college's intake mix. Choose a single college."
     : chartableForCharts.length !== 1
-      ? "Pie charts show one part-to-whole metric at a time. Select only Intake diversity."
-      : "Pie is only available for the Intake diversity composition metric.";
+      ? "Pie charts show one share-of-total metric at a time. Select only Diversity intake."
+      : "Pie chart is only available for the Diversity intake metric.";
   const lineReason =
     chartableForCharts.length > 1
       ? ""
@@ -319,10 +320,10 @@ export default function CustomComparisonPanel({
     if (chart === "pie") {
       if (!piePossible || !pieData) {
         return (
-          <InlineAlert tone="warning" title="Pie chart not possible">
+          <InlineAlert tone="warning" title="Pie chart not available">
             {pieData
               ? pieReason
-              : "No intake diversity data is available for this institute."}
+              : "No diversity intake data is available for this college."}
           </InlineAlert>
         );
       }
@@ -349,7 +350,7 @@ export default function CustomComparisonPanel({
 
     if (chart === "line" && !linePossible) {
       return (
-        <InlineAlert tone="warning" title="Chart combination not possible">
+        <InlineAlert tone="warning" title="This chart is not available">
           {lineReason}
         </InlineAlert>
       );
@@ -388,11 +389,11 @@ export default function CustomComparisonPanel({
           </p>
           <h3 className="mt-1 text-base font-black tracking-[-0.02em] text-slate-950">
             {chart === "table"
-              ? "Multi-attribute comparison table"
+              ? "Side-by-side comparison table"
               : chart === "pie"
-                ? "Intake gender diversity"
+                ? "Intake diversity"
                 : effectiveMetrics.length > 1
-                  ? "Multi-attribute profile"
+                  ? "Multiple details"
                   : metricConfig?.label}
           </h3>
         </div>
@@ -424,7 +425,7 @@ export default function CustomComparisonPanel({
           institutes={institutes}
           selected={ids}
           onChange={updateSelection}
-          label="Comparison institutes"
+          label="Colleges to compare"
           max={4}
           compact
         />
@@ -432,16 +433,16 @@ export default function CustomComparisonPanel({
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <StatusPill tone={singleInstitute ? "indigo" : "slate"}>
-          {singleInstitute ? "Single-institute mode" : "Multi-institute mode"}
+          {singleInstitute ? "One college selected" : "Several colleges selected"}
         </StatusPill>
         <p className="text-[10px] leading-4 text-slate-500">
           {colleges.length === 0
-            ? "Select at least one institute."
+            ? "Choose at least one college."
             : chart === "table"
-              ? "Table view supports multiple colleges and multiple attributes together. Charts use 1 metric at a time for 2+ institutes."
+              ? "The table shows several colleges and details together. Charts show one metric at a time for two or more colleges."
               : singleInstitute
-                ? "Select multiple attributes to plot them together with a normalized 0–100 index."
-                : "One metric at a time for 2+ institutes; select a single institute to combine metrics."}
+                ? "Choose several details to plot them together on a common 0–100 scale."
+                : "Compare one metric at a time for two or more colleges. Choose a single college to combine metrics."}
         </p>
       </div>
 
@@ -449,10 +450,10 @@ export default function CustomComparisonPanel({
         <div>
           <span className="field-label">
             {chart === "table"
-              ? "Attributes (select multiple)"
+              ? "Details (choose one or more)"
               : singleInstitute
-                ? "Metrics (select multiple)"
-                : "Metric (1 at a time)"}
+                ? "Details (choose one or more)"
+                : "Detail (one at a time)"}
           </span>
           {chart === "table" || singleInstitute ? (
             <div className="mt-1.5 flex max-h-32 flex-wrap gap-1.5 overflow-y-auto rounded-xl border border-slate-100 bg-slate-50/60 p-2 thin-scrollbar">
@@ -496,8 +497,7 @@ export default function CustomComparisonPanel({
           {chart !== "table" &&
             metrics.some((key) => COMPARISON_TABLE_METRICS[key]?.tableOnly) && (
               <p className="mt-2 text-[10px] leading-4 text-slate-400">
-                ROI and Difficulty remain selected for the Table view; charts use
-                chartable metrics only.
+                Return on investment and difficulty only appear in the table view; charts use numeric details only.
               </p>
             )}
         </div>
@@ -511,18 +511,18 @@ export default function CustomComparisonPanel({
             <SegmentedButton
               active={chart === "line"}
               disabled={!linePossible}
-              title={linePossible ? "Line chart" : `Not possible: ${lineReason}`}
+              title={linePossible ? "Line chart" : `Not available: ${lineReason}`}
               onClick={() => setChart("line")}
             >
-              {linePossible ? (chartableForCharts.length > 1 ? "Line (norm.)" : "Line") : "Line N/A"}
+              {linePossible ? (chartableForCharts.length > 1 ? "Line (scaled)" : "Line") : "Line not available"}
             </SegmentedButton>
             <SegmentedButton
               active={chart === "pie"}
               disabled={!piePossible}
-              title={piePossible ? "Pie chart" : `Not possible: ${pieReason}`}
+              title={piePossible ? "Pie chart" : `Not available: ${pieReason}`}
               onClick={() => setChart("pie")}
             >
-              {piePossible ? "Pie" : "Pie N/A"}
+              {piePossible ? "Pie" : "Pie not available"}
             </SegmentedButton>
             <SegmentedButton active={chart === "table"} onClick={() => setChart("table")}>
               Table
@@ -533,12 +533,12 @@ export default function CustomComparisonPanel({
 
       {!linePossible && (
         <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] leading-4 text-amber-800">
-          <span className="font-bold">Line not possible:</span> {lineReason}
+          <span className="font-bold">Line chart not available:</span> {lineReason}
         </p>
       )}
       {!piePossible && chart !== "table" && (
         <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] leading-4 text-amber-800">
-          <span className="font-bold">Pie not possible:</span> {pieReason}
+          <span className="font-bold">Pie chart not available:</span> {pieReason}
         </p>
       )}
 
@@ -546,21 +546,21 @@ export default function CustomComparisonPanel({
         <div className="mb-2 flex items-center justify-between gap-2">
           <p className="text-[10px] text-slate-500">
             {chart === "table"
-              ? "Multiple colleges × multiple attributes, side by side."
+              ? "Several colleges and several details, side by side."
               : chart === "pie"
-                ? "Diverse / non-male vs remaining intake, with exact counts and shares."
+                ? "Diverse / non-male seats vs the rest of the intake, with exact numbers and shares."
                 : effectiveMetrics.length > 1
-                  ? "Normalized 0–100 index; tooltips show exact values."
+                  ? "Common 0–100 scale; hover or tap for exact numbers."
                   : chart === "line"
-                    ? "Multi-year series across selected institutes."
-                    : "Comparison across selected institutes."}
+                    ? "Trends across years for the selected colleges."
+                    : "Comparison across the selected colleges."}
           </p>
           <button
             type="button"
             onClick={shuffle}
             className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-bold text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
           >
-            Shuffle
+            Try other colleges
           </button>
         </div>
         {showRoi && (

@@ -1,9 +1,10 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import MilestoneWidget from "@/components/MilestoneWidget";
+import CursorTrail from "@/components/CursorTrail";
 import { SiteStatsProvider } from "@/components/SiteStatsProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 
@@ -19,11 +20,19 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "CAT Helper — MBA Admission Intelligence",
+    default: "CAT Helper — Free CAT call calculator & B-school guide",
     template: "%s · CAT Helper",
   },
   description:
-    "Profile-first CAT percentile and composite-score predictions, B-school placement analytics, and GD/PI preparation for Indian MBA admissions.",
+    "A free, private place to check your chances of a B-school call, compare colleges, understand cutoffs, and plan your CAT and GD/PI preparation — built by an aspirant, for aspirants.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+  themeColor: "#f4f0e7",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -49,6 +58,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <div className="flex-1">{children}</div>
             <Footer />
             <MilestoneWidget />
+            <CursorTrail />
           </SiteStatsProvider>
         </ThemeProvider>
       </body>

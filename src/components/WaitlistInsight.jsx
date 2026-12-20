@@ -13,7 +13,7 @@ export default function WaitlistInsight({ waitlist, className = "" }) {
   if (!waitlist) {
     return (
       <div className={`rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-500 ${className}`}>
-        No waitlist movement data available.
+        No waitlist trend data is available yet.
       </div>
     );
   }
@@ -34,13 +34,13 @@ export default function WaitlistInsight({ waitlist, className = "" }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
-            Waitlist / buffer insight
+            Waitlist and buffer check
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <WaitlistBadge waitlist={waitlist} />
             {available && (
               <StatusPill tone={borderline ? "amber" : "slate"}>
-                Best-case gap: <GapText value={waitlist.gapToHeadline} />
+                Gap in the best case: <GapText value={waitlist.gapToHeadline} />
               </StatusPill>
             )}
           </div>
@@ -69,12 +69,12 @@ export default function WaitlistInsight({ waitlist, className = "" }) {
         <div className="mt-3 text-xs leading-5 text-slate-500">
           {hasHistory
             ? "Only one historical cutoff year is available, so a movement buffer cannot be calculated. The current cutoff is still shown above."
-            : "No historical composite cutoffs are available for this institute and category."}
+            : "No past final cutoffs are available for this college and category."}
         </div>
       ) : (
         <>
           <p className="mt-3 text-xs leading-5 text-slate-600">
-            Headline cutoff:{" "}
+            Main cutoff:{" "}
             <span className="font-bold text-slate-800">
               {formatNumber(waitlist.headlineCutoff, 2)}
             </span>
@@ -82,17 +82,17 @@ export default function WaitlistInsight({ waitlist, className = "" }) {
             <span className="font-bold text-slate-800">
               {formatNumber(waitlist.bestCaseCompositeScore, 2)}
             </span>
-            . Historical movement buffer:{" "}
+            . Past movement margin:{" "}
             <span className="font-bold text-slate-800">
               ±{formatNumber(waitlist.buffer, 2)}
             </span>{" "}
-            composite points. A best-case shortfall inside that band is a borderline,
-            waitlist-dependent convert.
+            points. If the best-case score falls within that range, the call is borderline and
+            depends on waitlist movement.
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             <div className="rounded-lg bg-white/80 px-3 py-2">
               <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
-                Buffer band
+                Safety margin
               </p>
               <p className="mt-0.5 text-xs font-bold text-slate-800">
                 ±{formatNumber(waitlist.buffer, 2)} pts
@@ -100,7 +100,7 @@ export default function WaitlistInsight({ waitlist, className = "" }) {
             </div>
             <div className="rounded-lg bg-white/80 px-3 py-2">
               <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
-                Historical spread
+                Past variation
               </p>
               <p className="mt-0.5 text-xs font-bold text-slate-800">
                 {formatNumber(waitlist.historicalSpread, 2)} pts
@@ -108,7 +108,7 @@ export default function WaitlistInsight({ waitlist, className = "" }) {
             </div>
             <div className="rounded-lg bg-white/80 px-3 py-2">
               <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
-                Avg YoY movement
+                Avg yearly change
               </p>
               <p className="mt-0.5 text-xs font-bold text-slate-800">
                 {formatNumber(waitlist.averageMovement, 2)} pts
@@ -116,7 +116,7 @@ export default function WaitlistInsight({ waitlist, className = "" }) {
             </div>
             <div className="rounded-lg bg-white/80 px-3 py-2">
               <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
-                Latest movement
+                Latest change
               </p>
               <p className="mt-0.5 text-xs font-bold text-slate-800">
                 {toFiniteNumber(waitlist.latestMovement) === null

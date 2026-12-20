@@ -3,17 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/utils/supabaseClient";
 import {
-  readGuestProfile,
+  readAccountProfileCache,
   upsertUserProfileForUser,
-  writeGuestProfile,
+  writeAccountProfileCache,
 } from "@/hooks/useStudentProfile";
 import { InlineAlert } from "@/components/ui";
+import PasswordInput from "@/components/PasswordInput";
+import { CloseIcon } from "@/components/icons";
 import { useTheme } from "@/components/ThemeProvider";
 import {
   TEST_AUTH_EVENT,
   updateTestPassword,
   updateTestProfile,
 } from "@/utils/testAuth";
+import { INPUT_LIMITS } from "@/utils/validation";
 
 const USERNAME_TAKEN_MESSAGE =
   "This username is already taken. Please choose a different username.";
@@ -100,9 +103,9 @@ async function updateProfileUsername(userId, username) {
   }
   if (Array.isArray(data) && data.length > 0) return { error: null };
 
-  // No existing profile row: create one from the locally synced profile.
+  // No existing profile row: create one from the cached account profile.
   return upsertUserProfileForUser(userId, {
-    ...readGuestProfile(),
+    ...readAccountProfileCache(userId),
     username,
   });
 }
@@ -194,8 +197,8 @@ export default function ProfileSettingsDialog({
           username: trimmedUsername,
           display_name: trimmedDisplayName,
         });
-        writeGuestProfile({
-          ...readGuestProfile(),
+        writeAccountProfileCache(user.id, {
+          ...readAccountProfileCache(user.id),
           username: trimmedUsername,
         });
         window.dispatchEvent(new Event(TEST_AUTH_EVENT));
@@ -247,8 +250,8 @@ export default function ProfileSettingsDialog({
       });
       if (authError) throw authError;
 
-      writeGuestProfile({
-        ...readGuestProfile(),
+      writeAccountProfileCache(user.id, {
+        ...readAccountProfileCache(user.id),
         username: trimmedUsername,
       });
       setProfileStatus({
@@ -259,10 +262,10 @@ export default function ProfileSettingsDialog({
       if (isUniqueUsernameError(error)) {
         setProfileStatus({ tone: "error", message: USERNAME_TAKEN_MESSAGE });
       } else {
+        console.error("Profile settings could not be updated:", error?.message);
         setProfileStatus({
           tone: "error",
           message:
-            error?.message ||
             "Profile settings could not be updated. Please try again.",
         });
       }
@@ -275,10 +278,17 @@ export default function ProfileSettingsDialog({
     event.preventDefault();
     setPasswordStatus(null);
 
-    if (newPassword.length < 6) {
+    if (newPassword.length < INPUT_LIMITS.passwordMin) {
       setPasswordStatus({
         tone: "error",
         message: "New password must be at least 6 characters.",
+      });
+      return;
+    }
+    if (newPassword.length > INPUT_LIMITS.passwordMax) {
+      setPasswordStatus({
+        tone: "error",
+        message: "New password must be 72 characters or fewer.",
       });
       return;
     }
@@ -318,11 +328,10 @@ export default function ProfileSettingsDialog({
         message: "Password updated. You remain signed in on this device.",
       });
     } catch (error) {
+      console.error("Password could not be updated:", error?.message);
       setPasswordStatus({
         tone: "error",
-        message:
-          error?.message ||
-          "Password could not be updated. Please try again.",
+        message: "Password could not be updated. Please try again.",
       });
     } finally {
       setSavingPassword(false);
@@ -334,7 +343,7 @@ export default function ProfileSettingsDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[100] overflow-y-auto bg-slate-950/45 p-4 backdrop-blur-sm thin-scrollbar"
+      className="fixed inset-0 z-[100] overflow-y-auto bg-slate-950/60 p-4 thin-scrollbar"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -350,7 +359,7 @@ export default function ProfileSettingsDialog({
           role="dialog"
           aria-modal="true"
           aria-labelledby="profile-settings-title"
-          className="my-auto w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_30px_80px_-30px_rgba(15,23,42,0.65)] sm:p-6"
+          className="my-auto w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_30px_80px_-30px_rgba(36, 31, 24,0.65)] sm:p-6"
         >
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -373,7 +382,7 @@ export default function ProfileSettingsDialog({
               aria-label="Close profile settings"
               className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-500 transition hover:bg-slate-50 hover:text-slate-800"
             >
-              ×
+              <CloseIcon className="h-4 w-4" />
             </button>
           </div>
 
@@ -459,7 +468,7 @@ export default function ProfileSettingsDialog({
                   <span className="field-label">Display name</span>
                   <input
                     type="text"
-                    maxLength={60}
+                    maxLength={INPUT_LIMITS.displayName}
                     autoComplete="name"
                     value={displayName}
                     onChange={(event) => {
@@ -517,13 +526,16 @@ export default function ProfileSettingsDialog({
                 Change password
               </h3>
               <form onSubmit={savePassword} className="mt-3 space-y-3">
-                <label className="block">
-                  <span className="field-label">New password</span>
-                  <input
-                    ref={newPasswordRef}
-                    type="password"
+                <div className="block">
+                  <label htmlFor="settings-new-password" className="field-label">
+                    New password
+                  </label>
+                  <PasswordInput
+                    id="settings-new-password"
+                    inputRef={newPasswordRef}
                     required
                     minLength={6}
+                    maxLength={INPUT_LIMITS.passwordMax}
                     autoComplete="new-password"
                     value={newPassword}
                     onChange={(event) => {
@@ -531,15 +543,18 @@ export default function ProfileSettingsDialog({
                       setPasswordStatus(null);
                     }}
                     placeholder="At least 6 characters"
-                    className="field mt-1.5"
+                    className="mt-1.5"
                   />
-                </label>
-                <label className="block">
-                  <span className="field-label">Confirm new password</span>
-                  <input
-                    type="password"
+                </div>
+                <div className="block">
+                  <label htmlFor="settings-confirm-password" className="field-label">
+                    Confirm new password
+                  </label>
+                  <PasswordInput
+                    id="settings-confirm-password"
                     required
                     minLength={6}
+                    maxLength={INPUT_LIMITS.passwordMax}
                     autoComplete="new-password"
                     value={confirmPassword}
                     onChange={(event) => {
@@ -547,9 +562,9 @@ export default function ProfileSettingsDialog({
                       setPasswordStatus(null);
                     }}
                     placeholder="Re-enter your new password"
-                    className="field mt-1.5"
+                    className="mt-1.5"
                   />
-                </label>
+                </div>
                 {passwordStatus && (
                   <InlineAlert tone={passwordStatus.tone}>
                     {passwordStatus.message}

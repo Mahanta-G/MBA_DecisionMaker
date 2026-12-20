@@ -2,22 +2,33 @@
 
 import {
   createContext,
-  startTransition,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
   useState,
 } from "react";
-import { supabase } from "@/utils/supabaseClient";
 
 const VISIT_SESSION_KEY = "cat_helper_site_visit_counted";
+const VISITOR_STORAGE_KEY = "cat_helper_visitor_id";
+const STATS_REFRESH_MS = 120000;
 let memoryVisitCounted = false;
+let memoryVisitorId = "";
 
-const SiteStatsContext = createContext({
+const EMPTY_STATS = {
   totalUsers: 0,
   totalVisits: 0,
+  totalUniqueVisits: 0,
+  predictorRuns: 0,
   loading: true,
   error: "",
+};
+
+const noopRecordPredictorRun = async () => null;
+
+const SiteStatsContext = createContext({
+  ...EMPTY_STATS,
+  recordPredictorRun: noopRecordPredictorRun,
 });
 
 function parseCount(value) {
@@ -27,17 +38,26 @@ function parseCount(value) {
   return Math.floor(parsed);
 }
 
+function emptyParsedStats() {
+  return {
+    totalUsers: null,
+    totalVisits: null,
+    totalUniqueVisits: null,
+    predictorRuns: null,
+  };
+}
+
 function parseStats(data) {
   if (typeof data === "number" || typeof data === "string") {
     const numeric = parseCount(data);
     if (numeric !== null) {
-      return { totalUsers: null, totalVisits: numeric };
+      return { ...emptyParsedStats(), totalVisits: numeric };
     }
   }
 
   const row = Array.isArray(data) ? data[0] : data;
   if (!row || typeof row !== "object") {
-    return { totalUsers: null, totalVisits: null };
+    return emptyParsedStats();
   }
 
   return {
@@ -45,7 +65,43 @@ function parseStats(data) {
     totalVisits: parseCount(
       row.total_visits ?? row.totalVisits ?? row.visits,
     ),
+    totalUniqueVisits: parseCount(
+      row.total_unique_visits ??
+        row.totalUniqueVisits ??
+        row.unique_visits ??
+        row.uniqueVisits,
+    ),
+    predictorRuns: parseCount(
+      row.predictor_runs ?? row.predictorRuns ?? row.predictions,
+    ),
   };
+}
+
+function createVisitorId() {
+  try {
+    if (
+      typeof crypto !== "undefined" &&
+      typeof crypto.randomUUID === "function"
+    ) {
+      return `v_${crypto.randomUUID().replace(/-/g, "")}`;
+    }
+  } catch {
+    // Fall through to the timestamp-based identifier below.
+  }
+  return `v_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+}
+
+function getVisitorId() {
+  try {
+    const existing = window.localStorage.getItem(VISITOR_STORAGE_KEY);
+    if (existing && /^[A-Za-z0-9_-]{8,64}$/.test(existing)) return existing;
+    const generated = createVisitorId();
+    window.localStorage.setItem(VISITOR_STORAGE_KEY, generated);
+    return generated;
+  } catch {
+    if (!memoryVisitorId) memoryVisitorId = createVisitorId();
+    return memoryVisitorId;
+  }
 }
 
 function shouldIncrementVisitOnce() {
@@ -64,13 +120,55 @@ function shouldIncrementVisitOnce() {
   }
 }
 
-export function SiteStatsProvider({ children }) {
-  const [stats, setStats] = useState({
-    totalUsers: 0,
-    totalVisits: 0,
-    loading: true,
-    error: "",
+async function fetchStats() {
+  const response = await fetch("/api/site-stats", {
+    cache: "no-store",
+    headers: { Accept: "application/json" },
   });
+  if (!response.ok) {
+    throw new Error(`Stats request failed (${response.status}).`);
+  }
+  return parseStats(await response.json());
+}
+
+export function SiteStatsProvider({ children }) {
+  const [stats, setStats] = useState(EMPTY_STATS);
+
+  const recordPredictorRun = useCallback(async () => {
+    try {
+      const response = await fetch("/api/site-stats/predictor", {
+        method: "POST",
+        headers: { Accept: "application/json" },
+      });
+      if (!response.ok) {
+        if (response.status >= 500) {
+          console.warn(
+            "[site-stats] Predictor analytics unavailable:",
+            response.status,
+          );
+        }
+        return null;
+      }
+
+      const next = parseStats(await response.json());
+      if (next.predictorRuns !== null) {
+        setStats((previous) => ({
+          ...previous,
+          predictorRuns: Math.max(
+            previous.predictorRuns ?? 0,
+            next.predictorRuns,
+          ),
+        }));
+      }
+      return next;
+    } catch (error) {
+      console.warn(
+        "[site-stats] Predictor analytics failed:",
+        error?.message ?? error,
+      );
+      return null;
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -80,66 +178,62 @@ export function SiteStatsProvider({ children }) {
       setStats((previous) => ({
         totalUsers: next.totalUsers ?? previous.totalUsers ?? 0,
         totalVisits: next.totalVisits ?? previous.totalVisits ?? 0,
+        totalUniqueVisits:
+          next.totalUniqueVisits ?? previous.totalUniqueVisits ?? 0,
+        predictorRuns: next.predictorRuns ?? previous.predictorRuns ?? 0,
         loading: false,
         error: errorMessage,
       }));
     };
 
-    if (!supabase) {
-      startTransition(() => {
-        setStats({
-          totalUsers: 0,
-          totalVisits: 0,
-          loading: false,
-          error: "Supabase environment variables are not configured.",
-        });
-      });
-      return () => {
-        active = false;
-      };
-    }
-
     const refreshOnly = async () => {
-      const errors = [];
-      let next = { totalUsers: null, totalVisits: null };
-
       try {
-        const { data, error } = await supabase.rpc("get_site_stats");
-        if (error) errors.push(error.message);
-        else next = parseStats(data);
+        const next = await fetchStats();
+        applyStats(next, "");
       } catch (error) {
-        errors.push(error?.message ?? "Unable to refresh site stats.");
+        applyStats(emptyParsedStats(), error?.message ?? "Unable to refresh site stats.");
       }
-
-      applyStats(next, errors[0] ?? "");
     };
 
     const initialize = async () => {
       const errors = [];
-      const increment = shouldIncrementVisitOnce();
-      let next = { totalUsers: null, totalVisits: null };
+      let next = emptyParsedStats();
 
-      if (increment) {
+      if (shouldIncrementVisitOnce()) {
         try {
-          const { data, error } = await supabase.rpc("increment_site_traffic");
-          if (error) errors.push(error.message);
-          else next = parseStats(data);
+          const response = await fetch("/api/site-stats/visit", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/json",
+            },
+            body: JSON.stringify({ visitorId: getVisitorId() }),
+          });
+          if (response.ok) {
+            next = parseStats(await response.json());
+          } else {
+            errors.push(`Visit request failed (${response.status}).`);
+          }
         } catch (error) {
-          errors.push(error?.message ?? "Unable to increment site traffic.");
+          errors.push(error?.message ?? "Unable to record site visit.");
         }
       }
 
-      if (next.totalUsers === null || next.totalVisits === null) {
+      if (
+        next.totalUsers === null ||
+        next.totalVisits === null ||
+        next.totalUniqueVisits === null ||
+        next.predictorRuns === null
+      ) {
         try {
-          const { data, error } = await supabase.rpc("get_site_stats");
-          if (error) errors.push(error.message);
-          else {
-            const fallback = parseStats(data);
-            next = {
-              totalUsers: next.totalUsers ?? fallback.totalUsers,
-              totalVisits: next.totalVisits ?? fallback.totalVisits,
-            };
-          }
+          const fallback = await fetchStats();
+          next = {
+            totalUsers: next.totalUsers ?? fallback.totalUsers,
+            totalVisits: next.totalVisits ?? fallback.totalVisits,
+            totalUniqueVisits:
+              next.totalUniqueVisits ?? fallback.totalUniqueVisits,
+            predictorRuns: next.predictorRuns ?? fallback.predictorRuns,
+          };
         } catch (error) {
           errors.push(error?.message ?? "Unable to load site stats.");
         }
@@ -150,7 +244,7 @@ export function SiteStatsProvider({ children }) {
 
     initialize();
 
-    const interval = window.setInterval(refreshOnly, 60000);
+    const interval = window.setInterval(refreshOnly, STATS_REFRESH_MS);
     const onVisibilityChange = () => {
       if (document.visibilityState === "visible") refreshOnly();
     };
@@ -163,7 +257,10 @@ export function SiteStatsProvider({ children }) {
     };
   }, []);
 
-  const value = useMemo(() => stats, [stats]);
+  const value = useMemo(
+    () => ({ ...stats, recordPredictorRun }),
+    [stats, recordPredictorRun],
+  );
 
   return (
     <SiteStatsContext.Provider value={value}>

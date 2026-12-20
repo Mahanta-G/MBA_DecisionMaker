@@ -67,7 +67,7 @@ export function pctWidth(value) {
 }
 
 export function piCallLabel(result) {
-  return result?.targetPiCutoffType === "percentile" ? "CAT percentile" : "PI call score";
+  return result?.targetPiCutoffType === "percentile" ? "CAT percentile" : "CAT score";
 }
 
 export function piCallScore(result) {

@@ -125,9 +125,9 @@ function WeightPanel({ title, row, accent }) {
             </StatusPill>
           )}
           <StatusPill tone={total > 100 ? "amber" : "indigo"}>
-            {total > 0 ? `Weight ${formatNumber(total, 2)}%` : "N/A"}
+            {total > 0 ? `Total weighting ${formatNumber(total, 2)}%` : "N/A"}
           </StatusPill>
-          {total > 100 && <StatusPill tone="amber">Normalized (&gt;100%)</StatusPill>}
+          {total > 100 && <StatusPill tone="amber">Scaled to 100%</StatusPill>}
         </div>
       </div>
       {sectionTotal > 0 && (
@@ -138,16 +138,16 @@ function WeightPanel({ title, row, accent }) {
       )}
       {total > 100 ? (
         <p className="mt-1 text-[11px] leading-5 text-amber-700">
-          Raw weights exceed 100% and are normalized to a 100-point scale.
+          Weightings add up to more than 100%, so they are scaled down to total 100%.
         </p>
       ) : (
         <p className="mt-1 text-[11px] leading-5 text-slate-500">
-          Raw weights are at or below 100%, so they are applied as written without scaling up.
+          Weightings add up to 100% or less, so they are used exactly as published.
         </p>
       )}
       <div className="mt-3 space-y-2.5">
         {items.length === 0 && (
-          <p className="text-xs text-slate-500">No active weighted components.</p>
+          <p className="text-xs text-slate-500">No active weightings.</p>
         )}
         {items.map((item) => (
           <ProgressBar
@@ -192,7 +192,7 @@ function SlabTable({ slabs, piWeight, csWeight }) {
   );
 
   if (!groups.some((group) => group.rows.length)) {
-    return <p className="text-sm text-slate-500">No academic slab data available.</p>;
+    return <p className="text-sm text-slate-500">No past-marks score bands are available.</p>;
   }
 
   return (
@@ -215,7 +215,7 @@ function SlabTable({ slabs, piWeight, csWeight }) {
             </p>
             {(piMax > 0 || csMax > 0) && (
               <p className="mb-2 text-[10px] leading-4 text-slate-500">
-                Weighted stage max: PI{" "}
+                Maximum points at this stage — before PI:{" "}
                 <span className="font-bold text-slate-700">
                   {formatNumber(piMax, 2)} pts
                 </span>{" "}
@@ -223,7 +223,7 @@ function SlabTable({ slabs, piWeight, csWeight }) {
                 <span className="font-bold text-slate-700">
                   {formatNumber(csMax, 2)} pts
                 </span>
-                . Slab awards below are scaled to this max in the prediction breakdown.
+                . The points below are scaled to this maximum in your breakdown.
               </p>
             )}
             <div className="overflow-hidden rounded-xl border border-slate-200">
@@ -232,8 +232,8 @@ function SlabTable({ slabs, piWeight, csWeight }) {
                   <tr>
                     <th className="px-3 py-2">Range</th>
                     <th className="px-3 py-2">Type</th>
-                    <th className="px-3 py-2 text-right">PI slab</th>
-                    <th className="px-3 py-2 text-right">CS slab</th>
+                    <th className="px-3 py-2 text-right">Before PI</th>
+                    <th className="px-3 py-2 text-right">Final score</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -267,7 +267,7 @@ function SlabTable({ slabs, piWeight, csWeight }) {
 
 function CutoffTable({ rows, valueKey, typeLabel, valueLabel }) {
   const latest = latestByCategory(rows, valueKey);
-  if (!latest.length) return <p className="text-sm text-slate-500">No cutoff data available.</p>;
+  if (!latest.length) return <p className="text-sm text-slate-500">No cutoff data is available yet.</p>;
 
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200">
@@ -335,7 +335,7 @@ export default function InstituteAnalytics({
           </div>
           <div>
             <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
-              Intake
+              Total seats
             </dt>
             <dd className="mt-1 text-sm font-bold text-slate-900">
               {formatInteger(institute.intake)}
@@ -343,7 +343,7 @@ export default function InstituteAnalytics({
           </div>
           <div>
             <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
-              Intake diversity
+              Total seats diversity
             </dt>
             <dd className="mt-1 text-sm font-bold text-slate-900">
               {formatPercent(institute.intake_diversity, 0)}
@@ -359,7 +359,7 @@ export default function InstituteAnalytics({
           </div>
           <div>
             <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
-              Avg stipend 2025
+              Average stipend 2025
             </dt>
             <dd className="mt-1 text-sm font-bold text-slate-900">
               {formatLpa(institute.avg_stipend_2025)}
@@ -378,7 +378,7 @@ export default function InstituteAnalytics({
 
       {prediction && (
         <section>
-          <h3 className="text-sm font-bold text-slate-900">Your prediction snapshot</h3>
+          <h3 className="text-sm font-bold text-slate-900">Your snapshot</h3>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-xl border border-slate-200 bg-white p-3">
               <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
@@ -402,7 +402,7 @@ export default function InstituteAnalytics({
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-3">
               <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
-                Pre-GD/PI CS
+                Score before GD/PI
               </p>
               <p className="mt-1 text-lg font-black text-slate-900">
                 {formatNumber(prediction.calculatedCsScore, 2)}
@@ -427,7 +427,7 @@ export default function InstituteAnalytics({
       )}
 
       <section>
-        <h3 className="text-sm font-bold text-slate-900">Four-year placement trend</h3>
+        <h3 className="text-sm font-bold text-slate-900">Placement over four years</h3>
         <div className="mt-3 space-y-3 rounded-xl border border-slate-200 bg-white p-4">
           {YEARS.map((year) => (
             <ProgressBar
@@ -443,7 +443,7 @@ export default function InstituteAnalytics({
       </section>
 
       <section>
-        <h3 className="text-sm font-bold text-slate-900">Stipend trend</h3>
+        <h3 className="text-sm font-bold text-slate-900">Stipends over four years</h3>
         <div className="mt-3 overflow-x-auto rounded-xl border border-slate-200">
           <table className="w-full min-w-[420px] text-left text-xs">
             <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-400">
@@ -471,42 +471,42 @@ export default function InstituteAnalytics({
       </section>
 
       <section>
-        <h3 className="text-sm font-bold text-slate-900">Weightage breakdown</h3>
+        <h3 className="text-sm font-bold text-slate-900">How the score is weighted</h3>
         <div className="mt-3 grid gap-3 lg:grid-cols-2">
-          <WeightPanel title="PI weightage" row={piWeight} accent="indigo" />
-          <WeightPanel title="CS weightage" row={csWeight} accent="emerald" />
+          <WeightPanel title="Weightings before PI" row={piWeight} accent="indigo" />
+          <WeightPanel title="Weightings in final score" row={csWeight} accent="emerald" />
         </div>
       </section>
 
       <section>
-        <h3 className="text-sm font-bold text-slate-900">Academic slabs</h3>
+        <h3 className="text-sm font-bold text-slate-900">Past marks score bands</h3>
         <div className="mt-3">
           <SlabTable slabs={slabs} piWeight={piWeight} csWeight={csWeight} />
         </div>
       </section>
 
       <section>
-        <h3 className="text-sm font-bold text-slate-900">Historical cutoffs</h3>
+        <h3 className="text-sm font-bold text-slate-900">Past cutoffs</h3>
         <div className="mt-3 grid gap-4 lg:grid-cols-2">
           <div>
             <p className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
-              PI call cutoffs
+              Call cutoffs
             </p>
             <CutoffTable
               rows={piCutoffs}
               valueKey="call_cutoff_score"
-              typeLabel="Composite"
+              typeLabel="Final score"
               valueLabel="Cutoff"
             />
           </div>
           <div>
             <p className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
-              Final composite cutoffs
+              Final cutoffs
             </p>
             <CutoffTable
               rows={csCutoffs}
               valueKey="final_composite_score"
-              typeLabel="Composite"
+              typeLabel="Final score"
               valueLabel="Cutoff"
             />
           </div>

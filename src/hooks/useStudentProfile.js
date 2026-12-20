@@ -4,8 +4,10 @@ import { startTransition, useEffect, useRef, useState } from "react";
 import { supabase } from "@/utils/supabaseClient";
 import { resolveAuthUser } from "@/utils/auth";
 import { TEST_AUTH_EVENT, readTestUser } from "@/utils/testAuth";
+import { hasUserProfileDetails } from "@/utils/profileData";
 
 export const PROFILE_STORAGE_KEY = "cat_helper_guest_profile";
+const ACCOUNT_PROFILE_STORAGE_PREFIX = "cat_helper_account_profile:";
 const CATEGORIES = ["GEN", "OBC", "EWS", "SC", "ST"];
 const NUMERIC_FIELDS = [
   "cat_overall",
@@ -179,6 +181,76 @@ export function writeGuestProfile(profile) {
   return normalized;
 }
 
+export function clearGuestProfile() {
+  if (!hasWindow()) return;
+  try {
+    window.localStorage.removeItem(PROFILE_STORAGE_KEY);
+  } catch {
+    // Ignore storage cleanup failures in restricted browsing modes.
+  }
+}
+
+function accountProfileStorageKey(userId) {
+  return `${ACCOUNT_PROFILE_STORAGE_PREFIX}${String(userId ?? "")}`;
+}
+
+export function readAccountProfileCache(userId) {
+  if (!hasWindow() || !userId) return { ...EMPTY_PROFILE };
+  try {
+    const cached = window.localStorage.getItem(accountProfileStorageKey(userId));
+    if (!cached) return { ...EMPTY_PROFILE };
+    return normalizeStudentProfile(JSON.parse(cached));
+  } catch {
+    try {
+      window.localStorage.removeItem(accountProfileStorageKey(userId));
+    } catch {
+      // Ignore storage cleanup failures in restricted browsing modes.
+    }
+    return { ...EMPTY_PROFILE };
+  }
+}
+
+export function writeAccountProfileCache(userId, profile) {
+  const normalized = normalizeStudentProfile(profile);
+  if (hasWindow() && userId) {
+    try {
+      window.localStorage.setItem(
+        accountProfileStorageKey(userId),
+        JSON.stringify(normalized),
+      );
+    } catch {
+      // Private browsing or a full storage quota should never break the form.
+    }
+  }
+  return normalized;
+}
+
+function readProfileForTestUser(testUser) {
+  const cached = readAccountProfileCache(testUser.id);
+  const guestProfile = readGuestProfile();
+  const fallbackUsername =
+    cached.username ||
+    guestProfile.username ||
+    normalizeUsername(testUser.user_metadata?.username);
+
+  if (hasUserProfileDetails(cached)) {
+    clearGuestProfile();
+    return cached;
+  }
+
+  if (hasUserProfileDetails(guestProfile)) {
+    const migrated = writeAccountProfileCache(testUser.id, {
+      ...guestProfile,
+      username: fallbackUsername,
+    });
+    clearGuestProfile();
+    return migrated;
+  }
+
+  clearGuestProfile();
+  return { ...cached, username: fallbackUsername };
+}
+
 export function createUserProfilePayload(profile, userId) {
   const normalized = normalizeStudentProfile(profile);
   const payload = Object.fromEntries(
@@ -220,30 +292,7 @@ export async function upsertUserProfileForUser(userId, profile) {
   return { error };
 }
 
-export function hasProfileData(profile) {
-  if (!profile) return false;
-  return [
-    "cat_overall",
-    "cat_percentile",
-    "overall_marks",
-    "cat_scaled_score",
-    "varc_percentile",
-    "dilr_percentile",
-    "qa_percentile",
-    "varc_marks",
-    "dilr_marks",
-    "qa_marks",
-  ].some((field) => {
-    if (
-      profile[field] === null ||
-      profile[field] === undefined ||
-      profile[field] === ""
-    ) {
-      return false;
-    }
-    return Number.isFinite(Number(profile[field]));
-  });
-}
+export { hasProfileData } from "@/utils/profileData";
 
 export async function syncUserProfileForUser(userId, options = {}) {
   if (!supabase) {
@@ -259,24 +308,37 @@ export async function syncUserProfileForUser(userId, options = {}) {
     .maybeSingle();
   if (error) return { profile: null, error };
 
-  // `category` is intentionally client-only. Preserve the guest selection when
-  // a database row is hydrated, because user_profiles does not store it.
-  const profile = data
-    ? {
-        ...normalizeStudentProfile(data),
-        category: guestProfile.category,
-        username:
-          normalizeUsername(data.username) ||
-          requestedUsername ||
-          normalizeUsername(guestProfile.username),
-      }
-    : {
-        ...guestProfile,
-        username:
-          normalizeUsername(guestProfile.username) || requestedUsername,
-      };
+  const dbProfile = data ? normalizeStudentProfile(data) : null;
+  const dbHasDetails = hasUserProfileDetails(dbProfile);
+  const guestHasDetails = hasUserProfileDetails(guestProfile);
+  const dbUsername = normalizeUsername(data?.username);
+  const username =
+    dbUsername ||
+    requestedUsername ||
+    normalizeUsername(guestProfile.username);
 
-  writeGuestProfile(profile);
+  // Existing account data always wins. Guest details are moved into a new or
+  // still-empty account, then cleared so they are not shown after sign-out.
+  let profile;
+  if (dbHasDetails) {
+    profile = {
+      ...dbProfile,
+      category: guestProfile.category,
+      username,
+    };
+  } else if (guestHasDetails) {
+    profile = {
+      ...guestProfile,
+      category: guestProfile.category,
+      username,
+    };
+  } else {
+    profile = {
+      ...(dbProfile ?? guestProfile),
+      category: guestProfile.category,
+      username,
+    };
+  }
 
   const { error: upsertError } = await upsertUserProfileForUser(
     userId,
@@ -284,7 +346,9 @@ export async function syncUserProfileForUser(userId, options = {}) {
   );
   if (upsertError) return { profile, error: upsertError };
 
-  return { profile, error: null };
+  const cachedProfile = writeAccountProfileCache(userId, profile);
+  clearGuestProfile();
+  return { profile: cachedProfile, error: null };
 }
 
 export function useStudentProfile() {
@@ -293,7 +357,10 @@ export function useStudentProfile() {
   const [loading, setLoading] = useState(true);
   const [profileError, setProfileError] = useState("");
   const cloudQueue = useRef(Promise.resolve());
+  const pendingCloudProfile = useRef(null);
+  const cloudSaveTimer = useRef(null);
   const mounted = useRef(true);
+  const authSyncId = useRef(0);
 
   useEffect(() => {
     mounted.current = true;
@@ -301,8 +368,10 @@ export function useStudentProfile() {
 
     const testUser = readTestUser();
     if (testUser) {
+      const testProfile = readProfileForTestUser(testUser);
       startTransition(() => {
         setUser(testUser);
+        setProfileState(testProfile);
         setProfileError("");
         setLoading(false);
       });
@@ -318,8 +387,30 @@ export function useStudentProfile() {
       };
     }
 
+    const loadCachedProfile = async () => {
+      const revision = authSyncId.current;
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (!mounted.current || revision !== authSyncId.current) return;
+        const sessionUser = data?.session?.user;
+        if (!sessionUser) return;
+        const cachedProfile = readAccountProfileCache(sessionUser.id);
+        const guestProfile = readGuestProfile();
+        if (
+          hasUserProfileDetails(cachedProfile) ||
+          (!hasUserProfileDetails(guestProfile) && cachedProfile.username)
+        ) {
+          startTransition(() => setProfileState(cachedProfile));
+        }
+      } catch {
+        // Keep the current guest/cache state if the local session check fails.
+      }
+    };
+    void loadCachedProfile();
+
     const syncSession = async (session) => {
       if (!mounted.current) return;
+      const syncId = ++authSyncId.current;
       const authUser = session?.user ?? null;
       setUser(authUser);
 
@@ -332,14 +423,21 @@ export function useStudentProfile() {
         return;
       }
 
+      const cachedProfile = readAccountProfileCache(authUser.id);
+      if (hasUserProfileDetails(cachedProfile)) {
+        startTransition(() => setProfileState(cachedProfile));
+      }
+
       const { profile: savedProfile, error } = await syncUserProfileForUser(
         authUser.id,
         { username: authUser.user_metadata?.username },
       );
-      if (!mounted.current) return;
+      if (!mounted.current || syncId !== authSyncId.current) return;
       if (error) {
         console.error("Profile sync failed:", error.message);
-        setProfileError(error.message);
+        setProfileError(
+          "Your profile could not be synced right now. Local changes stay saved on this device.",
+        );
       } else {
         setProfileState(savedProfile);
         setProfileError("");
@@ -363,63 +461,82 @@ export function useStudentProfile() {
   }, []);
 
   useEffect(() => {
+    const applyTestUser = (testUser) => {
+      const profileForTestUser = readProfileForTestUser(testUser);
+      startTransition(() => {
+        setUser(testUser);
+        setProfileState(profileForTestUser);
+        setProfileError("");
+        setLoading(false);
+      });
+    };
+
+    const clearActiveUser = () => {
+      startTransition(() => {
+        setUser(null);
+        setProfileState(readGuestProfile());
+        setProfileError("");
+        setLoading(false);
+      });
+    };
+
     const syncTestAuth = () => {
+      authSyncId.current += 1;
       const testUser = readTestUser();
       if (testUser) {
-        startTransition(() => {
-          setUser(testUser);
-          setProfileState(readGuestProfile());
-          setProfileError("");
-          setLoading(false);
-        });
+        applyTestUser(testUser);
         return;
       }
-
-      if (!supabase) {
-        startTransition(() => {
-          setUser(null);
-          setLoading(false);
-        });
-        return;
-      }
-
-      resolveAuthUser(supabase).then((authUser) => {
-        if (!mounted.current) return;
-        startTransition(() => {
-          setUser(authUser ?? null);
-          setLoading(false);
-        });
-      });
+      clearActiveUser();
     };
 
     window.addEventListener(TEST_AUTH_EVENT, syncTestAuth);
     return () => window.removeEventListener(TEST_AUTH_EVENT, syncTestAuth);
   }, []);
 
+  const flushPendingCloudProfile = () => {
+    const profileToSave = pendingCloudProfile.current;
+    pendingCloudProfile.current = null;
+    if (!profileToSave || !supabase || !user || user.isTestUser) return;
+
+    // Keep cloud writes in submission order, so a fast later edit cannot be
+    // overwritten by a slower earlier request.
+    cloudQueue.current = cloudQueue.current
+      .catch(() => {})
+      .then(async () => {
+        const { error } = await upsertUserProfileForUser(
+          user.id,
+          profileToSave,
+        );
+        if (!mounted.current) return;
+        if (error) {
+          console.error("Profile save failed:", error.message);
+          setProfileError(
+            "Your profile could not be synced right now. Local changes stay saved on this device.",
+          );
+        } else {
+          setProfileError("");
+        }
+      });
+  };
+
   const setProfile = (patch) => {
     setProfileState((previous) => {
       const next =
         typeof patch === "function" ? patch(previous) : { ...previous, ...patch };
-      const normalized = writeGuestProfile(next);
+      const normalized = user
+        ? writeAccountProfileCache(user.id, next)
+        : writeGuestProfile(next);
 
       if (supabase && user && !user.isTestUser) {
-        // Keep cloud writes in submission order, so a fast later edit cannot be
-        // overwritten by a slower earlier request.
-        cloudQueue.current = cloudQueue.current
-          .catch(() => {})
-          .then(async () => {
-            const { error } = await upsertUserProfileForUser(
-              user.id,
-              normalized,
-            );
-            if (!mounted.current) return;
-            if (error) {
-              console.error("Profile save failed:", error.message);
-              setProfileError(error.message);
-            } else {
-              setProfileError("");
-            }
-          });
+        // Coalesce rapid edits (typing) into at most one cloud save per window.
+        pendingCloudProfile.current = normalized;
+        if (!cloudSaveTimer.current) {
+          cloudSaveTimer.current = window.setTimeout(() => {
+            cloudSaveTimer.current = null;
+            flushPendingCloudProfile();
+          }, 350);
+        }
       }
       return normalized;
     });

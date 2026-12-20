@@ -17,7 +17,7 @@ export default function PredictionModeSelect({
   return (
     <div className={className}>
       <label className="block">
-        <span className="field-label">Prediction mode</span>
+        <span className="field-label">What would you like to check?</span>
         <select
           value={value}
           onChange={(event) => onChange(event.target.value)}
@@ -33,8 +33,8 @@ export default function PredictionModeSelect({
       {!compact && (
         <p className="mt-2 text-[11px] leading-5 text-slate-500">
           {isTarget
-            ? "CAT scores are not required. We will solve for the percentile or raw CAT score each institute needs from your academics, work experience, category, and diversity profile."
-            : "Enter the CAT percentile and/or scaled marks you have already scored. We will evaluate your call chances and the GD/PI score needed to convert."}
+            ? "You don't need a CAT score for this. Tell us about your marks, work experience, category, and other details, and we'll estimate the CAT score each college would need from you."
+            : "Enter the CAT percentile or marks you already have. We'll estimate your chance of a call and the GD/PI score that may be needed next."}
         </p>
       )}
     </div>

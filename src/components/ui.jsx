@@ -1,4 +1,5 @@
 import { clampPercent, formatNumber, toFiniteNumber } from "@/utils/format";
+import { CompassIcon } from "@/components/icons";
 
 const DIFFICULTY_STYLES = {
   Toddler: {
@@ -55,27 +56,21 @@ const ALERT_STYLES = {
  * @param {{eyebrow?: *, title: *, description?: *, actions?: *, children?: *}} props
  */
 export function PageHeader({
-  eyebrow = null,
   title,
   description = null,
   actions = null,
   children = null,
 }) {
   return (
-    <div className="border-b border-slate-200/80 bg-white">
+    <div className="page-header border-b border-slate-200/80 bg-white">
       <div className="mx-auto max-w-7xl px-4 py-9 sm:px-6 sm:py-10 lg:px-8">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">
-            {eyebrow && (
-              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-indigo-600">
-                {eyebrow}
-              </p>
-            )}
-            <h1 className="mt-2 text-3xl font-black tracking-[-0.035em] text-slate-950 sm:text-4xl">
+            <h1 className="text-3xl font-black tracking-[-0.035em] text-slate-950 sm:text-4xl">
               {title}
             </h1>
             {description && (
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
+              <p className="mt-3 max-w-[68ch] text-sm leading-6 text-slate-600 sm:text-base">
                 {description}
               </p>
             )}
@@ -91,7 +86,7 @@ export function PageHeader({
 export function Card({ as: Tag = "div", className = "", children, ...props }) {
   return (
     <Tag
-      className={`rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03),0_12px_32px_-16px_rgba(15,23,42,0.16)] ${className}`}
+      className={`surface-card rounded-[22px] border border-slate-200/80 bg-white ${className}`}
       {...props}
     >
       {children}
@@ -361,7 +356,7 @@ export function SkeletonTable({ rows = 5, columns = 5 }) {
  * @param {{icon?: *, title: *, description?: *, action?: *, className?: string}} props
  */
 export function EmptyState({
-  icon = "◎",
+  icon = null,
   title,
   description = null,
   action = null,
@@ -371,8 +366,8 @@ export function EmptyState({
     <div
       className={`flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center ${className}`}
     >
-      <div className="grid h-14 w-14 place-items-center rounded-2xl border border-indigo-100 bg-indigo-50 text-2xl text-indigo-600">
-        {icon}
+      <div className="grid h-14 w-14 place-items-center rounded-2xl border border-indigo-100 bg-indigo-50 text-[color:var(--ring)]">
+        {icon ?? <CompassIcon className="h-6 w-6" />}
       </div>
       <h3 className="mt-4 text-lg font-bold text-slate-900">{title}</h3>
       {description && (
