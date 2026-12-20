@@ -53,17 +53,22 @@ const ALERT_STYLES = {
 };
 
 /**
- * @param {{eyebrow?: *, title: *, description?: *, actions?: *, children?: *}} props
+ * @param {{eyebrow?: *, title: *, description?: *, actions?: *, children?: *, wide?: boolean}} props
  */
 export function PageHeader({
   title,
   description = null,
   actions = null,
   children = null,
+  wide = false,
 }) {
   return (
     <div className="page-header border-b border-slate-200/80 bg-white">
-      <div className="mx-auto max-w-7xl px-4 py-9 sm:px-6 sm:py-10 lg:px-8">
+      <div
+        className={`mx-auto ${
+          wide ? "max-w-[1440px]" : "max-w-7xl"
+        } px-4 py-9 sm:px-6 sm:py-10 lg:px-8`}
+      >
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">
             <h1 className="text-3xl font-black tracking-[-0.035em] text-slate-950 sm:text-4xl">

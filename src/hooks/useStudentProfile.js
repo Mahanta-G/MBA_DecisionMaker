@@ -371,6 +371,10 @@ export async function syncUserProfileForUser(userId, options = {}) {
   const requestedFullName = normalizeFullName(
     options?.fullName ?? options?.full_name ?? options?.displayName,
   );
+  const requestedMetadata =
+    options?.metadata && typeof options.metadata === "object"
+      ? options.metadata
+      : null;
   const guestProfile = readGuestProfile();
   const { data, error } = await supabase
     .from("user_profiles")
@@ -392,8 +396,8 @@ export async function syncUserProfileForUser(userId, options = {}) {
     dbProfile?.email ||
     normalizeEmail(guestProfile.email);
   const fullName =
-    dbProfile?.full_name ||
     requestedFullName ||
+    dbProfile?.full_name ||
     normalizeFullName(guestProfile.full_name) ||
     username;
   const identity = { email, full_name: fullName };
@@ -432,6 +436,27 @@ export async function syncUserProfileForUser(userId, options = {}) {
 
   const cachedProfile = writeAccountProfileCache(userId, profile);
   clearGuestProfile();
+
+  // The database username is authoritative. If it was changed directly in
+  // Supabase, mirror it back into Supabase Auth metadata so every page and
+  // every device shows the same username.
+  if (
+    requestedMetadata &&
+    dbUsername &&
+    dbUsername !== normalizeUsername(requestedMetadata.username)
+  ) {
+    try {
+      await supabase.auth.updateUser({
+        data: { ...requestedMetadata, username: dbUsername },
+      });
+    } catch (error) {
+      console.error(
+        "Could not sync username to auth profile:",
+        error?.message ?? error,
+      );
+    }
+  }
+
   return { profile: cachedProfile, error: null };
 }
 
@@ -519,6 +544,7 @@ export function useStudentProfile() {
           username: metadata.username,
           email: authUser.email,
           fullName: metadata.full_name ?? metadata.name ?? metadata.display_name,
+          metadata,
         },
       );
       if (!mounted.current || syncId !== authSyncId.current) return;
@@ -543,9 +569,23 @@ export function useStudentProfile() {
       syncSession(authUser ? { user: authUser } : null);
     });
 
+    let lastRefreshAt = Date.now();
+    const refreshOnReturn = async () => {
+      if (!mounted.current || document.visibilityState === "hidden") return;
+      const now = Date.now();
+      if (now - lastRefreshAt < 30_000) return;
+      lastRefreshAt = now;
+      const authUser = await resolveAuthUser(supabase);
+      if (mounted.current && authUser) syncSession({ user: authUser });
+    };
+    window.addEventListener("focus", refreshOnReturn);
+    document.addEventListener("visibilitychange", refreshOnReturn);
+
     return () => {
       mounted.current = false;
       subscription.subscription.unsubscribe();
+      window.removeEventListener("focus", refreshOnReturn);
+      document.removeEventListener("visibilitychange", refreshOnReturn);
     };
   }, []);
 

@@ -222,7 +222,7 @@ function PredictionResultsCard({
                         sortKey="institute"
                         sortConfig={sortConfig}
                         onSort={onSort}
-                        className="px-5 py-3.5"
+                        className="px-4 py-3.5"
                       />
                       {activeColumnKeys.map((key) => (
                         <SortableHeader
@@ -231,10 +231,10 @@ function PredictionResultsCard({
                           sortKey={columnConfigs[key].sortKey}
                           sortConfig={sortConfig}
                           onSort={onSort}
-                          className="px-5 py-3.5"
+                          className="px-4 py-3.5"
                         />
                       ))}
-                      <th className="px-5 py-3.5 font-bold">More</th>
+                      <th className="px-4 py-3.5 font-bold">More</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -248,7 +248,7 @@ function PredictionResultsCard({
                               isOpen ? "bg-indigo-50/70" : "hover:bg-slate-50/70"
                             }`}
                           >
-                            <td className="px-5 py-4">
+                            <td className="px-4 py-4">
                               <p className="font-bold text-slate-900">
                                 {displayText(item.institute?.institute_name)}
                               </p>
@@ -258,11 +258,11 @@ function PredictionResultsCard({
                               </p>
                             </td>
                             {activeColumnKeys.map((key) => (
-                              <td key={key} className="px-5 py-4">
+                              <td key={key} className="px-4 py-4">
                                 {columnConfigs[key].render(item)}
                               </td>
                             ))}
-                            <td className="px-5 py-4">
+                            <td className="px-4 py-4">
                               <button
                                 type="button"
                                 onClick={() => onBreakdownToggle(item)}
@@ -294,7 +294,7 @@ function PredictionResultsCard({
                             <tr id={`breakdown-${rowId}`} className="bg-indigo-50/40">
                               <td
                                 colSpan={activeColumnKeys.length + 2}
-                                className="px-5 py-5"
+                                className="px-4 py-5"
                               >
                                 <div className="rounded-2xl border-2 border-indigo-300 bg-white p-4 shadow-[0_24px_60px_-24px_rgba(12, 107, 99,0.65)] ring-4 ring-indigo-100/80">
                                   {isTarget ? (
@@ -843,6 +843,7 @@ export default function CollegePrediction() {
   return (
     <main className="min-h-screen pb-16">
       <PageHeader
+        wide
         eyebrow="Prediction explorer"
         title={isTarget ? "Find the CAT score you need" : "Compare every B-school in one place"}
         description={
@@ -862,7 +863,7 @@ export default function CollegePrediction() {
         }
       />
 
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
         {!isTarget && !hasProfileData(activeProfile) && (
           <InlineAlert tone="warning" title="Add your CAT scores to see a realistic result" className="mb-5">
             Call chances need at least your CAT percentile or marks.{" "}

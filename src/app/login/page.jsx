@@ -399,6 +399,7 @@ export default function Login() {
             email: authUser.email ?? identifier,
             fullName:
               metadata.full_name ?? metadata.name ?? metadata.display_name,
+            metadata,
           },
         );
         if (profileError) {
