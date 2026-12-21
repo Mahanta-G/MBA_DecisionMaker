@@ -43,12 +43,20 @@ export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { isDark, toggleTheme } = useTheme();
+  const [menuPathname, setMenuPathname] = useState(pathname);
   const [open, setOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [profileSettings, setProfileSettings] = useState(null);
   const [user, setUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
   const profileMenuRef = useRef(null);
+  const menuToggleRef = useRef(null);
+
+  if (pathname !== menuPathname) {
+    setMenuPathname(pathname);
+    setOpen(false);
+    setProfileMenuOpen(false);
+  }
 
   useEffect(() => {
     let active = true;
@@ -93,8 +101,22 @@ export default function Navbar() {
     const closeOnEscape = (event) => {
       if (event.key === "Escape") setOpen(false);
     };
+    const closeOnOutsidePress = (event) => {
+      const menu = document.getElementById("mobile-navigation");
+      if (
+        menu?.contains(event.target) ||
+        menuToggleRef.current?.contains(event.target)
+      ) {
+        return;
+      }
+      setOpen(false);
+    };
     window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
+    document.addEventListener("pointerdown", closeOnOutsidePress, true);
+    return () => {
+      window.removeEventListener("keydown", closeOnEscape);
+      document.removeEventListener("pointerdown", closeOnOutsidePress, true);
+    };
   }, [open]);
 
   useEffect(() => {
@@ -209,6 +231,14 @@ export default function Navbar() {
 
   return (
     <>
+      {open && (
+        <div
+          aria-hidden="true"
+          onClick={() => setOpen(false)}
+          className="fixed inset-0 z-40 bg-slate-950/35 xl:hidden"
+        />
+      )}
+
       <header className="app-navbar sticky top-0 z-50 border-b border-slate-200/80 bg-white/90">
         <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
           <Link href="/home" className="flex shrink-0 items-center gap-2.5" aria-label="CAT Helper home">
@@ -377,6 +407,7 @@ export default function Navbar() {
             </div>
 
             <button
+              ref={menuToggleRef}
               type="button"
               className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 xl:hidden"
               onClick={() => setOpen((value) => !value)}

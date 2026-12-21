@@ -28,6 +28,7 @@ import {
 } from "@/utils/predictionTable";
 import {
   ArrowLeftIcon,
+  ArrowRightIcon,
   ArrowUpRightIcon,
   ChartIcon,
 } from "@/components/icons";
@@ -367,6 +368,15 @@ export default function HomeDashboard() {
                 </Card>
               );
             })}
+          </div>
+        )}
+
+        {!loading && cards.length > 0 && (
+          <div className="mt-6 flex justify-center">
+            <Link href="/college-prediction" className="btn-primary">
+              Check all colleges
+              <ArrowRightIcon className="h-4 w-4" />
+            </Link>
           </div>
         )}
 
