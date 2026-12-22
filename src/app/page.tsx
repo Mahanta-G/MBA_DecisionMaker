@@ -1025,6 +1025,17 @@ Latest average stipend
               </div>
             </Card>
           )}
+
+          {!loading &&
+            (showResults || whatIf.dirty) &&
+            liveResults.length > 0 && (
+              <div className="mt-4 flex justify-center">
+                <Link href="/college-prediction" className="btn-primary">
+                  Check all colleges
+                  <ArrowRightIcon className="h-4 w-4" />
+                </Link>
+              </div>
+            )}
         </section>
       </div>
 
@@ -1053,12 +1064,6 @@ Latest average stipend
 
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 shadow-[0_-18px_40px_-30px_rgba(48,40,28,0.35)] lg:hidden">
         <div className="safe-x mx-auto flex max-w-7xl gap-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <Link
-            href="/home"
-            className={`${user ? "btn-primary" : "btn-secondary"} flex-1`}
-          >
-            My dashboard
-          </Link>
           {authLoading ? (
             <span
               className="btn-primary pointer-events-none flex-1 opacity-60"
@@ -1066,15 +1071,17 @@ Latest average stipend
             >
               Checking account…
             </span>
-          ) : user ? (
-            <Link href="/college-prediction" className="btn-secondary flex-1">
-              Explore colleges
-            </Link>
           ) : (
-            <Link href="/login" className="btn-primary flex-1">
-              Sign in
+            <Link
+              href={user ? "/home" : "/login"}
+              className="btn-primary flex-1"
+            >
+              {user ? "My dashboard" : "Sign in"}
             </Link>
           )}
+          <Link href="/college-prediction" className="btn-secondary flex-1">
+            Check all colleges
+          </Link>
         </div>
       </div>
     </main>
