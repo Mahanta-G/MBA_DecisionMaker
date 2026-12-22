@@ -22,14 +22,9 @@ export default function PrepHelper() {
         title="A free preparation guide is on the way"
         description="One simple place to prepare for CAT, GD/PI, and interviews using the best free resources already online — no paid groups and no scattered PDFs."
         actions={
-          <>
-            <Link href="/info-board" className="btn-secondary">
-              Share an interview question
-            </Link>
-            <Link href="/home" className="btn-primary">
-              My dashboard
-            </Link>
-          </>
+          <Link href="/home" className="btn-primary">
+            My dashboard
+          </Link>
         }
       />
 

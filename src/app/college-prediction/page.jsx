@@ -866,21 +866,15 @@ export default function CollegePrediction() {
       <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
         {!isTarget && !hasProfileData(activeProfile) && (
           <InlineAlert tone="warning" title="Add your CAT scores to see a realistic result" className="mb-5">
-            Call chances need at least your CAT percentile or marks.{" "}
-            <Link href="/" className="font-bold underline">
-              Open the calculator
-            </Link>{" "}
-            or try the What-If panel below.
+            Call chances need at least your CAT percentile or marks. Update your
+            details with the button above, or try the What-If panel below.
           </InlineAlert>
         )}
         {isTarget && !hasTargetProfileSignals && (
           <InlineAlert tone="info" title="Add more details for a better target" className="mb-5">
-            You do not need a CAT score in this mode. Add your Class 10, Class 12, graduation,
-            work experience, and other details on the{" "}
-            <Link href="/" className="font-bold underline">
-              calculator page
-            </Link>{" "}
-            to make each target more accurate.
+            You do not need a CAT score in this mode. Add your Class 10, Class 12,
+            graduation, work experience, and other details from the calculator to
+            make each target more accurate.
           </InlineAlert>
         )}
         {error && (

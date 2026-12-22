@@ -490,14 +490,9 @@ export default function InfoBoard() {
         title="Help keep the college data honest"
         description="See how the estimates are made, share college details you have checked, and send a note to other aspirants. You need an account to post so the community stays useful and spam-free."
         actions={
-          <>
-            <Link href="/ranking-board" className="btn-secondary">
-              View community board
-            </Link>
-            <Link href="/" className="btn-primary">
-              Open calculator
-            </Link>
-          </>
+          <Link href="/" className="btn-primary">
+            Open calculator
+          </Link>
         }
       >
         <div

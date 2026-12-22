@@ -340,14 +340,9 @@ export default function CollegeComparison() {
         title="Compare B-schools side by side"
         description="Start with a ready-made set of colleges, compare placement and stipend trends across years, or build your own comparison in a few clicks."
         actions={
-          <>
-            <Link href="/college-prediction" className="btn-secondary">
-              All colleges
-            </Link>
-            <Link href="/" className="btn-primary">
-              Update my details
-            </Link>
-          </>
+          <Link href="/" className="btn-primary">
+            Update my details
+          </Link>
         }
       >
         <div

@@ -39,16 +39,6 @@ export default function About() {
         eyebrow="About CAT Helper"
         title="Built by an aspirant, for aspirants"
         description="CAT Helper is a free, independent project by Gaurab — one place to check your chances, compare colleges, prepare, and help build a college database that belongs to the community."
-        actions={
-          <>
-            <Link href="/info-board" className="btn-secondary">
-              Share feedback or a correction
-            </Link>
-            <Link href="/" className="btn-primary">
-              Try the calculator
-            </Link>
-          </>
-        }
       />
 
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">

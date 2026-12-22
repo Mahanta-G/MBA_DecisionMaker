@@ -27,7 +27,6 @@ import {
   isReachablePrediction,
 } from "@/utils/predictionTable";
 import {
-  ArrowLeftIcon,
   ArrowRightIcon,
   ArrowUpRightIcon,
   ChartIcon,
@@ -145,11 +144,11 @@ export default function HomeDashboard() {
                 Update my details
               </Link>
               <Link
-                href="/college-prediction"
+                href="/college-comparison"
                 data-cursor-button="true"
                 className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-bold text-white hover:bg-white/10"
               >
-                Explore all colleges
+                Compare colleges
               </Link>
             </div>
           </div>
@@ -380,16 +379,10 @@ export default function HomeDashboard() {
           </div>
         )}
 
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-6">
-          <p className="max-w-2xl text-xs leading-5 text-slate-500">
-            &ldquo;See details&rdquo; opens the full college list and jumps to that college&apos;s
-            score breakdown. A free account is needed there to see the full breakdown.
-          </p>
-          <Link href="/" className="-mx-1 -my-2 inline-flex items-center gap-1.5 px-1 py-2 text-xs font-bold text-indigo-700 hover:text-indigo-800">
-            <ArrowLeftIcon className="h-3.5 w-3.5" />
-            Update my details
-          </Link>
-        </div>
+        <p className="mt-10 max-w-3xl border-t border-slate-200 pt-6 text-xs leading-5 text-slate-500">
+          &ldquo;See details&rdquo; opens the full college list and jumps to that college&apos;s
+          score breakdown. A free account is needed there to see the full breakdown.
+        </p>
 
         <div className="mt-8 pb-4">
           <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
