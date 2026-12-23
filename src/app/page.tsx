@@ -36,6 +36,7 @@ import PredictionModeSelect from "@/components/PredictionModeSelect";
 import TargetCatCell from "@/components/TargetCatCell";
 import TargetSectionalsCell from "@/components/TargetSectionalsCell";
 import {
+  ArrowDownIcon,
   ArrowRightIcon,
   ArrowUpRightIcon,
   CompassIcon,
@@ -444,6 +445,26 @@ export default function Home() {
               <StatusPill tone="amber">GD/PI difficulty check</StatusPill>
               <StatusPill>Recent cutoff history</StatusPill>
             </div>
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <a
+                href="#profile-details"
+                className="group btn-primary"
+                data-cursor-button="true"
+              >
+                Check my chances
+                <ArrowDownIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-y-0.5" />
+              </a>
+              <Link
+                href="/college-comparison"
+                className="btn-secondary"
+                data-cursor-button="true"
+              >
+                Compare colleges
+              </Link>
+            </div>
+            <p className="mt-3 text-xs text-slate-500">
+              Free to use. No sign-up needed to try the calculator.
+            </p>
           </div>
 
           <div className="surface-dark rounded-2xl p-6 sm:p-7">
@@ -478,7 +499,7 @@ export default function Home() {
       <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[420px_minmax(0,1fr)] lg:px-8">
         <aside
           id="profile-details"
-          className="min-w-0 scroll-mt-24 lg:sticky lg:top-24 lg:h-fit"
+          className="min-w-0 lg:sticky lg:top-24 lg:h-fit"
         >
           <Card className="overflow-hidden">
             <div className="border-b border-slate-100 px-5 py-5 sm:px-6">
@@ -672,7 +693,7 @@ export default function Home() {
           </Card>
         </aside>
 
-        <section id="top-colleges" className="min-w-0 scroll-mt-24">
+        <section id="top-colleges" className="min-w-0">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3 px-1">
             <div>
               <h2 className="text-2xl font-black tracking-[-0.03em] text-slate-950">
@@ -1030,9 +1051,9 @@ Latest average stipend
             (showResults || whatIf.dirty) &&
             liveResults.length > 0 && (
               <div className="mt-4 flex justify-center">
-                <Link href="/college-prediction" className="btn-primary">
+                <Link href="/college-prediction" className="group btn-primary">
                   Check all colleges
-                  <ArrowRightIcon className="h-4 w-4" />
+                  <ArrowRightIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </Link>
               </div>
             )}

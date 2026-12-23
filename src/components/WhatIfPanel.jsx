@@ -168,7 +168,7 @@ export default function WhatIfPanel({
       </summary>
 
       {expanded && (
-      <div className="border-t border-slate-100 px-5 pb-5 pt-4">
+      <div className="reveal-up border-t border-slate-100 px-5 pb-5 pt-4">
         <div className={`grid gap-5 ${isTarget ? "" : "xl:grid-cols-3"}`}>
           {!isTarget && (
             <>

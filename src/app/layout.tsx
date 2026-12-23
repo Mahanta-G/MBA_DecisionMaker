@@ -5,6 +5,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import MilestoneWidget from "@/components/MilestoneWidget";
 import CursorTrail from "@/components/CursorTrail";
+import RouteTransition from "@/components/RouteTransition";
 import { SiteStatsProvider } from "@/components/SiteStatsProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 
@@ -54,8 +55,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <ThemeProvider>
           <SiteStatsProvider>
+            <a href="#main-content" className="skip-link">
+              Skip to main content
+            </a>
             <Navbar />
-            <div className="flex-1">{children}</div>
+            <RouteTransition>{children}</RouteTransition>
             <Footer />
             <MilestoneWidget />
             <CursorTrail />

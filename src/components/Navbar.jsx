@@ -267,6 +267,7 @@ export default function Navbar() {
               <Link
                 key={href}
                 href={href}
+                aria-current={isActive(pathname, href) ? "page" : undefined}
                 className={`rounded-lg px-2 py-2 text-[13px] font-semibold transition ${
                   isActive(pathname, href)
                     ? "bg-indigo-50 text-indigo-700"
@@ -306,7 +307,7 @@ export default function Navbar() {
               onClick={toggleTheme}
               aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
               title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-              className="theme-toggle hidden h-10 w-10 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 sm:grid"
+              className="theme-toggle hidden h-11 w-11 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 sm:grid"
             >
               {isDark ? (
                 <SunIcon className="h-[18px] w-[18px]" />
@@ -409,7 +410,7 @@ export default function Navbar() {
             <button
               ref={menuToggleRef}
               type="button"
-              className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 xl:hidden"
+              className="grid h-11 w-11 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 xl:hidden"
               onClick={() => setOpen((value) => !value)}
               aria-label={open ? "Close navigation" : "Open navigation"}
               aria-expanded={open}
@@ -438,6 +439,8 @@ export default function Navbar() {
         {open && (
           <div
             id="mobile-navigation"
+            role="navigation"
+            aria-label="Mobile navigation"
             className="mobile-menu pop-in max-h-[calc(100dvh-4rem-env(safe-area-inset-top,0px))] overflow-y-auto border-t border-slate-200 bg-white px-4 py-4 shadow-lg shadow-slate-900/5 thin-scrollbar xl:hidden"
           >
             <div className="mx-auto grid max-w-7xl gap-1">
@@ -493,7 +496,8 @@ export default function Navbar() {
                   key={href}
                   href={href}
                   onClick={() => setOpen(false)}
-                  className={`rounded-xl px-3 py-2.5 text-sm font-semibold ${
+                  aria-current={isActive(pathname, href) ? "page" : undefined}
+                  className={`flex min-h-11 items-center rounded-xl px-3 py-2.5 text-sm font-semibold ${
                     isActive(pathname, href)
                       ? "bg-indigo-50 text-indigo-700"
                       : "text-slate-600 hover:bg-slate-50"
@@ -505,7 +509,7 @@ export default function Navbar() {
               <Link
                 href="/"
                 onClick={() => setOpen(false)}
-                className="mt-2 rounded-xl bg-slate-900 px-3 py-2.5 text-center text-sm font-bold text-white"
+                className="mt-2 flex min-h-11 items-center justify-center rounded-xl bg-slate-900 px-3 py-2.5 text-center text-sm font-bold text-white"
               >
                 Open calculator
               </Link>

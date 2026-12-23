@@ -21,7 +21,7 @@ export default function MilestoneSection({ onRequestFeature }) {
   const displayCount = (value) => (loading ? "…" : formatCount(value));
 
   return (
-    <Card id="milestones" className="scroll-mt-24 overflow-hidden">
+    <Card id="milestones" className="overflow-hidden">
       <div className="grid gap-0 lg:grid-cols-[1.05fr_.95fr]">
         <div className="p-6 sm:p-7">
           <h2 className="text-2xl font-black tracking-[-0.03em] text-slate-950">

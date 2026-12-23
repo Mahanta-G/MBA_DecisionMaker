@@ -206,7 +206,7 @@ function PredictionResultsCard({
         </div>
       </div>
       {open && (
-        <div id={`${id}-panel`}>
+        <div id={`${id}-panel`} className="reveal-up">
           {rows.length === 0 ? (
             <p className="px-5 py-8 text-center text-sm text-slate-500">
               {emptyMessage}
@@ -296,7 +296,7 @@ function PredictionResultsCard({
                                 colSpan={activeColumnKeys.length + 2}
                                 className="px-4 py-5"
                               >
-                                <div className="rounded-2xl border-2 border-indigo-300 bg-white p-4 shadow-[0_24px_60px_-24px_rgba(12, 107, 99,0.65)] ring-4 ring-indigo-100/80">
+                                <div className="reveal-up rounded-2xl border-2 border-indigo-300 bg-white p-4 shadow-[0_24px_60px_-24px_rgba(12, 107, 99,0.65)] ring-4 ring-indigo-100/80">
                                   {isTarget ? (
                                     <TargetScoreBreakdown result={item} />
                                   ) : (
@@ -844,7 +844,6 @@ export default function CollegePrediction() {
     <main className="min-h-screen pb-16">
       <PageHeader
         wide
-        eyebrow="Prediction explorer"
         title={isTarget ? "Find the CAT score you need" : "Compare every B-school in one place"}
         description={
           isTarget

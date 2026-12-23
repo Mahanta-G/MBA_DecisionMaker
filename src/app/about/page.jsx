@@ -36,7 +36,6 @@ export default function About() {
   return (
     <main className="min-h-screen pb-16">
       <PageHeader
-        eyebrow="About CAT Helper"
         title="Built by an aspirant, for aspirants"
         description="CAT Helper is a free, independent project by Gaurab — one place to check your chances, compare colleges, prepare, and help build a college database that belongs to the community."
       />
@@ -76,8 +75,8 @@ export default function About() {
             </div>
           </Card>
 
-          <Card className="surface-dark relative overflow-hidden p-6 sm:p-8">
-            <div className="relative">
+          <Card className="surface-dark relative flex flex-col overflow-hidden p-6 sm:p-8">
+            <div className="relative flex flex-1 flex-col">
               <blockquote className="text-2xl font-black leading-9 tracking-[-0.03em]">
                 “Clarity before confidence. Evidence before ambition.”
               </blockquote>
@@ -88,6 +87,21 @@ export default function About() {
               <div className="mt-6 flex flex-wrap gap-2">
                 <StatusPill tone="emerald">Independent project</StatusPill>
                 <StatusPill tone="sky">Private by default</StatusPill>
+              </div>
+              <div className="mt-auto pt-8">
+                <div className="flex items-center gap-3 border-t border-white/10 pt-5">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.06] text-sm font-black text-white">
+                    G
+                  </span>
+                  <div>
+                    <p className="text-xs font-bold text-white">
+                      Gaurab Mahanta (Kaito)
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-slate-400">
+                      Builder of CAT Helper
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
           </Card>

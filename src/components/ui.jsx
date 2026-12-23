@@ -53,7 +53,7 @@ const ALERT_STYLES = {
 };
 
 /**
- * @param {{eyebrow?: *, title: *, description?: *, actions?: *, children?: *, wide?: boolean}} props
+ * @param {{title: *, description?: *, actions?: *, children?: *, wide?: boolean}} props
  */
 export function PageHeader({
   title,

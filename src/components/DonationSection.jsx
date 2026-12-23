@@ -149,7 +149,7 @@ export default function DonationSection() {
   };
 
   return (
-    <Card id="donate" className="scroll-mt-24 overflow-hidden">
+    <Card id="donate" className="overflow-hidden">
       <div className="grid grid-cols-1 gap-0 lg:grid-cols-[.9fr_1.1fr]">
         <div className="border-b border-slate-100 bg-slate-950 p-6 text-white sm:p-8 lg:border-b-0 lg:border-r">
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-300">

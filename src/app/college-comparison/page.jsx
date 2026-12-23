@@ -38,12 +38,14 @@ const TABS = [
 
 const MAX_COMPARISONS = 4;
 
-function TabButton({ active, children, onClick }) {
+function TabButton({ id, controls, active, children, onClick }) {
   return (
     <button
+      id={id}
       type="button"
       role="tab"
       aria-selected={active}
+      aria-controls={controls}
       onClick={onClick}
       className={`shrink-0 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
         active
@@ -336,7 +338,6 @@ export default function CollegeComparison() {
   return (
     <main className="min-h-screen pb-16">
       <PageHeader
-        eyebrow="College comparison"
         title="Compare B-schools side by side"
         description="Start with a ready-made set of colleges, compare placement and stipend trends across years, or build your own comparison in a few clicks."
         actions={
@@ -353,6 +354,8 @@ export default function CollegeComparison() {
           {TABS.map((tab) => (
             <TabButton
               key={tab.id}
+              id={`comparison-tab-${tab.id}`}
+              controls={`comparison-panel-${tab.id}`}
               active={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
             >
@@ -382,7 +385,14 @@ export default function CollegeComparison() {
             description="College data is empty or could not be loaded right now."
           />
         ) : activeTab === "overview" ? (
-          <section className="space-y-6">
+          <section
+            key="overview"
+            id="comparison-panel-overview"
+            role="tabpanel"
+            aria-labelledby="comparison-tab-overview"
+            tabIndex={0}
+            className="reveal-up space-y-6 outline-none"
+          >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <h2 className="text-2xl font-black tracking-[-0.03em] text-slate-950">
@@ -474,7 +484,14 @@ export default function CollegeComparison() {
             </div>
           </section>
         ) : activeTab === "placement" ? (
-          <section className="space-y-5">
+          <section
+            key="placement"
+            id="comparison-panel-placement"
+            role="tabpanel"
+            aria-labelledby="comparison-tab-placement"
+            tabIndex={0}
+            className="reveal-up space-y-5 outline-none"
+          >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <h2 className="text-2xl font-black tracking-[-0.03em] text-slate-950">
@@ -531,7 +548,14 @@ export default function CollegeComparison() {
             </div>
           </section>
         ) : (
-          <section className="space-y-5">
+          <section
+            key="custom"
+            id="comparison-panel-custom"
+            role="tabpanel"
+            aria-labelledby="comparison-tab-custom"
+            tabIndex={0}
+            className="reveal-up space-y-5 outline-none"
+          >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <h2 className="text-2xl font-black tracking-[-0.03em] text-slate-950">

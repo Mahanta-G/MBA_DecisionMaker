@@ -210,6 +210,50 @@ button,
   outline-offset: 2px;
 }
 
+[class~="bg-slate-950"] :focus-visible,
+.surface-dark :focus-visible {
+  outline-color: #fffdf8;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  transform: translateY(-200%);
+  border-radius: 12px;
+  background: var(--ring);
+  padding: 10px 16px;
+  color: #fffdf8;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 18px 40px -20px rgba(12, 107, 99, 0.8);
+  transition: transform 180ms var(--ease-out);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+  outline: 2px solid #fffdf8;
+  outline-offset: -4px;
+}
+
+html.dark .skip-link {
+  color: #06201e;
+}
+
+.route-enter {
+  animation: route-fade 200ms var(--ease-out) both;
+}
+
+@keyframes route-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .field {
   width: 100%;
   min-height: 44px;
@@ -680,6 +724,10 @@ html.dark .chai-cup {
   transform-origin: top center;
 }
 
+.milestone-popover {
+  transform-origin: bottom right;
+}
+
 [role="dialog"] {
   animation: soft-pop 220ms var(--ease-out) both;
 }
@@ -832,6 +880,7 @@ html.dark .chai-cup {
 
   .reveal-up,
   .pop-in,
+  .route-enter,
   [role="dialog"],
   .prep-float,
   .prep-float-delayed,

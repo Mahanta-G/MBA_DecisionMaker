@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSiteStats } from "@/components/SiteStatsProvider";
 import { formatCount } from "@/utils/milestones";
+import { ArrowUpIcon } from "@/components/icons";
 
 export default function Footer() {
   const { totalUsers, totalVisits, totalUniqueVisits, predictorRuns } =
@@ -22,6 +23,13 @@ export default function Footer() {
             >
               Our story
             </Link>
+            <a
+              href="#main-content"
+              className="-mx-1 inline-flex min-h-8 items-center gap-1.5 px-1 font-bold text-slate-600 transition hover:text-slate-900"
+            >
+              <ArrowUpIcon className="h-3.5 w-3.5" />
+              Back to top
+            </a>
           </nav>
         </div>
 

@@ -358,10 +358,10 @@ export default function HomeDashboard() {
                     <button
                       type="button"
                       onClick={() => openAnalytics(institute)}
-                      className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
+                      className="group flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
                     >
                       <span>See details</span>
-                      <ArrowUpRightIcon className="h-3.5 w-3.5" />
+                      <ArrowUpRightIcon className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                     </button>
                   </div>
                 </Card>
@@ -372,9 +372,9 @@ export default function HomeDashboard() {
 
         {!loading && cards.length > 0 && (
           <div className="mt-6 flex justify-center">
-            <Link href="/college-prediction" className="btn-primary">
+            <Link href="/college-prediction" className="group btn-primary">
               Check all colleges
-              <ArrowRightIcon className="h-4 w-4" />
+              <ArrowRightIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </Link>
           </div>
         )}

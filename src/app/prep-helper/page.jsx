@@ -18,7 +18,6 @@ export default function PrepHelper() {
   return (
     <main className="min-h-screen pb-16">
       <PageHeader
-        eyebrow="Preparation guide"
         title="A free preparation guide is on the way"
         description="One simple place to prepare for CAT, GD/PI, and interviews using the best free resources already online — no paid groups and no scattered PDFs."
         actions={

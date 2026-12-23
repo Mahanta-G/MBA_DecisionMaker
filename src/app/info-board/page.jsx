@@ -16,7 +16,7 @@ import { RANKING_ANNOUNCEMENT, buildCommunityMessages } from "@/utils/rankings";
 import { INPUT_LIMITS, validateMaxLength } from "@/utils/validation";
 import MilestoneSection from "@/components/MilestoneSection";
 import { MessageLeaderboard } from "@/components/RankingTables";
-import { ChartIcon } from "@/components/icons";
+import { ChartIcon, CheckIcon } from "@/components/icons";
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -486,7 +486,6 @@ export default function InfoBoard() {
   return (
     <main className="min-h-screen pb-16">
       <PageHeader
-        eyebrow="Community"
         title="Help keep the college data honest"
         description="See how the estimates are made, share college details you have checked, and send a note to other aspirants. You need an account to post so the community stays useful and spam-free."
         actions={
@@ -503,9 +502,11 @@ export default function InfoBoard() {
           {TABS.map((tab) => (
             <button
               key={tab.id}
+              id={`community-tab-${tab.id}`}
               type="button"
               role="tab"
               aria-selected={activeTab === tab.id}
+              aria-controls={`community-panel-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
               className={`shrink-0 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
                 activeTab === tab.id
@@ -520,6 +521,14 @@ export default function InfoBoard() {
       </PageHeader>
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div
+          key={activeTab}
+          id={`community-panel-${activeTab}`}
+          role="tabpanel"
+          aria-labelledby={`community-tab-${activeTab}`}
+          tabIndex={0}
+          className="reveal-up outline-none"
+        >
         {institutesError && activeTab === "submit" && (
           <InlineAlert tone="error" title="Institute list unavailable" className="mb-5">
             {institutesError}
@@ -694,23 +703,44 @@ export default function InfoBoard() {
                 <Skeleton className="mt-3 h-4 w-80" />
               </Card>
             ) : !isSignedIn ? (
-              <Card id="submit-data" className="scroll-mt-24 p-6 sm:p-8">
-                <div className="max-w-2xl">
-                  <h2 className="text-2xl font-black tracking-[-0.03em] text-slate-950">
-                    Sign in to share with the community
-                  </h2>
-                  <p className="mt-3 text-sm leading-6 text-slate-600">
-                    An account keeps bots and spam out, saves your details for next
-                    time, and lets you share college information and notices as a real
-                    member. Sign in, then come back here.
-                  </p>
-                  <div className="mt-5 flex flex-wrap gap-3">
-                    <Link href={signInHref} className="btn-primary">
-                      Sign in or create account
-                    </Link>
-                    <Link href="/ranking-board" className="btn-secondary">
-                      See community board
-                    </Link>
+              <Card id="submit-data" className="p-6 sm:p-8">
+                <div className="grid gap-6 lg:grid-cols-[1.05fr_.95fr] lg:items-center">
+                  <div className="max-w-2xl">
+                    <h2 className="text-2xl font-black tracking-[-0.03em] text-slate-950">
+                      Sign in to share with the community
+                    </h2>
+                    <p className="mt-3 text-sm leading-6 text-slate-600">
+                      An account keeps bots and spam out, saves your details for next
+                      time, and lets you share college information and notices as a real
+                      member. Sign in, then come back here.
+                    </p>
+                    <div className="mt-5 flex flex-wrap gap-3">
+                      <Link href={signInHref} className="btn-primary">
+                        Sign in or create account
+                      </Link>
+                      <Link href="/ranking-board" className="btn-secondary">
+                        See community board
+                      </Link>
+                    </div>
+                  </div>
+                  <div className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-5">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
+                      With a free account
+                    </p>
+                    <ul className="mt-3 space-y-2.5 text-sm leading-6 text-slate-700">
+                      {[
+                        "Your scores and profile saved for next time",
+                        "Detailed score breakdowns for every college",
+                        "Share verified college details and community notes",
+                      ].map((item) => (
+                        <li key={item} className="flex items-start gap-2.5">
+                          <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-700">
+                            <CheckIcon className="h-3 w-3" />
+                          </span>
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 </div>
               </Card>
@@ -778,7 +808,7 @@ export default function InfoBoard() {
                   </form>
                 </Card>
 
-                <Card id="submit-data" className="scroll-mt-24 p-6">
+                <Card id="submit-data" className="p-6">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>
                       <h2 className="text-xl font-bold tracking-[-0.02em] text-slate-950">
@@ -1042,6 +1072,7 @@ export default function InfoBoard() {
             )}
           </div>
         )}
+        </div>
       </div>
     </main>
   );

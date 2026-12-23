@@ -152,7 +152,6 @@ export default function RankingBoard() {
   return (
     <main className="min-h-screen pb-16">
       <PageHeader
-        eyebrow="Community board"
         title="People who keep CAT Helper going"
         description="A thank-you list of supporters and members who have shared verified college details with the community. Entries appear here only after review."
         actions={

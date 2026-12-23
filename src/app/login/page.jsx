@@ -479,9 +479,9 @@ export default function Login() {
                   </p>
                 </div>
               </div>
-              <h1 className="mt-10 text-3xl font-black leading-10 tracking-[-0.04em]">
+              <p className="mt-10 text-3xl font-black leading-10 tracking-[-0.04em]">
                 Save your profile once. Reuse it every time.
-              </h1>
+              </p>
               <p className="mt-4 max-w-md text-sm leading-6 text-slate-300">
                 Signing in keeps the tools fast and spam-free, saves your scores for next
                 time, and lets you share verified college details with the community.
