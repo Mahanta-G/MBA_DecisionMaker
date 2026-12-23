@@ -31,6 +31,9 @@ import {
   StatusPill,
 } from "@/components/ui";
 import WhatIfPanel from "@/components/WhatIfPanel";
+import TableScrollHint, {
+  useHorizontalOverflow,
+} from "@/components/TableScrollHint";
 import SortableHeader from "@/components/SortableHeader";
 import PredictionModeSelect from "@/components/PredictionModeSelect";
 import TargetCatCell from "@/components/TargetCatCell";
@@ -292,6 +295,8 @@ export default function Home() {
   const [showResults, setShowResults] = useState(false);
   const [showSetupPrompt, setShowSetupPrompt] = useState(false);
   const [validation, setValidation] = useState("");
+  const { scrollRef: resultsTableRef, overflowing: resultsTableOverflowing } =
+    useHorizontalOverflow();
   const [sortConfig, setSortConfig] = useState<{
     key: string;
     direction: "asc" | "desc";
@@ -778,7 +783,16 @@ export default function Home() {
             />
           ) : (
             <Card className="overflow-hidden">
-              <div className="max-h-[75vh] overflow-auto thin-scrollbar">
+              <TableScrollHint show={resultsTableOverflowing}>
+                Swipe or scroll left or right to see all colleges and scores
+              </TableScrollHint>
+              <div
+                ref={resultsTableRef}
+                className="max-h-[75vh] overflow-auto thin-scrollbar"
+                role="region"
+                aria-label="Top college matches table"
+                tabIndex={0}
+              >
                 <table className="w-full min-w-[1180px] text-left text-sm">
                   <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[10px] uppercase tracking-[0.12em] text-slate-500">
                     <tr>

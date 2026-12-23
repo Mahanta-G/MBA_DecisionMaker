@@ -1,4 +1,9 @@
+"use client";
+
 import { Card, InlineAlert, Skeleton, StatusPill } from "@/components/ui";
+import TableScrollHint, {
+  useHorizontalOverflow,
+} from "@/components/TableScrollHint";
 import { formatCurrency, formatInteger } from "@/utils/format";
 import { formatDateTime } from "@/utils/rankings";
 
@@ -43,6 +48,8 @@ export function LeaderboardCard({
 }
 
 export function DonationLeaderboard({ rows = [], scrollable = false }) {
+  const { scrollRef, overflowing } = useHorizontalOverflow();
+
   if (!rows.length) {
     return (
       <p className="px-5 py-8 text-center text-sm text-slate-500">
@@ -52,15 +59,20 @@ export function DonationLeaderboard({ rows = [], scrollable = false }) {
   }
 
   return (
-    <div
-      className={`overflow-x-auto thin-scrollbar ${
-        scrollable ? "max-h-[60vh] overflow-y-auto" : ""
-      }`}
-      role="region"
-      aria-label="Public donations leaderboard"
-      tabIndex={0}
-    >
-      <table className="w-full min-w-[560px] text-left text-xs">
+    <div>
+      <TableScrollHint show={overflowing}>
+        Swipe or scroll left or right to see all columns
+      </TableScrollHint>
+      <div
+        ref={scrollRef}
+        className={`overflow-x-auto thin-scrollbar ${
+          scrollable ? "max-h-[60vh] overflow-y-auto" : ""
+        }`}
+        role="region"
+        aria-label="Public donations leaderboard"
+        tabIndex={0}
+      >
+        <table className="w-full min-w-[560px] text-left text-xs">
         <thead className="sticky top-0 bg-slate-50 text-[10px] tracking-wider text-slate-400">
           <tr>
             <th className="px-4 py-2.5">Name</th>
@@ -89,11 +101,14 @@ export function DonationLeaderboard({ rows = [], scrollable = false }) {
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }
 
 export function ContributionLeaderboard({ rows = [], scrollable = false }) {
+  const { scrollRef, overflowing } = useHorizontalOverflow();
+
   if (!rows.length) {
     return (
       <p className="px-5 py-8 text-center text-sm text-slate-500">
@@ -103,15 +118,20 @@ export function ContributionLeaderboard({ rows = [], scrollable = false }) {
   }
 
   return (
-    <div
-      className={`overflow-x-auto thin-scrollbar ${
-        scrollable ? "max-h-[60vh] overflow-y-auto" : ""
-      }`}
-      role="region"
-      aria-label="Community contributors leaderboard"
-      tabIndex={0}
-    >
-      <table className="w-full min-w-[560px] text-left text-xs">
+    <div>
+      <TableScrollHint show={overflowing}>
+        Swipe or scroll left or right to see all columns
+      </TableScrollHint>
+      <div
+        ref={scrollRef}
+        className={`overflow-x-auto thin-scrollbar ${
+          scrollable ? "max-h-[60vh] overflow-y-auto" : ""
+        }`}
+        role="region"
+        aria-label="Community contributors leaderboard"
+        tabIndex={0}
+      >
+        <table className="w-full min-w-[560px] text-left text-xs">
         <thead className="sticky top-0 bg-slate-50 text-[10px] tracking-wider text-slate-400">
           <tr>
             <th className="px-4 py-2.5">Member</th>
@@ -145,6 +165,7 @@ export function ContributionLeaderboard({ rows = [], scrollable = false }) {
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

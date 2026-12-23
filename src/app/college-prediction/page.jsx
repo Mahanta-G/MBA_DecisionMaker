@@ -32,6 +32,9 @@ import TargetCatCell from "@/components/TargetCatCell";
 import TargetSectionalsCell from "@/components/TargetSectionalsCell";
 import PredictionModeSelect from "@/components/PredictionModeSelect";
 import WhatIfPanel from "@/components/WhatIfPanel";
+import TableScrollHint, {
+  useHorizontalOverflow,
+} from "@/components/TableScrollHint";
 import SortableHeader from "@/components/SortableHeader";
 import { ChevronDownIcon, SearchIcon } from "@/components/icons";
 import {
@@ -159,6 +162,8 @@ function PredictionResultsCard({
   onBreakdownToggle,
   footerNote,
 }) {
+  const { scrollRef, overflowing } = useHorizontalOverflow();
+
   return (
     <Card className="overflow-hidden">
       <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -213,7 +218,16 @@ function PredictionResultsCard({
             </p>
           ) : (
             <>
-              <div className="max-h-[76vh] overflow-auto thin-scrollbar">
+              <TableScrollHint show={overflowing}>
+                Swipe or scroll left or right to see all colleges and scores
+              </TableScrollHint>
+              <div
+                ref={scrollRef}
+                className="max-h-[76vh] overflow-auto thin-scrollbar"
+                role="region"
+                aria-label={`${title} table`}
+                tabIndex={0}
+              >
                 <table className="w-full min-w-[1200px] text-left text-sm">
                   <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[10px] uppercase tracking-[0.12em] text-slate-500">
                     <tr>

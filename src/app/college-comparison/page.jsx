@@ -15,6 +15,9 @@ import {
   Skeleton,
   StatusPill,
 } from "@/components/ui";
+import TableScrollHint, {
+  useHorizontalOverflow,
+} from "@/components/TableScrollHint";
 import InstituteSelectors from "@/components/comparison/InstituteSelectors";
 import RoiComparisonPanel from "@/components/comparison/RoiComparisonPanel";
 import CustomComparisonPanel from "@/components/comparison/CustomComparisonPanel";
@@ -59,6 +62,8 @@ function TabButton({ id, controls, active, children, onClick }) {
 }
 
 function ComparisonTable({ colleges, rows }) {
+  const { scrollRef, overflowing } = useHorizontalOverflow();
+
   if (colleges.length < 2) {
     return (
       <EmptyState
@@ -71,7 +76,11 @@ function ComparisonTable({ colleges, rows }) {
 
   return (
     <Card className="overflow-hidden">
+      <TableScrollHint show={overflowing}>
+        Swipe or scroll left or right to compare all colleges
+      </TableScrollHint>
       <div
+        ref={scrollRef}
         className="max-h-[68vh] overflow-auto thin-scrollbar"
         role="region"
         aria-label="Selected colleges comparison table"

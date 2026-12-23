@@ -70,6 +70,25 @@ export function ArrowUpIcon({ className = "h-4 w-4" }) {
   );
 }
 
+export function SwipeHorizontalIcon({ className = "h-4 w-4" }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 12h16" />
+      <path d="m8 8-4 4 4 4" />
+      <path d="m16 8 4 4-4 4" />
+    </svg>
+  );
+}
+
 export function ArrowUpRightIcon({ className = "h-4 w-4" }) {
   return (
     <svg

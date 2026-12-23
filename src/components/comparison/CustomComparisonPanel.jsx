@@ -9,6 +9,9 @@ import {
   StatusPill,
 } from "@/components/ui";
 import InstituteSelectors from "@/components/comparison/InstituteSelectors";
+import TableScrollHint, {
+  useHorizontalOverflow,
+} from "@/components/TableScrollHint";
 import ComparisonChart from "@/components/comparison/ComparisonChart";
 import MultiAttributeChart from "@/components/comparison/MultiAttributeChart";
 import PieChart from "@/components/comparison/PieChart";
@@ -55,6 +58,8 @@ function SegmentedButton({ active, disabled, title, children, onClick }) {
 }
 
 function MultiAttributeComparisonTable({ colleges, predictionById, metricKeys }) {
+  const { scrollRef, overflowing } = useHorizontalOverflow();
+
   if (colleges.length < 2 || metricKeys.length === 0) {
     return (
       <EmptyState
@@ -125,8 +130,18 @@ function MultiAttributeComparisonTable({ colleges, predictionById, metricKeys })
   });
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 thin-scrollbar">
-      <table className="w-full min-w-[680px] text-left text-xs">
+    <div className="overflow-hidden rounded-xl border border-slate-200">
+      <TableScrollHint show={overflowing}>
+        Swipe or scroll left or right to compare all colleges
+      </TableScrollHint>
+      <div
+        ref={scrollRef}
+        className="overflow-x-auto thin-scrollbar"
+        role="region"
+        aria-label="Custom comparison table"
+        tabIndex={0}
+      >
+        <table className="w-full min-w-[680px] text-left text-xs">
         <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-400">
           <tr>
             <th className="sticky left-0 z-10 min-w-44 border-r border-slate-200 bg-slate-50 px-3 py-2">
@@ -156,7 +171,8 @@ function MultiAttributeComparisonTable({ colleges, predictionById, metricKeys })
             </tr>
           ))}
         </tbody>
-      </table>
+        </table>
+      </div>
     </div>
   );
 }
