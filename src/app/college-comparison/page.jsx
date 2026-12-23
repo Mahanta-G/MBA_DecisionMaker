@@ -409,6 +409,8 @@ export default function CollegeComparison() {
                 <button
                   type="button"
                   onClick={() => setOverviewPickerOpen((open) => !open)}
+                  aria-expanded={overviewPickerOpen}
+                  aria-controls="overview-picker"
                   className="btn-secondary"
                 >
                   {overviewPickerOpen ? "Done choosing" : "Choose colleges"}
@@ -416,25 +418,8 @@ export default function CollegeComparison() {
               </div>
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-3">
-              {overviewSetColleges.map((colleges, index) => (
-                <OverviewSetCard
-                  key={`${overviewSeed}-${index}`}
-                  index={index}
-                  colleges={colleges}
-                  active={!overviewCustom.length && overviewActive === index}
-                  onUse={() => {
-                    setOverviewActive(index);
-                    setOverviewCustom([]);
-                    setOverviewPickerOpen(false);
-                  }}
-                  predictionById={predictionById}
-                />
-              ))}
-            </div>
-
             {overviewPickerOpen && (
-              <Card className="p-4">
+              <Card id="overview-picker" className="reveal-up p-4">
                 <InstituteSelectors
                   institutes={data.institutes}
                   selected={
@@ -466,6 +451,23 @@ export default function CollegeComparison() {
                 </div>
               </Card>
             )}
+
+            <div className="grid gap-4 lg:grid-cols-3">
+              {overviewSetColleges.map((colleges, index) => (
+                <OverviewSetCard
+                  key={`${overviewSeed}-${index}`}
+                  index={index}
+                  colleges={colleges}
+                  active={!overviewCustom.length && overviewActive === index}
+                  onUse={() => {
+                    setOverviewActive(index);
+                    setOverviewCustom([]);
+                    setOverviewPickerOpen(false);
+                  }}
+                  predictionById={predictionById}
+                />
+              ))}
+            </div>
 
             <div>
               <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
