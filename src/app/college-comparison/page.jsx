@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useInstituteData } from "@/hooks/useInstituteData";
 import { useStudentProfile } from "@/hooks/useStudentProfile";
 import { rankInstitutesForStudent } from "@/utils/predictorEngine";
@@ -217,6 +217,10 @@ export default function CollegeComparison() {
   const [overviewActive, setOverviewActive] = useState(0);
   const [overviewCustom, setOverviewCustom] = useState([]);
   const [overviewPickerOpen, setOverviewPickerOpen] = useState(false);
+  const overviewPanelRef = useRef(null);
+  const overviewComparisonRef = useRef(null);
+  const hasCustomOverview = overviewCustom.length > 0;
+  const showSampleSets = !overviewPickerOpen && !hasCustomOverview;
 
   const [placementPanels, setPlacementPanels] = useState([
     { id: 1, seed: 23 },
@@ -319,6 +323,31 @@ export default function CollegeComparison() {
     setOverviewActive(0);
   };
 
+  const scrollOverviewTo = (ref) => {
+    window.requestAnimationFrame(() =>
+      window.requestAnimationFrame(() => {
+        const reduceMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+        ref.current?.scrollIntoView({
+          behavior: reduceMotion ? "auto" : "smooth",
+          block: "start",
+        });
+      }),
+    );
+  };
+
+  const finishChoosing = () => {
+    setOverviewPickerOpen(false);
+    if (hasCustomOverview) scrollOverviewTo(overviewComparisonRef);
+  };
+
+  const resetOverviewToSamples = () => {
+    setOverviewCustom([]);
+    setOverviewPickerOpen(false);
+    scrollOverviewTo(overviewPanelRef);
+  };
+
   const addPlacementPanel = () => {
     setPlacementPanels((previous) => {
       if (previous.length >= MAX_COMPARISONS) return previous;
@@ -387,6 +416,7 @@ export default function CollegeComparison() {
         ) : activeTab === "overview" ? (
           <section
             key="overview"
+            ref={overviewPanelRef}
             id="comparison-panel-overview"
             role="tabpanel"
             aria-labelledby="comparison-tab-overview"
@@ -396,25 +426,70 @@ export default function CollegeComparison() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <h2 className="text-2xl font-black tracking-[-0.03em] text-slate-950">
-                  Sample comparison sets
+                  {overviewPickerOpen
+                    ? "Choose colleges to compare"
+                    : hasCustomOverview
+                      ? "Your comparison"
+                      : "Sample comparison sets"}
                 </h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  Three ready-made groups so you can start comparing right away.
+                <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">
+                  {overviewPickerOpen
+                    ? "Pick up to four colleges below. The comparison table updates as you choose."
+                    : hasCustomOverview
+                      ? "Comparing only the colleges you picked. Change them anytime or switch back to sample sets."
+                      : "Three ready-made groups so you can start comparing right away."}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={shuffleOverview} className="btn-primary">
-                  Try other sets
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setOverviewPickerOpen((open) => !open)}
-                  aria-expanded={overviewPickerOpen}
-                  aria-controls="overview-picker"
-                  className="btn-secondary"
-                >
-                  {overviewPickerOpen ? "Done choosing" : "Choose colleges"}
-                </button>
+                {showSampleSets && (
+                  <button
+                    type="button"
+                    onClick={shuffleOverview}
+                    className="btn-primary"
+                  >
+                    Try other sets
+                  </button>
+                )}
+                {overviewPickerOpen ? (
+                  <button
+                    type="button"
+                    onClick={() => setOverviewPickerOpen(false)}
+                    aria-expanded={true}
+                    aria-controls="overview-picker"
+                    className="btn-primary"
+                  >
+                    Done choosing
+                  </button>
+                ) : hasCustomOverview ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setOverviewPickerOpen(true)}
+                      aria-expanded={false}
+                      aria-controls="overview-picker"
+                      className="btn-primary"
+                    >
+                      Change colleges
+                    </button>
+                    <button
+                      type="button"
+                      onClick={resetOverviewToSamples}
+                      className="btn-secondary"
+                    >
+                      Back to sample sets
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setOverviewPickerOpen(true)}
+                    aria-expanded={false}
+                    aria-controls="overview-picker"
+                    className="btn-secondary"
+                  >
+                    Choose colleges
+                  </button>
+                )}
               </div>
             </div>
 
@@ -436,14 +511,14 @@ export default function CollegeComparison() {
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => setOverviewPickerOpen(false)}
+                    onClick={finishChoosing}
                     className="btn-primary"
                   >
                     Use these colleges
                   </button>
                   <button
                     type="button"
-                    onClick={() => setOverviewCustom([])}
+                    onClick={resetOverviewToSamples}
                     className="btn-secondary"
                   >
                     Back to sample sets
@@ -452,32 +527,34 @@ export default function CollegeComparison() {
               </Card>
             )}
 
-            <div className="grid gap-4 lg:grid-cols-3">
-              {overviewSetColleges.map((colleges, index) => (
-                <OverviewSetCard
-                  key={`${overviewSeed}-${index}`}
-                  index={index}
-                  colleges={colleges}
-                  active={!overviewCustom.length && overviewActive === index}
-                  onUse={() => {
-                    setOverviewActive(index);
-                    setOverviewCustom([]);
-                    setOverviewPickerOpen(false);
-                  }}
-                  predictionById={predictionById}
-                />
-              ))}
-            </div>
+            {showSampleSets && (
+              <div className="grid gap-4 lg:grid-cols-3">
+                {overviewSetColleges.map((colleges, index) => (
+                  <OverviewSetCard
+                    key={`${overviewSeed}-${index}`}
+                    index={index}
+                    colleges={colleges}
+                    active={!overviewCustom.length && overviewActive === index}
+                    onUse={() => {
+                      setOverviewActive(index);
+                      setOverviewCustom([]);
+                      setOverviewPickerOpen(false);
+                    }}
+                    predictionById={predictionById}
+                  />
+                ))}
+              </div>
+            )}
 
-            <div>
+            <div ref={overviewComparisonRef}>
               <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-                <div>
-                  <h3 className="text-xl font-black tracking-[-0.025em] text-slate-950">
-                    {overviewCustom.length
-                      ? "Your selected colleges"
-                      : `Sample set ${overviewActive + 1}`}
-                  </h3>
-                </div>
+                <h3 className="text-xl font-black tracking-[-0.025em] text-slate-950">
+                  {hasCustomOverview
+                    ? overviewPickerOpen
+                      ? "Live comparison"
+                      : "Selected colleges"
+                    : `Sample set ${overviewActive + 1}`}
+                </h3>
                 <StatusPill tone="indigo">
                   {overviewColleges.length} colleges
                 </StatusPill>
