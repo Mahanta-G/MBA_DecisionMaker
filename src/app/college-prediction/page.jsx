@@ -900,7 +900,11 @@ export default function CollegePrediction() {
 
         <Card className="p-4">
           <div className="border-b border-slate-100 pb-4">
-            <PredictionModeSelect value={mode} onChange={changeMode} />
+            <PredictionModeSelect
+              value={mode}
+              onChange={changeMode}
+              className="max-w-md"
+            />
           </div>
           <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
             <label className="block lg:col-span-2">

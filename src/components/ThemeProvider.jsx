@@ -1,8 +1,16 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
 
 const THEME_STORAGE_KEY = "cat_helper_theme";
+const THEME_EVENT = "cat-helper-theme-change";
 
 const ThemeContext = createContext({
   theme: "light",
@@ -22,6 +30,18 @@ function getStoredTheme() {
   }
 }
 
+function subscribeToTheme(callback) {
+  const onStorage = (event) => {
+    if (event.key === THEME_STORAGE_KEY) callback();
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(THEME_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(THEME_EVENT, callback);
+  };
+}
+
 function applyTheme(theme) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
@@ -34,40 +54,43 @@ function applyTheme(theme) {
 }
 
 export function ThemeProvider({ children }) {
-  const [theme, setThemeState] = useState(getStoredTheme);
+  const theme = useSyncExternalStore(
+    subscribeToTheme,
+    getStoredTheme,
+    () => "light",
+  );
 
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
 
-  useEffect(() => {
-    const onStorage = (event) => {
-      if (event.key !== THEME_STORAGE_KEY) return;
-      setThemeState(event.newValue === "dark" ? "dark" : "light");
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
-
-  const setTheme = (nextTheme) => {
+  const setTheme = useCallback((nextTheme) => {
     const value = nextTheme === "dark" ? "dark" : "light";
-    setThemeState(value);
-    applyTheme(value);
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, value);
     } catch {
       // Private browsing or full storage should not break the toggle.
     }
-  };
+    applyTheme(value);
+    window.dispatchEvent(new Event(THEME_EVENT));
+  }, []);
 
-  const toggleTheme = () => setTheme(theme === "dark" ? "light" : "dark");
+  const toggleTheme = useCallback(() => {
+    setTheme(getStoredTheme() === "dark" ? "light" : "dark");
+  }, [setTheme]);
+
+  const value = useMemo(
+    () => ({
+      theme,
+      isDark: theme === "dark",
+      setTheme,
+      toggleTheme,
+    }),
+    [theme, setTheme, toggleTheme],
+  );
 
   return (
-    <ThemeContext.Provider
-      value={{ theme, isDark: theme === "dark", setTheme, toggleTheme }}
-    >
-      {children}
-    </ThemeContext.Provider>
+    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
   );
 }
 
