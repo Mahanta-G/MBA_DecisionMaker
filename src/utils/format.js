@@ -21,6 +21,12 @@ export function formatInteger(value) {
   return parsed.toLocaleString("en-IN", { maximumFractionDigits: 0 });
 }
 
+export function formatCompactNumber(value, digits = 1) {
+  const parsed = toFiniteNumber(value);
+  if (parsed === null) return "N/A";
+  return parsed.toLocaleString("en-IN", { maximumFractionDigits: digits });
+}
+
 export function formatPercent(value, digits = 1) {
   const parsed = toFiniteNumber(value);
   if (parsed === null) return "N/A";

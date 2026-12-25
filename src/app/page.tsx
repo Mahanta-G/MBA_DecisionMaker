@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import {
   hasProfileData,
@@ -13,36 +14,28 @@ import { useSiteStats } from "@/components/SiteStatsProvider";
 import { rankInstitutesForStudent } from "@/utils/predictorEngine";
 import {
   displayText,
+  formatCompactNumber,
   formatCurrency,
   formatLpa,
   formatNumber,
   formatPercent,
   piCallLabel,
-  piCallScore,
   toFiniteNumber,
 } from "@/utils/format";
 import {
   Card,
-  ChanceBadge,
-  DifficultyBadge,
   EmptyState,
   InlineAlert,
-  SkeletonTable,
+  Skeleton,
   StatusPill,
 } from "@/components/ui";
 import WhatIfPanel from "@/components/WhatIfPanel";
-import TableScrollHint, {
-  useHorizontalOverflow,
-} from "@/components/TableScrollHint";
 import MethodologyNotice from "@/components/MethodologyNotice";
-import SortableHeader from "@/components/SortableHeader";
 import PredictionModeSelect from "@/components/PredictionModeSelect";
-import TargetCatCell from "@/components/TargetCatCell";
-import TargetSectionalsCell from "@/components/TargetSectionalsCell";
+import { TargetFlagPill } from "@/components/TargetCatCell";
 import {
   ArrowDownIcon,
   ArrowRightIcon,
-  ArrowUpRightIcon,
   CompassIcon,
   SearchIcon,
 } from "@/components/icons";
@@ -74,6 +67,7 @@ type InstitutePrediction = {
   piScoreForCutoff: number | null;
   targetPiCutoff: number | null;
   targetPiCutoffType: string | null;
+  piCutoffYear?: number | null;
   clearedSectionals: boolean;
   eligibleForCall: boolean;
   requiredGdPiPoints: number | null;
@@ -259,25 +253,358 @@ function FlagPills({
   );
 }
 
-function GdpiNeeded({ result }: { result: InstitutePrediction }) {
-  if (result.gdpiStatus === "Already meets cutoff") {
-    return <span className="font-semibold text-emerald-700">Already met</span>;
-  }
-  if (result.unreachable) {
-    return <span className="font-semibold text-rose-600">Unreachable</span>;
-  }
-  if (result.requiredGdPiPercentage === null) {
-    return <span className="text-slate-400">N/A</span>;
-  }
+const CHANCE_CARD_STYLES: Record<string, { text: string; bar: string }> = {
+  High: { text: "text-emerald-700", bar: "bg-emerald-500" },
+  Moderate: { text: "text-sky-700", bar: "bg-sky-500" },
+  Reach: { text: "text-amber-700", bar: "bg-amber-500" },
+  Ineligible: { text: "text-rose-700", bar: "bg-rose-400" },
+};
+
+const DIFFICULTY_TEXT_STYLES: Record<string, string> = {
+  Toddler: "text-emerald-700",
+  Easy: "text-sky-700",
+  Normal: "text-amber-700",
+  Hard: "text-orange-700",
+  Hell: "text-rose-700",
+  Unreachable: "text-rose-700",
+};
+
+type SortOption = {
+  value: string;
+  label: string;
+  direction?: "asc" | "desc";
+};
+
+function getSortOptions(isTarget: boolean): SortOption[] {
+  const common: SortOption[] = [
+    { value: "best", label: "Best match" },
+    ...(isTarget
+      ? [
+          {
+            value: "targetCat",
+            label: "Lowest target needed",
+            direction: "asc" as const,
+          },
+        ]
+      : [
+          {
+            value: "chance",
+            label: "Highest call chance",
+            direction: "desc" as const,
+          },
+          { value: "gdpi", label: "Easiest GD/PI", direction: "asc" as const },
+        ]),
+    { value: "fees", label: "Lowest fees", direction: "asc" },
+    { value: "placement", label: "Highest placement", direction: "desc" },
+    { value: "roi", label: "Best ROI", direction: "desc" },
+  ];
+  return common;
+}
+
+function formatFeesCompact(value: unknown) {
+  const parsed = toFiniteNumber(value);
+  if (parsed === null) return "N/A";
+  if (parsed >= 100000) return `₹${formatNumber(parsed / 100000, 2)} L`;
+  return formatCurrency(parsed);
+}
+
+function formatJoinedValues(values: unknown[]) {
+  if (values.every((value) => toFiniteNumber(value) === null)) return "N/A";
+  return values.map((value) => formatCompactNumber(value)).join(" / ");
+}
+
+function formatGdpiNeeded(result: InstitutePrediction) {
+  if (result.gdpiStatus === "Already meets cutoff") return "Already met";
+  if (result.unreachable) return "Unreachable";
+  if (result.requiredGdPiPercentage === null) return "N/A";
+  return formatPercent(result.requiredGdPiPercentage, 1);
+}
+
+function SummaryItem({
+  label,
+  value,
+  className = "",
+}: {
+  label: string;
+  value: string;
+  className?: string;
+}) {
   return (
-    <div>
-      <p className="font-semibold text-slate-800">
-        {formatPercent(result.requiredGdPiPercentage, 1)} of max
-      </p>
-      <p className="mt-0.5 text-[11px] text-slate-500">
-        +{formatNumber(result.requiredGdPiPoints, 2)} composite pts
-      </p>
+    <div className={`min-w-0 ${className}`}>
+      <dt className="text-[11px] font-medium leading-4 text-slate-500">
+        {label}
+      </dt>
+      <dd className="mt-0.5 break-words text-[13px] font-bold leading-5 tabular-nums text-slate-950 sm:text-sm">
+        {value}
+      </dd>
     </div>
+  );
+}
+
+function ProfileSummaryCard({
+  items,
+  isEditing,
+  onToggleMobile,
+  onFocusForm,
+}: {
+  items: { label: string; value: string; className?: string }[];
+  isEditing: boolean;
+  onToggleMobile: () => void;
+  onFocusForm: () => void;
+}) {
+  const buttonBase =
+    "min-h-11 w-full items-center justify-center rounded-xl border border-indigo-300 bg-white px-4 py-2.5 text-sm font-bold text-indigo-700 transition hover:border-indigo-400 hover:bg-indigo-50";
+  return (
+    <Card className="p-5 sm:p-6">
+      <dl className="grid grid-cols-[0.95fr_1.15fr_1fr] gap-x-2.5 gap-y-4 sm:gap-x-3">
+        {items.map((item) => (
+          <SummaryItem key={item.label} {...item} />
+        ))}
+      </dl>
+      <button
+        type="button"
+        onClick={onToggleMobile}
+        aria-controls="profile-details"
+        aria-expanded={isEditing}
+        className={`${buttonBase} mt-5 inline-flex lg:hidden`}
+      >
+        {isEditing ? "Close" : "Edit my details"}
+      </button>
+      <button
+        type="button"
+        onClick={onFocusForm}
+        className={`${buttonBase} mt-5 hidden lg:inline-flex`}
+      >
+        Edit my details
+      </button>
+    </Card>
+  );
+}
+
+function CardMetric({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[11px] leading-4 text-slate-500">{label}</dt>
+      <dd className="mt-0.5 break-words text-sm font-bold leading-5 text-slate-950">
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+function CollegeResultCard({
+  result,
+  index,
+  isTarget,
+}: {
+  result: InstitutePrediction;
+  index: number;
+  isTarget: boolean;
+}) {
+  const chanceTone = CHANCE_CARD_STYLES[result.chanceTier] ?? CHANCE_CARD_STYLES.High;
+  const chancePct = Math.max(
+    0,
+    Math.min(100, toFiniteNumber(result.chancePercentage) ?? 0),
+  );
+  const difficulty = result.unreachable
+    ? "Unreachable"
+    : displayText(result.difficultyTier, "N/A");
+  const difficultyTone = DIFFICULTY_TEXT_STYLES[difficulty] ?? "text-slate-600";
+  const roi = roiRatioForInstitute(result.institute);
+  const roiValue = roi === null ? "N/A" : `${formatNumber(roi, 2)}×`;
+  const feesValue = formatFeesCompact(result.institute.fees);
+  const placementValue = formatLpa(latestAvgStipend(result.institute));
+  const targetPercentile = toFiniteNumber(result.targetPercentile);
+  const targetScaledScore = toFiniteNumber(result.targetScaledScore);
+  const targetValue =
+    targetPercentile !== null
+      ? formatNumber(targetPercentile, 2)
+      : targetScaledScore !== null
+        ? formatNumber(targetScaledScore, 1)
+        : "N/A";
+  const targetLabel =
+    targetPercentile !== null
+      ? "CAT percentile needed"
+      : targetScaledScore !== null
+        ? "CAT score needed"
+        : "Target";
+  const cutoffIsPercentile = result.targetPiCutoffType === "percentile";
+  const cutoffLabel = cutoffIsPercentile ? "Cutoff %ile" : "Call cutoff";
+  const cutoffValue =
+    result.targetPiCutoff === null || result.targetPiCutoff === undefined
+      ? "N/A"
+      : formatNumber(result.targetPiCutoff, 2);
+  const cutoffTitle = `${piCallLabel(result)} cutoff${
+    result.piCutoffYear ? ` · latest ${result.piCutoffYear}` : ""
+  }`;
+  const sectionalRows = result.targetSectionals
+    ? (
+        [
+          ["VARC", result.targetSectionals.varc],
+          ["DILR", result.targetSectionals.dilr],
+          ["QA", result.targetSectionals.qa],
+        ] as [string, number | null | undefined][]
+      ).filter(([, value]) => toFiniteNumber(value) !== null)
+    : [];
+  const profilePoints = toFiniteNumber(result.target?.profilePoints);
+  const breakdownHref = `/college-prediction?instituteId=${encodeURIComponent(
+    String(result.institute.institute_id ?? ""),
+  )}`;
+
+  return (
+    <Card
+      as="article"
+      className="reveal-up flex flex-col p-5"
+      style={{ animationDelay: `${Math.min(index * 45, 180)}ms` }}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-base font-black leading-6 tracking-[-0.02em] text-slate-950">
+            <Link
+              href={breakdownHref}
+              aria-label={`${index + 1}. ${displayText(
+                result.institute.institute_name,
+              )} — view full breakdown`}
+              className="underline decoration-indigo-300 decoration-2 underline-offset-4 transition hover:text-indigo-800 hover:decoration-indigo-500"
+            >
+              {index + 1}. {displayText(result.institute.institute_name)}
+            </Link>
+          </h3>
+          <p className="mt-0.5 text-[11px] text-slate-500">
+            {displayText(result.institute.tier)} ·{" "}
+            {displayText(result.institute.location)}
+          </p>
+        </div>
+        <div className="shrink-0 text-right">
+          {isTarget ? (
+            <>
+              <p className="text-2xl font-black leading-7 tracking-[-0.02em] tabular-nums text-[color:var(--ring)]">
+                {targetValue}
+              </p>
+              <p className="mt-0.5 max-w-28 text-[11px] leading-4 text-slate-500">
+                {targetLabel}
+              </p>
+            </>
+          ) : (
+            <>
+              <p
+                className={`text-2xl font-black leading-7 tabular-nums ${chanceTone.text}`}
+              >
+                {Math.round(chancePct)}%
+              </p>
+              <p className="mt-0.5 text-[11px] leading-4 text-slate-500">
+                call chance
+              </p>
+            </>
+          )}
+        </div>
+      </div>
+
+      {isTarget ? (
+        <div className="mt-3">
+          {result.targetFlag ? (
+            <TargetFlagPill flag={result.targetFlag} />
+          ) : (
+            <StatusPill tone={result.target?.feasible ? "indigo" : "amber"}>
+              {result.target?.feasible ? "Target possible" : "Stretch target"}
+            </StatusPill>
+          )}
+        </div>
+      ) : (
+        <div
+          className="mt-4 h-1.5 overflow-hidden rounded-full bg-slate-100"
+          aria-hidden="true"
+        >
+          <div
+            className={`h-full rounded-full ${chanceTone.bar}`}
+            style={{ width: `${chancePct}%` }}
+          />
+        </div>
+      )}
+
+      <dl className="mt-4 grid grid-cols-3 gap-x-3 gap-y-4">
+        {isTarget ? (
+          <>
+            <CardMetric label={cutoffLabel}>
+              <span title={cutoffTitle}>{cutoffValue}</span>
+            </CardMetric>
+            <CardMetric label="Min sectionals">
+              {sectionalRows.length ? (
+                <span className="block space-y-0.5 text-xs leading-4">
+                  {sectionalRows.map(([label, value]) => (
+                    <span key={label} className="block">
+                      <span className="font-semibold text-slate-500">
+                        {label}
+                      </span>{" "}
+                      <span className="font-bold tabular-nums text-slate-900">
+                        {formatNumber(value, 2)}
+                      </span>
+                    </span>
+                  ))}
+                </span>
+              ) : (
+                "N/A"
+              )}
+            </CardMetric>
+            <CardMetric label="Fees">{feesValue}</CardMetric>
+            <CardMetric label="Avg placement">{placementValue}</CardMetric>
+            <CardMetric label="ROI">{roiValue}</CardMetric>
+            <CardMetric label="Profile points">
+              {profilePoints === null ? "N/A" : formatNumber(profilePoints, 2)}
+            </CardMetric>
+          </>
+        ) : (
+          <>
+            <CardMetric label="GD/PI needed">
+              {formatGdpiNeeded(result)}
+            </CardMetric>
+            <CardMetric label="Difficulty">
+              <span
+                className={difficultyTone}
+                title={result.gdpiStatus || undefined}
+              >
+                {difficulty}
+              </span>
+            </CardMetric>
+            <CardMetric label="ROI">{roiValue}</CardMetric>
+            <CardMetric label="Fees">{feesValue}</CardMetric>
+            <CardMetric label="Avg placement">{placementValue}</CardMetric>
+            <CardMetric label={cutoffLabel}>
+              <span title={cutoffTitle}>{cutoffValue}</span>
+            </CardMetric>
+          </>
+        )}
+      </dl>
+    </Card>
+  );
+}
+
+function ResultCardSkeleton() {
+  return (
+    <Card className="p-5">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0 flex-1 space-y-2">
+          <Skeleton className="h-5 w-2/3" />
+          <Skeleton className="h-3 w-1/3" />
+        </div>
+        <Skeleton className="h-8 w-16" />
+      </div>
+      <Skeleton className="mt-4 h-1.5 w-full rounded-full" />
+      <div className="mt-4 grid grid-cols-3 gap-3">
+        {Array.from({ length: 6 }).map((_, index) => (
+          <div key={index} className="space-y-1.5">
+            <Skeleton className="h-3 w-16" />
+            <Skeleton className="h-4 w-20" />
+          </div>
+        ))}
+      </div>
+    </Card>
   );
 }
 
@@ -295,13 +622,9 @@ export default function Home() {
   const isTarget = mode === "target";
   const [showResults, setShowResults] = useState(false);
   const [showSetupPrompt, setShowSetupPrompt] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
   const [validation, setValidation] = useState("");
-  const { scrollRef: resultsTableRef, overflowing: resultsTableOverflowing } =
-    useHorizontalOverflow();
-  const [sortConfig, setSortConfig] = useState<{
-    key: string;
-    direction: "asc" | "desc";
-  } | null>(null);
+  const [cardSort, setCardSort] = useState("best");
   const whatIf = useWhatIfProfile(profile);
   const activeProfile = whatIf.dirty ? whatIf.simulatedProfile : profile;
   const deferredActiveProfile = useDeferredValue(activeProfile);
@@ -321,42 +644,117 @@ export default function Home() {
     const reachable = ranked.filter((item) => isReachablePrediction(item));
     return [...reachable].sort(compareHomeRanking).slice(0, 10);
   }, [resultsActive, deferredActiveProfile, data, mode]);
-  const displayedResults = useMemo(
-    () =>
-      sortConfig
-        ? (sortPredictionsByColumn(
-            liveResults,
-            sortConfig.key,
-            sortConfig.direction,
-          ) as InstitutePrediction[])
-        : liveResults,
-    [liveResults, sortConfig],
-  );
-
-  const handleSort = (key: string) => {
-    setSortConfig((previous) =>
-      previous?.key === key
-        ? {
-            key,
-            direction: previous.direction === "asc" ? "desc" : "asc",
-          }
-        : { key, direction: "asc" },
+  const sortOptions = useMemo(() => getSortOptions(isTarget), [isTarget]);
+  const displayedResults = useMemo(() => {
+    const selectedOption = sortOptions.find(
+      (option) => option.value === cardSort,
     );
-  };
+    if (!selectedOption?.direction) return liveResults;
+    return sortPredictionsByColumn(
+      liveResults,
+      selectedOption.value,
+      selectedOption.direction,
+    ) as InstitutePrediction[];
+  }, [liveResults, sortOptions, cardSort]);
+  const summaryItems = useMemo(() => {
+    const source = activeProfile ?? {};
+    const overallPercentile =
+      toFiniteNumber(source.cat_overall) ?? toFiniteNumber(source.cat_percentile);
+    const academics = formatJoinedValues([
+      source.class_10_percentage,
+      source.class_12_percentage,
+      source.graduation_percentage,
+    ]);
+    const sectionals = formatJoinedValues([
+      source.varc_percentile,
+      source.dilr_percentile,
+      source.qa_percentile,
+    ]);
+    const workEx = toFiniteNumber(source.work_ex_months) ?? 0;
+    const workValue = `${formatNumber(workEx, 0)} months`;
+    const category = displayText(source.category, "GEN");
+    const gender =
+      source.gender === "Non_Male"
+        ? "Non-male"
+        : displayText(source.gender, "Male");
+    const stream = displayText(source.academic_stream, "Engineering");
+    const profileLine = `${category}, ${gender}, ${stream}`;
+
+    if (isTarget) {
+      return [
+        { label: "Goal", value: "Find CAT score needed", className: "col-span-3" },
+        { label: "10th / 12th / Grad", value: academics, className: "col-span-2" },
+        { label: "Work experience", value: workValue },
+        { label: "Profile", value: profileLine, className: "col-span-3" },
+      ];
+    }
+
+    return [
+      {
+        label: "CAT percentile",
+        value:
+          overallPercentile === null
+            ? "N/A"
+            : formatCompactNumber(overallPercentile),
+      },
+      { label: "VARC / DILR / QA", value: sectionals },
+      { label: "10th / 12th / Grad", value: academics },
+      { label: "Work experience", value: workValue },
+      { label: "Profile", value: profileLine, className: "col-span-2" },
+    ];
+  }, [activeProfile, isTarget]);
 
   const changeMode = (nextMode: string) => {
     if (nextMode === mode) return;
     setMode(nextMode);
-    setSortConfig(null);
+    setCardSort("best");
+    setEditorOpen(false);
     setShowResults(false);
     setValidation("");
+  };
+
+  const scrollBehavior = () =>
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "auto"
+      : "smooth";
+
+  const scrollAfterFrame = (id: string) => {
+    window.requestAnimationFrame(() =>
+      window.requestAnimationFrame(() => {
+        document.getElementById(id)?.scrollIntoView({
+          behavior: scrollBehavior(),
+          block: "start",
+        });
+      }),
+    );
+  };
+
+  const handleSummaryToggleMobile = () => {
+    if (editorOpen) {
+      setEditorOpen(false);
+      scrollAfterFrame("top-colleges");
+    } else {
+      setEditorOpen(true);
+    }
+  };
+
+  const focusProfileForm = () => {
+    const target = document.getElementById("profile-details");
+    target?.scrollIntoView({
+      behavior: scrollBehavior(),
+      block: "start",
+    });
+    target
+      ?.querySelector<HTMLElement>("select, input, textarea, button")
+      ?.focus({ preventScroll: true });
   };
 
   useEffect(() => {
     if (!showResults) return;
     window.requestAnimationFrame(() =>
       document.getElementById("top-colleges")?.scrollIntoView({
-        behavior: "smooth",
+        behavior: scrollBehavior(),
         block: "start",
       }),
     );
@@ -381,7 +779,6 @@ export default function Home() {
   const updateProfile = (patch: Record<string, unknown>) => {
     setProfile(patch);
     whatIf.reset();
-    setShowResults(false);
     setValidation("");
   };
 
@@ -420,6 +817,7 @@ export default function Home() {
     }
     whatIf.reset();
     setProfile(profile);
+    setEditorOpen(false);
     setShowResults(true);
     void recordPredictorRun();
   };
@@ -427,6 +825,7 @@ export default function Home() {
   const applySimulation = () => {
     setProfile(whatIf.simulatedProfile);
     whatIf.reset();
+    setEditorOpen(false);
     setShowResults(true);
   };
 
@@ -506,10 +905,49 @@ export default function Home() {
         <MethodologyNotice />
       </div>
 
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 pb-8 pt-5 sm:px-6 lg:grid-cols-[420px_minmax(0,1fr)] lg:px-8">
+      <div className="mx-auto grid max-w-7xl gap-6 px-4 pb-8 pt-5 sm:px-6 lg:grid-cols-[420px_minmax(0,1fr)] lg:items-start lg:px-8">
+        <div
+          id="top-colleges"
+          className="order-1 min-w-0 lg:col-start-2 lg:row-start-1"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-3 px-1">
+            <div>
+              <h2 className="text-2xl font-black tracking-[-0.03em] text-slate-950">
+                {isTarget ? "Colleges within reach for this target" : "Your top 10 colleges"}
+              </h2>
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">
+                {isTarget
+                  ? "Colleges where this target is possible for your profile, easiest first."
+                  : "Colleges where you have a realistic chance of a call, best match first."}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {whatIf.dirty && <StatusPill tone="amber">Preview active</StatusPill>}
+              {resultsActive && (
+                <StatusPill tone="emerald">
+                  {displayedResults.length} of {liveResults.length} colleges
+                </StatusPill>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {resultsActive && (
+          <div className="order-2 min-w-0 lg:col-start-2 lg:row-start-2">
+            <ProfileSummaryCard
+              items={summaryItems}
+              isEditing={editorOpen}
+              onToggleMobile={handleSummaryToggleMobile}
+              onFocusForm={focusProfileForm}
+            />
+          </div>
+        )}
+
         <aside
           id="profile-details"
-          className="min-w-0 lg:sticky lg:top-24 lg:h-fit"
+          className={`order-3 min-w-0 lg:sticky lg:top-24 lg:col-start-1 lg:self-start ${
+            resultsActive ? "lg:row-span-3" : "lg:row-span-2"
+          } ${resultsActive && !editorOpen ? "hidden lg:block" : ""}`}
         >
           <Card className="overflow-hidden">
             <div className="border-b border-slate-100 px-5 py-5 sm:px-6">
@@ -703,28 +1141,12 @@ export default function Home() {
           </Card>
         </aside>
 
-        <section id="top-colleges" className="min-w-0">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-3 px-1">
-            <div>
-              <h2 className="text-2xl font-black tracking-[-0.03em] text-slate-950">
-                {isTarget ? "Colleges within reach for this target" : "Your top 10 colleges"}
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                {isTarget
-                  ? "Only colleges where this target is possible are shown, sorted by how hard the target is. Use the columns to sort by target score, cutoff, fees, or placement — or open the full list for details."
-                  : "Only colleges where you have a realistic chance of a call are shown. Ranked mainly by college tier (60%), then GD/PI score needed (20%) and return on investment (20%). Click any column heading to sort."}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {whatIf.dirty && <StatusPill tone="amber">Preview active</StatusPill>}
-              {(showResults || whatIf.dirty) && (
-                <StatusPill tone="emerald">
-                  {displayedResults.length} of {liveResults.length} colleges
-                </StatusPill>
-              )}
-            </div>
-          </div>
-
+        <section
+          className={`order-4 min-w-0 lg:col-start-2 ${
+            resultsActive ? "lg:row-start-3" : "lg:row-start-2"
+          }`}
+          aria-label="College matches"
+        >
           <WhatIfPanel
             simulatedProfile={whatIf.simulatedProfile}
             dirty={whatIf.dirty}
@@ -741,9 +1163,38 @@ export default function Home() {
             </InlineAlert>
           )}
 
+          {!loading && resultsActive && displayedResults.length > 0 && (
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <label
+                htmlFor="landing-college-sort"
+                className="shrink-0 text-sm font-bold text-slate-700"
+              >
+                Sort by
+              </label>
+              <div className="min-w-0 flex-1 sm:max-w-[260px]">
+                <select
+                  id="landing-college-sort"
+                  value={cardSort}
+                  onChange={(event) => setCardSort(event.target.value)}
+                  className="field"
+                >
+                  {sortOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
+
           {loading ? (
-            <SkeletonTable rows={6} columns={6} />
-          ) : !showResults && !whatIf.dirty ? (
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <ResultCardSkeleton key={index} />
+              ))}
+            </div>
+          ) : !resultsActive ? (
             <EmptyState
               icon={<SearchIcon className="h-6 w-6" />}
               title={isTarget ? "Find the CAT score you need" : "Your college list is ready when you are"}
@@ -787,265 +1238,18 @@ export default function Home() {
               }
             />
           ) : (
-            <Card className="overflow-hidden">
-              <TableScrollHint show={resultsTableOverflowing}>
-                Swipe or scroll left or right to see all colleges and scores
-              </TableScrollHint>
-              <div
-                ref={resultsTableRef}
-                className="max-h-[75vh] overflow-auto thin-scrollbar"
-                role="region"
-                aria-label="Top college matches table"
-                tabIndex={0}
-              >
-                <table className="w-full min-w-[1180px] text-left text-sm">
-                  <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[10px] uppercase tracking-[0.12em] text-slate-500">
-                    <tr>
-                      <SortableHeader
-                        label="Rank & college"
-                        sortKey="institute"
-                        sortConfig={sortConfig}
-                        onSort={handleSort}
-                        className="px-5 py-3.5"
-                      />
-                      {isTarget ? (
-                        <>
-                          <SortableHeader
-                            label="Target CAT score"
-                            sortKey="targetCat"
-                            sortConfig={sortConfig}
-                            onSort={handleSort}
-                            className="px-5 py-3.5"
-                          />
-                          <SortableHeader
-                            label="Call cutoff"
-                            sortKey="targetCutoff"
-                            sortConfig={sortConfig}
-                            onSort={handleSort}
-                            className="px-5 py-3.5"
-                          />
-                          <SortableHeader
-                            label="Minimum sectionals"
-                            sortKey="targetSectional"
-                            sortConfig={sortConfig}
-                            onSort={handleSort}
-                            className="px-5 py-3.5"
-                          />
-                          <SortableHeader
-                            label="Fees"
-                            sortKey="fees"
-                            sortConfig={sortConfig}
-                            onSort={handleSort}
-                            className="px-5 py-3.5"
-                          />
-                          <SortableHeader
-                            label="Avg placement"
-                            sortKey="placement"
-                            sortConfig={sortConfig}
-                            onSort={handleSort}
-                            className="px-5 py-3.5"
-                          />
-                        </>
-                      ) : (
-                        <>
-                          <SortableHeader
-                            label="Chance of a call"
-                            sortKey="chance"
-                            sortConfig={sortConfig}
-                            onSort={handleSort}
-                            className="px-5 py-3.5"
-                          />
-                          <SortableHeader
-                            label="GD/PI needed"
-                            sortKey="gdpi"
-                            sortConfig={sortConfig}
-                            onSort={handleSort}
-                            className="px-5 py-3.5"
-                          />
-                          <SortableHeader
-                            label="Difficulty"
-                            sortKey="difficulty"
-                            sortConfig={sortConfig}
-                            onSort={handleSort}
-                            className="px-5 py-3.5"
-                          />
-                          <SortableHeader
-                            label="Return on investment"
-                            sortKey="roi"
-                            sortConfig={sortConfig}
-                            onSort={handleSort}
-                            className="px-5 py-3.5"
-                          />
-                          <SortableHeader
-                            label="Fees"
-                            sortKey="fees"
-                            sortConfig={sortConfig}
-                            onSort={handleSort}
-                            className="px-5 py-3.5"
-                          />
-                          <SortableHeader
-                            label="Avg placement"
-                            sortKey="placement"
-                            sortConfig={sortConfig}
-                            onSort={handleSort}
-                            className="px-5 py-3.5"
-                          />
-                        </>
-                      )}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {displayedResults.map((result, index) => (
-                      <tr
-                        key={result.institute.institute_id}
-                        className="align-top transition hover:bg-slate-50/70"
-                      >
-                        <td className="px-5 py-4">
-                          <div className="flex items-start gap-3">
-                            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-indigo-100 bg-indigo-50 text-xs font-black text-indigo-700">
-                              {String(index + 1).padStart(2, "0")}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="font-bold text-slate-900">
-                                {displayText(result.institute.institute_name)}
-                              </p>
-                              <p className="mt-1 text-[11px] text-slate-500">
-                                {displayText(result.institute.tier)} ·{" "}
-                                {displayText(result.institute.location)}
-                              </p>
-                              <Link
-                                href={`/college-prediction?instituteId=${encodeURIComponent(
-                                  String(result.institute.institute_id ?? ""),
-                                )}`}
-                                className="mt-1 -mx-1 inline-flex min-h-9 items-center gap-1 px-1 py-2 text-[11px] font-bold text-indigo-700 hover:text-indigo-900"
-                              >
-                                View full breakdown
-                                <ArrowUpRightIcon className="h-3.5 w-3.5" />
-                              </Link>
-                              {!isTarget && (
-                                <p className="mt-1 text-[11px] text-slate-400">
-                                  {piCallLabel(result)}{" "}
-                                  {formatNumber(piCallScore(result), 1)} · cutoff{" "}
-                                  {formatNumber(result.targetPiCutoff, 1)}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                        </td>
-                        {isTarget ? (
-                          <>
-                            <td className="px-5 py-4">
-                              <TargetCatCell prediction={result} />
-                            </td>
-                            <td className="px-5 py-4">
-                              <p className="font-semibold text-slate-800">
-                                {formatNumber(result.targetCutoff, 2)}
-                              </p>
-                              <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                                {displayText(result.targetCutoffType, "N/A")}
-                              </p>
-                              <p className="mt-0.5 text-[10px] text-slate-400">
-                                {result.target?.cutoffMethod === "Latest Cutoff"
-                                  ? "Latest"
-                                  : result.targetProjectedYear
-                                    ? "Projected"
-                                    : "Latest"}{" "}
-                                {result.targetProjectedYear ??
-                                  result.targetCutoffYear ??
-                                  "available"}{" "}
-                                · {displayText(result.targetCategory, "N/A")}
-                              </p>
-                            </td>
-                            <td className="px-5 py-4">
-                              <TargetSectionalsCell prediction={result} />
-                            </td>
-                          </>
-                        ) : (
-                          <>
-                            <td className="px-5 py-4">
-                              <ChanceBadge
-                                tier={result.chanceTier}
-                                percentage={result.chancePercentage}
-                              />
-                              <div className="mt-2 w-36">
-                                <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
-                                  <div
-                                    className={`h-full rounded-full ${
-                                      result.eligibleForCall ? "bg-emerald-500" : "bg-rose-400"
-                                    }`}
-                                    style={{
-                                      width: `${Math.max(
-                                        0,
-                                        Math.min(100, result.chancePercentage || 0),
-                                      )}%`,
-                                    }}
-                                  />
-                                </div>
-                              </div>
-                              <p
-                                className={`mt-1.5 text-[11px] font-semibold ${
-                                  result.eligibleForCall
-                                    ? "text-emerald-700"
-                                    : "text-rose-600"
-                                }`}
-                              >
-                                {result.eligibleForCall
-                                  ? "Meets call criteria"
-                                  : result.clearedSectionals
-                                    ? "Below call cutoff"
-                                    : "Sectional cutoffs not met"}
-                              </p>
-                            </td>
-                            <td className="px-5 py-4">
-                              <GdpiNeeded result={result} />
-                              <p className="mt-1.5 text-[10px] text-slate-400">
-                                Pre-CS {formatNumber(result.calculatedCsScore, 2)} / target{" "}
-                                {formatNumber(result.targetCsCutoff, 2)}
-                              </p>
-                            </td>
-                            <td className="px-5 py-4">
-                              <DifficultyBadge
-                                tier={result.difficultyTier}
-                                status={result.gdpiStatus}
-                                percentage={result.requiredGdPiPercentage}
-                              />
-                              <p className="mt-1.5 max-w-36 text-[11px] leading-4 text-slate-500">
-                                {result.unreachable ? "Out of reach" : result.gdpiStatus}
-                              </p>
-                            </td>
-                            <td className="px-5 py-4">
-                              <p className="font-semibold text-slate-800">
-                                {(() => {
-                                  const ratio = roiRatioForInstitute(
-                                    result.institute,
-                                  );
-                                  return ratio === null
-                                    ? "N/A"
-                                    : `${formatNumber(ratio, 2)}×`;
-                                })()}
-                              </p>
-                            </td>
-                          </>
-                        )}
-                        <td className="px-5 py-4">
-                          <p className="font-semibold text-slate-800">
-                            {formatCurrency(result.institute.fees)}
-                          </p>
-                        </td>
-                        <td className="px-5 py-4">
-                          <p className="font-semibold text-slate-800">
-                            {formatLpa(latestAvgStipend(result.institute))}
-                          </p>
-                          <p className="mt-0.5 text-[10px] text-slate-400">
-Latest average stipend
-                          </p>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+            <>
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                {displayedResults.map((result, index) => (
+                  <CollegeResultCard
+                    key={result.institute.institute_id}
+                    result={result}
+                    index={index}
+                    isTarget={isTarget}
+                  />
+                ))}
               </div>
-              <div className="border-t border-slate-100 bg-slate-50/60 px-5 py-3 text-[11px] leading-5 text-slate-500">
+              <p className="mt-4 px-1 text-[11px] leading-5 text-slate-500">
                 {isTarget ? (
                   <>
                     This works backwards from each college&apos;s call cutoff using your
@@ -1055,19 +1259,19 @@ Latest average stipend
                   </>
                 ) : (
                   <>
-                    Only colleges where you have a realistic chance of a call are shown.
-                    Ranking: college tier 60%, GD/PI score needed 20%, return on
-                    investment 20%. These are estimates based on the latest available
-                    cutoffs — not an admission guarantee. Average placement uses the most
+                    Best match ranks college tier 60%, GD/PI score needed 20%, and return
+                    on investment 20%. Only colleges where you have a realistic chance of
+                    a call are shown. These are estimates based on the latest available
+                    cutoffs — not an admission guarantee. Avg placement uses the most
                     recent average stipend on record.
                   </>
                 )}
-              </div>
-            </Card>
+              </p>
+            </>
           )}
 
           {!loading &&
-            (showResults || whatIf.dirty) &&
+            resultsActive &&
             liveResults.length > 0 && (
               <div className="mt-4 flex justify-center">
                 <Link href="/college-prediction" className="group btn-primary">
