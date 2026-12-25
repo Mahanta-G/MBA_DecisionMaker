@@ -31,6 +31,7 @@ import {
   ArrowUpRightIcon,
   ChartIcon,
 } from "@/components/icons";
+import MethodologyNotice from "@/components/MethodologyNotice";
 
 const PLACEMENT_YEARS = [2025, 2024, 2023, 2022];
 const STIPEND_YEARS = [2022, 2023, 2024, 2025];
@@ -202,6 +203,8 @@ export default function HomeDashboard() {
             {error}
           </InlineAlert>
         )}
+
+        <MethodologyNotice compact className="mb-5" />
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>

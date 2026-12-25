@@ -27,6 +27,7 @@ import {
 const links = [
   ["/home", "Home"],
   ["/college-prediction", "College Predictor"],
+  ["/insights", "Insights"],
   ["/college-comparison", "Compare Colleges"],
   ["/prep-helper", "Prep Guide"],
   ["/info-board", "Community"],
@@ -256,19 +257,19 @@ export default function Navbar() {
               <span className="block text-[15px] font-black tracking-[-0.03em] text-slate-950">
                 CAT <span className="text-indigo-600">Helper</span>
               </span>
-              <span className="hidden text-[9px] font-bold uppercase tracking-[0.18em] text-slate-400 sm:block">
+              <span className="hidden text-[9px] font-bold uppercase tracking-[0.18em] text-slate-400 sm:block xl:hidden">
                 CAT &amp; B-school planning
               </span>
             </span>
           </Link>
 
-          <div className="hidden items-center gap-0.5 xl:flex">
+          <div className="hidden shrink-0 items-center xl:flex">
             {links.map(([href, label]) => (
               <Link
                 key={href}
                 href={href}
                 aria-current={isActive(pathname, href) ? "page" : undefined}
-                className={`rounded-lg px-2 py-2 text-[13px] font-semibold transition ${
+                className={`whitespace-nowrap rounded-lg px-1.5 py-2 text-[13px] font-semibold transition ${
                   isActive(pathname, href)
                     ? "bg-indigo-50 text-indigo-700"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"

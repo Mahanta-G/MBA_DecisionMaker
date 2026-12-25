@@ -35,6 +35,7 @@ import WhatIfPanel from "@/components/WhatIfPanel";
 import TableScrollHint, {
   useHorizontalOverflow,
 } from "@/components/TableScrollHint";
+import MethodologyNotice from "@/components/MethodologyNotice";
 import SortableHeader from "@/components/SortableHeader";
 import { ChevronDownIcon, SearchIcon } from "@/components/icons";
 import {
@@ -877,6 +878,7 @@ export default function CollegePrediction() {
       />
 
       <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
+        <MethodologyNotice className="mb-5" />
         {!isTarget && !hasProfileData(activeProfile) && (
           <InlineAlert tone="warning" title="Add your CAT scores to see a realistic result" className="mb-5">
             Call chances need at least your CAT percentile or marks. Update your

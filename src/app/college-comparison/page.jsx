@@ -18,6 +18,7 @@ import {
 import TableScrollHint, {
   useHorizontalOverflow,
 } from "@/components/TableScrollHint";
+import MethodologyNotice from "@/components/MethodologyNotice";
 import InstituteSelectors from "@/components/comparison/InstituteSelectors";
 import RoiComparisonPanel from "@/components/comparison/RoiComparisonPanel";
 import CustomComparisonPanel from "@/components/comparison/CustomComparisonPanel";
@@ -404,6 +405,7 @@ export default function CollegeComparison() {
       </PageHeader>
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <MethodologyNotice compact className="mb-5" />
         {error && (
           <InlineAlert tone="error" title="College data unavailable" className="mb-5">
             {error}

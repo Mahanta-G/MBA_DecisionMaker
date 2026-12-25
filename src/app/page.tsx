@@ -34,6 +34,7 @@ import WhatIfPanel from "@/components/WhatIfPanel";
 import TableScrollHint, {
   useHorizontalOverflow,
 } from "@/components/TableScrollHint";
+import MethodologyNotice from "@/components/MethodologyNotice";
 import SortableHeader from "@/components/SortableHeader";
 import PredictionModeSelect from "@/components/PredictionModeSelect";
 import TargetCatCell from "@/components/TargetCatCell";
@@ -501,7 +502,11 @@ export default function Home() {
         </div>
       </section>
 
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[420px_minmax(0,1fr)] lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+        <MethodologyNotice />
+      </div>
+
+      <div className="mx-auto grid max-w-7xl gap-6 px-4 pb-8 pt-5 sm:px-6 lg:grid-cols-[420px_minmax(0,1fr)] lg:px-8">
         <aside
           id="profile-details"
           className="min-w-0 lg:sticky lg:top-24 lg:h-fit"

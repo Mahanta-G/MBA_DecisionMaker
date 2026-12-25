@@ -37,6 +37,7 @@ Every prediction exposes the weights, slabs, diversity points, and cutoff year b
 | [Calculator & profile](https://cat-helper.kaitoo.workers.dev/) | Enter your profile, see your top 10 colleges, and test score changes in the What-If simulator |
 | [Dashboard](https://cat-helper.kaitoo.workers.dev/home) | Saved programme cards with placement, fees, cutoff, and ROI analytics |
 | [College Predictor](https://cat-helper.kaitoo.workers.dev/college-prediction) | Search, filter, sort, and customise columns across every covered B-school |
+| [CAT 2026 Insights](https://cat-helper.kaitoo.workers.dev/insights) | Key weight and stage changes for the 2026 cycle across top B-schools |
 | [Compare Colleges](https://cat-helper.kaitoo.workers.dev/college-comparison) | Placement and stipend trends, ROI views, charts, and side-by-side tables |
 | [Prep Guide](https://cat-helper.kaitoo.workers.dev/prep-helper) | The upcoming structured CAT + GD/PI preparation walkthrough |
 | [Community](https://cat-helper.kaitoo.workers.dev/info-board) | Methodology, announcements, college data submissions, and notes for aspirants |

@@ -5,6 +5,7 @@ import {
 } from "@/components/ui";
 import WaitlistInsight from "@/components/WaitlistInsight";
 import CutoffTrendChart from "@/components/CutoffTrendChart";
+import MethodologyNotice from "@/components/MethodologyNotice";
 import {
   formatNumber,
   formatPercent,
@@ -149,6 +150,7 @@ export default function ScoreBreakdown({ result }) {
 
   return (
     <div className="space-y-5">
+      <MethodologyNotice compact variant="cutoff" />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-200 bg-white p-3">
           <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">

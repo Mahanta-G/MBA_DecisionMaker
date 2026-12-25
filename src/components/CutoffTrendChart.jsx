@@ -1,8 +1,24 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState } from "react";
 import { StatusPill } from "@/components/ui";
 import { formatNumber, toFiniteNumber } from "@/utils/format";
+
+function CutoffMethodNote() {
+  return (
+    <p className="mt-3 border-t border-slate-100 pt-2.5 text-[10px] leading-4 text-slate-500">
+      Based on the previous-year cutoff method. Newer 2026 methods use revised
+      weights, but their newer cutoffs are not published yet.{" "}
+      <Link
+        href="/insights"
+        className="font-bold text-indigo-700 hover:text-indigo-900"
+      >
+        See 2026 key changes
+      </Link>
+    </p>
+  );
+}
 
 function formatCutoffType(type) {
   if (type === "percentile") return "Percentile cutoff";
@@ -86,6 +102,7 @@ export default function CutoffTrendChart({
         <p className="mt-2 text-xs leading-5 text-slate-500">
           Past cutoff values are not available for this category yet.
         </p>
+        <CutoffMethodNote />
       </div>
     );
   }
@@ -428,6 +445,7 @@ export default function CutoffTrendChart({
             : "."}
         </p>
       )}
+      <CutoffMethodNote />
     </div>
   );
 }

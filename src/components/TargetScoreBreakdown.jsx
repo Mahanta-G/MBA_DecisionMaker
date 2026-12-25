@@ -5,6 +5,7 @@
 } from "@/components/ui";
 import { TargetFlagPill } from "@/components/TargetCatCell";
 import CutoffTrendChart from "@/components/CutoffTrendChart";
+import MethodologyNotice from "@/components/MethodologyNotice";
 import { formatNumber, toFiniteNumber } from "@/utils/format";
 
 function formatCutoffType(type) {
@@ -73,6 +74,7 @@ export default function TargetScoreBreakdown({ result }) {
 
   return (
     <div className="space-y-4">
+      <MethodologyNotice compact variant="cutoff" />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Metric
           label="CAT score you need"
