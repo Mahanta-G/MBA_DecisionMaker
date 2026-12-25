@@ -7,6 +7,7 @@ import {
   PROFILE_DETAIL_COLUMNS,
   hasUserProfileDetails,
 } from "@/utils/profileData";
+import { mergeSameEmailProfiles } from "@/utils/profileMerge";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey =
@@ -100,6 +101,21 @@ export async function GET(request) {
   } catch (error) {
     console.error("Google sign-in callback failed:", error?.message);
     return loginErrorRedirect(request);
+  }
+
+  try {
+    const mergeResult = await mergeSameEmailProfiles(user);
+    if (mergeResult?.error) {
+      console.error(
+        "Could not merge same-email profiles after Google sign-in:",
+        mergeResult.error.message,
+      );
+    }
+  } catch (error) {
+    console.error(
+      "Could not merge same-email profiles after Google sign-in:",
+      error?.message ?? error,
+    );
   }
 
   const identityUpdate = { updated_at: new Date().toISOString() };

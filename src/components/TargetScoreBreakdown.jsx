@@ -130,51 +130,6 @@ export default function TargetScoreBreakdown({ result }) {
         />
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-indigo-600">
-              Target to get a PI call
-            </p>
-            <p className="mt-1 text-sm font-bold text-slate-900">
-              What you need for a PI call
-            </p>
-          </div>
-          <TargetFlagPill flag={target.flag} />
-        </div>
-        <p className="mt-2 text-xs leading-6 text-slate-600">{target.note}</p>
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {target.cutoffMethod && target.cutoffMethod !== "N/A" && (
-            <StatusPill tone={target.cutoffMethod === "Latest Cutoff" ? "slate" : "indigo"}>
-              {target.cutoffMethod === "Latest Cutoff" ? "Latest cutoff" : target.cutoffMethod === "Capped YoY Increase" || target.cutoffMethod === "Capped YoY Decrease" ? "Projected from recent trend" : target.cutoffMethod === "Rebound Toward Previous Cutoff" ? "Projected with a partial rebound" : target.cutoffMethod}
-              {target.cutoffYears?.length ? ` · ${target.cutoffYears.join("–")}` : ""}
-            </StatusPill>
-          )}
-          {target.projectedYear && (
-            <StatusPill tone="sky">Projected {target.projectedYear}</StatusPill>
-          )}
-          {target.category && <StatusPill tone="slate">{target.category}</StatusPill>}
-          {target.categoryFallback && (
-            <StatusPill tone="amber">Category fallback</StatusPill>
-          )}
-          {!target.feasible && <StatusPill tone="rose">Profile gap</StatusPill>}
-        </div>
-        {target.catOption === "scaled" && percentile === null && (
-          <p className="mt-2 text-[10px] leading-4 text-slate-400">
-            A percentile equivalent is not available from the stored scaled-score cutoff data.
-          </p>
-        )}
-      </div>
-
-      <CutoffTrendChart
-        history={chartHistory}
-        projectedValue={chartProjectedValue}
-        projectedYear={target.projectedYear}
-        hasProjection={Boolean(target.hasProjectedCutoff)}
-        cutoffType={target.cutoffType}
-        cutoffMethod={target.cutoffMethod === "Latest Cutoff" ? "Latest cutoff" : target.cutoffMethod === "Capped YoY Increase" || target.cutoffMethod === "Capped YoY Decrease" ? "Projected from recent trend" : target.cutoffMethod === "Rebound Toward Previous Cutoff" ? "Projected with a partial rebound" : target.cutoffMethod}
-      />
-
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <h4 className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
@@ -244,6 +199,53 @@ export default function TargetScoreBreakdown({ result }) {
           </p>
         </div>
       </div>
+
+      <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-indigo-600">
+              Target to get a PI call
+            </p>
+            <p className="mt-1 text-sm font-bold text-slate-900">
+              What you need for a PI call
+            </p>
+          </div>
+          <TargetFlagPill flag={target.flag} />
+        </div>
+        <p className="mt-2 text-xs leading-6 text-slate-600">{target.note}</p>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {target.cutoffMethod && target.cutoffMethod !== "N/A" && (
+            <StatusPill tone={target.cutoffMethod === "Latest Cutoff" ? "slate" : "indigo"}>
+              {target.cutoffMethod === "Latest Cutoff" ? "Latest cutoff" : target.cutoffMethod === "Capped YoY Increase" || target.cutoffMethod === "Capped YoY Decrease" ? "Projected from recent trend" : target.cutoffMethod === "Rebound Toward Previous Cutoff" ? "Projected with a partial rebound" : target.cutoffMethod}
+              {target.cutoffYears?.length ? ` · ${target.cutoffYears.join("–")}` : ""}
+            </StatusPill>
+          )}
+          {target.projectedYear && (
+            <StatusPill tone="sky">Projected {target.projectedYear}</StatusPill>
+          )}
+          {target.category && <StatusPill tone="slate">{target.category}</StatusPill>}
+          {target.categoryFallback && (
+            <StatusPill tone="amber">Category fallback</StatusPill>
+          )}
+          {!target.feasible && <StatusPill tone="rose">Profile gap</StatusPill>}
+        </div>
+        {target.catOption === "scaled" && percentile === null && (
+          <p className="mt-2 text-[10px] leading-4 text-slate-400">
+            A percentile equivalent is not available from the stored scaled-score cutoff data.
+          </p>
+        )}
+      </div>
+
+      <CutoffTrendChart
+        history={chartHistory}
+        projectedValue={chartProjectedValue}
+        projectedYear={target.projectedYear}
+        hasProjection={Boolean(target.hasProjectedCutoff)}
+        cutoffType={target.cutoffType}
+        cutoffMethod={target.cutoffMethod === "Latest Cutoff" ? "Latest cutoff" : target.cutoffMethod === "Capped YoY Increase" || target.cutoffMethod === "Capped YoY Decrease" ? "Projected from recent trend" : target.cutoffMethod === "Rebound Toward Previous Cutoff" ? "Projected with a partial rebound" : target.cutoffMethod}
+      />
+
+      
 
       {target.missingAcademics && (
         <p className="text-[10px] leading-4 text-amber-700">

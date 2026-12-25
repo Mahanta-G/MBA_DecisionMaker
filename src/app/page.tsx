@@ -9,12 +9,11 @@ import {
 } from "@/hooks/useStudentProfile";
 import { useInstituteData } from "@/hooks/useInstituteData";
 import { usePredictionMode } from "@/hooks/usePredictionMode";
-import { useWhatIfProfile } from "@/hooks/useWhatIfProfile";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useSiteStats } from "@/components/SiteStatsProvider";
 import { rankInstitutesForStudent } from "@/utils/predictorEngine";
 import {
   displayText,
-  formatCompactNumber,
   formatCurrency,
   formatLpa,
   formatNumber,
@@ -22,16 +21,12 @@ import {
   piCallLabel,
   toFiniteNumber,
 } from "@/utils/format";
-import {
-  Card,
-  EmptyState,
-  InlineAlert,
-  Skeleton,
-  StatusPill,
-} from "@/components/ui";
-import WhatIfPanel from "@/components/WhatIfPanel";
+import { Card, EmptyState, InlineAlert, Skeleton, StatusPill } from "@/components/ui";
+import ProfileEditorCard from "@/components/ProfileEditorCard";
+import ProfileSummaryCard, {
+  getProfileSummaryItems,
+} from "@/components/ProfileSummaryCard";
 import MethodologyNotice from "@/components/MethodologyNotice";
-import PredictionModeSelect from "@/components/PredictionModeSelect";
 import { TargetFlagPill } from "@/components/TargetCatCell";
 import {
   ArrowDownIcon,
@@ -115,34 +110,6 @@ type InstitutePrediction = {
   } | null;
 };
 
-const percentileFields: [string, string][] = [
-  ["cat_overall", "Overall percentile"],
-  ["varc_percentile", "VARC percentile"],
-  ["dilr_percentile", "DILR percentile"],
-  ["qa_percentile", "QA percentile"],
-];
-
-const markFields: [string, string][] = [
-  ["overall_marks", "Overall marks"],
-  ["varc_marks", "VARC marks"],
-  ["dilr_marks", "DILR marks"],
-  ["qa_marks", "QA marks"],
-];
-
-const academicFields: [string, string][] = [
-  ["class_10_percentage", "Class 10 %"],
-  ["class_12_percentage", "Class 12 %"],
-  ["graduation_percentage", "Graduation %"],
-];
-
-const flagFields: [string, string][] = [
-  ["has_masters", "Masters degree"],
-  ["is_ini", "Institute of national importance"],
-  ["has_diversity_leadership", "Diversity leadership"],
-  ["has_prof_qualification", "Professional qualification"],
-  ["is_non_engg", "Non-engineering background"],
-];
-
 const percentChecks = [
   ["cat_overall", "Overall percentile"],
   ["varc_percentile", "VARC percentile"],
@@ -152,106 +119,6 @@ const percentChecks = [
   ["class_12_percentage", "Class 12 percentage"],
   ["graduation_percentage", "Graduation percentage"],
 ] as const;
-
-function InputField({
-  label,
-  value,
-  onChange,
-  placeholder = "—",
-  type = "number",
-  min = "0",
-  step = "any",
-}: {
-  label: string;
-  value: string | number | null | undefined;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  type?: string;
-  min?: string;
-  step?: string;
-}) {
-  return (
-    <label className="block">
-      <span className="field-label">{label}</span>
-      <input
-        type={type}
-        min={min}
-        step={step}
-        value={value === null || value === undefined ? "" : String(value)}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
-        className="field mt-1.5"
-      />
-    </label>
-  );
-}
-
-function SelectField({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  options: string[];
-  onChange: (value: string) => void;
-}) {
-  return (
-    <label className="block">
-      <span className="field-label">{label}</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="field mt-1.5"
-      >
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {option === "Non_Male" ? "Non-male / female" : option}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-function FlagPills({
-  label,
-  active,
-  onChange,
-}: {
-  label: string;
-  active: boolean;
-  onChange: (next: number) => void;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5">
-      <span className="pr-2 text-[11px] font-semibold leading-4 text-slate-600">{label}</span>
-      <div className="flex shrink-0 rounded-lg bg-slate-100 p-0.5" role="group" aria-label={label}>
-        <button
-          type="button"
-          aria-pressed={active}
-          onClick={() => onChange(1)}
-          className={`inline-flex min-h-8 min-w-11 items-center justify-center rounded-md px-3 py-1.5 text-[10px] font-bold ${
-            active ? "bg-slate-900 text-white shadow-sm" : "text-slate-500 hover:text-slate-800"
-          }`}
-        >
-          Yes
-        </button>
-        <button
-          type="button"
-          aria-pressed={!active}
-          onClick={() => onChange(0)}
-          className={`inline-flex min-h-8 min-w-11 items-center justify-center rounded-md px-3 py-1.5 text-[10px] font-bold ${
-            !active ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"
-          }`}
-        >
-          No
-        </button>
-      </div>
-    </div>
-  );
-}
 
 const CHANCE_CARD_STYLES: Record<string, { text: string; bar: string }> = {
   High: { text: "text-emerald-700", bar: "bg-emerald-500" },
@@ -282,21 +149,38 @@ function getSortOptions(isTarget: boolean): SortOption[] {
       ? [
           {
             value: "targetCat",
-            label: "Lowest target needed",
+            label: "Target CAT score: lowest",
             direction: "asc" as const,
           },
         ]
       : [
           {
             value: "chance",
-            label: "Highest call chance",
+            label: "Call chance: highest",
             direction: "desc" as const,
           },
-          { value: "gdpi", label: "Easiest GD/PI", direction: "asc" as const },
         ]),
-    { value: "fees", label: "Lowest fees", direction: "asc" },
-    { value: "placement", label: "Highest placement", direction: "desc" },
-    { value: "roi", label: "Best ROI", direction: "desc" },
+    {
+      value: "tier",
+      label: "College rank: Tier 1 first",
+      direction: "asc" as const,
+    },
+    {
+      value: "placement",
+      label: "Placement: highest",
+      direction: "desc" as const,
+    },
+    { value: "fees", label: "Fees: lowest", direction: "asc" as const },
+    { value: "roi", label: "ROI: highest", direction: "desc" as const },
+    ...(isTarget
+      ? []
+      : [
+          {
+            value: "gdpi",
+            label: "Easiest GD/PI",
+            direction: "asc" as const,
+          },
+        ]),
   ];
   return common;
 }
@@ -308,77 +192,11 @@ function formatFeesCompact(value: unknown) {
   return formatCurrency(parsed);
 }
 
-function formatJoinedValues(values: unknown[]) {
-  if (values.every((value) => toFiniteNumber(value) === null)) return "N/A";
-  return values.map((value) => formatCompactNumber(value)).join(" / ");
-}
-
 function formatGdpiNeeded(result: InstitutePrediction) {
   if (result.gdpiStatus === "Already meets cutoff") return "Already met";
   if (result.unreachable) return "Unreachable";
   if (result.requiredGdPiPercentage === null) return "N/A";
   return formatPercent(result.requiredGdPiPercentage, 1);
-}
-
-function SummaryItem({
-  label,
-  value,
-  className = "",
-}: {
-  label: string;
-  value: string;
-  className?: string;
-}) {
-  return (
-    <div className={`min-w-0 ${className}`}>
-      <dt className="text-[11px] font-medium leading-4 text-slate-500">
-        {label}
-      </dt>
-      <dd className="mt-0.5 break-words text-[13px] font-bold leading-5 tabular-nums text-slate-950 sm:text-sm">
-        {value}
-      </dd>
-    </div>
-  );
-}
-
-function ProfileSummaryCard({
-  items,
-  isEditing,
-  onToggleMobile,
-  onFocusForm,
-}: {
-  items: { label: string; value: string; className?: string }[];
-  isEditing: boolean;
-  onToggleMobile: () => void;
-  onFocusForm: () => void;
-}) {
-  const buttonBase =
-    "min-h-11 w-full items-center justify-center rounded-xl border border-indigo-300 bg-white px-4 py-2.5 text-sm font-bold text-indigo-700 transition hover:border-indigo-400 hover:bg-indigo-50";
-  return (
-    <Card className="p-5 sm:p-6">
-      <dl className="grid grid-cols-[0.95fr_1.15fr_1fr] gap-x-2.5 gap-y-4 sm:gap-x-3">
-        {items.map((item) => (
-          <SummaryItem key={item.label} {...item} />
-        ))}
-      </dl>
-      <button
-        type="button"
-        onClick={onToggleMobile}
-        aria-controls="profile-details"
-        aria-expanded={isEditing}
-        className={`${buttonBase} mt-5 inline-flex lg:hidden`}
-      >
-        {isEditing ? "Close" : "Edit my details"}
-      </button>
-      <button
-        type="button"
-        onClick={onFocusForm}
-        className={`${buttonBase} mt-5 hidden lg:inline-flex`}
-      >
-        Edit my details
-      </button>
-    </Card>
-  );
 }
 
 function CardMetric({
@@ -460,21 +278,22 @@ function CollegeResultCard({
   return (
     <Card
       as="article"
-      className="reveal-up flex flex-col p-5"
+      className="reveal-up group relative flex flex-col p-5 transition hover:border-indigo-200/80"
       style={{ animationDelay: `${Math.min(index * 45, 180)}ms` }}
     >
+      <Link
+        href={breakdownHref}
+        aria-label={`${index + 1}. ${displayText(
+          result.institute.institute_name,
+        )} — view full breakdown`}
+        className="absolute inset-0 z-10 rounded-[22px]"
+      />
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-base font-black leading-6 tracking-[-0.02em] text-slate-950">
-            <Link
-              href={breakdownHref}
-              aria-label={`${index + 1}. ${displayText(
-                result.institute.institute_name,
-              )} — view full breakdown`}
-              className="underline decoration-indigo-300 decoration-2 underline-offset-4 transition hover:text-indigo-800 hover:decoration-indigo-500"
-            >
+            <span className="underline decoration-indigo-300 decoration-2 underline-offset-4 transition group-hover:text-indigo-800 group-hover:decoration-indigo-500">
               {index + 1}. {displayText(result.institute.institute_name)}
-            </Link>
+            </span>
           </h3>
           <p className="mt-0.5 text-[11px] text-slate-500">
             {displayText(result.institute.tier)} ·{" "}
@@ -625,13 +444,12 @@ export default function Home() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [validation, setValidation] = useState("");
   const [cardSort, setCardSort] = useState("best");
-  const whatIf = useWhatIfProfile(profile);
-  const activeProfile = whatIf.dirty ? whatIf.simulatedProfile : profile;
-  const deferredActiveProfile = useDeferredValue(activeProfile);
-  const resultsActive = showResults || whatIf.dirty;
+  const debouncedProfile = useDebouncedValue(profile, 300);
+  const deferredProfile = useDeferredValue(debouncedProfile);
+  const resultsActive = showResults;
   const liveResults = useMemo(() => {
     if (!resultsActive) return [] as InstitutePrediction[];
-    const ranked = rankInstitutesForStudent(deferredActiveProfile, data, {
+    const ranked = rankInstitutesForStudent(deferredProfile, data, {
       mode,
     }) as InstitutePrediction[];
     if (mode === "target") {
@@ -643,7 +461,7 @@ export default function Home() {
     }
     const reachable = ranked.filter((item) => isReachablePrediction(item));
     return [...reachable].sort(compareHomeRanking).slice(0, 10);
-  }, [resultsActive, deferredActiveProfile, data, mode]);
+  }, [resultsActive, deferredProfile, data, mode]);
   const sortOptions = useMemo(() => getSortOptions(isTarget), [isTarget]);
   const displayedResults = useMemo(() => {
     const selectedOption = sortOptions.find(
@@ -656,53 +474,10 @@ export default function Home() {
       selectedOption.direction,
     ) as InstitutePrediction[];
   }, [liveResults, sortOptions, cardSort]);
-  const summaryItems = useMemo(() => {
-    const source = activeProfile ?? {};
-    const overallPercentile =
-      toFiniteNumber(source.cat_overall) ?? toFiniteNumber(source.cat_percentile);
-    const academics = formatJoinedValues([
-      source.class_10_percentage,
-      source.class_12_percentage,
-      source.graduation_percentage,
-    ]);
-    const sectionals = formatJoinedValues([
-      source.varc_percentile,
-      source.dilr_percentile,
-      source.qa_percentile,
-    ]);
-    const workEx = toFiniteNumber(source.work_ex_months) ?? 0;
-    const workValue = `${formatNumber(workEx, 0)} months`;
-    const category = displayText(source.category, "GEN");
-    const gender =
-      source.gender === "Non_Male"
-        ? "Non-male"
-        : displayText(source.gender, "Male");
-    const stream = displayText(source.academic_stream, "Engineering");
-    const profileLine = `${category}, ${gender}, ${stream}`;
-
-    if (isTarget) {
-      return [
-        { label: "Goal", value: "Find CAT score needed", className: "col-span-3" },
-        { label: "10th / 12th / Grad", value: academics, className: "col-span-2" },
-        { label: "Work experience", value: workValue },
-        { label: "Profile", value: profileLine, className: "col-span-3" },
-      ];
-    }
-
-    return [
-      {
-        label: "CAT percentile",
-        value:
-          overallPercentile === null
-            ? "N/A"
-            : formatCompactNumber(overallPercentile),
-      },
-      { label: "VARC / DILR / QA", value: sectionals },
-      { label: "10th / 12th / Grad", value: academics },
-      { label: "Work experience", value: workValue },
-      { label: "Profile", value: profileLine, className: "col-span-2" },
-    ];
-  }, [activeProfile, isTarget]);
+  const summaryItems = useMemo(
+    () => getProfileSummaryItems(debouncedProfile, isTarget),
+    [debouncedProfile, isTarget],
+  );
 
   const changeMode = (nextMode: string) => {
     if (nextMode === mode) return;
@@ -750,6 +525,22 @@ export default function Home() {
       ?.focus({ preventScroll: true });
   };
 
+  const focusProfileField = (field: string | null | undefined) => {
+    if (!field) return;
+    setEditorOpen(true);
+    window.setTimeout(() => {
+      const target = document.querySelector<HTMLElement>(
+        `#profile-details [data-profile-field="${field}"]`,
+      );
+      if (!target) return;
+      target.scrollIntoView({
+        behavior: scrollBehavior(),
+        block: "center",
+      });
+      target.focus({ preventScroll: true });
+    }, 120);
+  };
+
   useEffect(() => {
     if (!showResults) return;
     window.requestAnimationFrame(() =>
@@ -778,18 +569,12 @@ export default function Home() {
 
   const updateProfile = (patch: Record<string, unknown>) => {
     setProfile(patch);
-    whatIf.reset();
     setValidation("");
   };
 
   const updateNumber = (field: string, value: string) => {
     updateProfile({ [field]: value === "" ? null : Number(value) });
   };
-
-  const hasTargetProfileSignals =
-    ["class_10_percentage", "class_12_percentage", "graduation_percentage"].some(
-      (field) => toFiniteNumber(activeProfile?.[field]) !== null,
-    ) || (toFiniteNumber(activeProfile?.work_ex_months) ?? 0) > 0;
 
   const getTopColleges = () => {
     setValidation("");
@@ -815,18 +600,10 @@ export default function Home() {
         return;
       }
     }
-    whatIf.reset();
     setProfile(profile);
     setEditorOpen(false);
     setShowResults(true);
     void recordPredictorRun();
-  };
-
-  const applySimulation = () => {
-    setProfile(whatIf.simulatedProfile);
-    whatIf.reset();
-    setEditorOpen(false);
-    setShowResults(true);
   };
 
   return (
@@ -922,7 +699,6 @@ export default function Home() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {whatIf.dirty && <StatusPill tone="amber">Preview active</StatusPill>}
               {resultsActive && (
                 <StatusPill tone="emerald">
                   {displayedResults.length} of {liveResults.length} colleges
@@ -939,6 +715,7 @@ export default function Home() {
               isEditing={editorOpen}
               onToggleMobile={handleSummaryToggleMobile}
               onFocusForm={focusProfileForm}
+              onItemClick={focusProfileField}
             />
           </div>
         )}
@@ -949,196 +726,18 @@ export default function Home() {
             resultsActive ? "lg:row-span-3" : "lg:row-span-2"
           } ${resultsActive && !editorOpen ? "hidden lg:block" : ""}`}
         >
-          <Card className="overflow-hidden">
-            <div className="border-b border-slate-100 px-5 py-5 sm:px-6">
-              <h2 className="text-xl font-black tracking-[-0.025em] text-slate-950">
-                Tell us about yourself
-              </h2>
-              <p className="mt-1.5 text-xs leading-5 text-slate-500">
-                Your details save on this device automatically and sync when you sign in.
-              </p>
-              {showSetupPrompt && (
-                <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-[11px] leading-5 text-emerald-900">
-                  <strong className="font-bold">Welcome to CAT Helper.</strong> Add
-                  your CAT scores and academic details here. They will save to your
-                  account so you can use them next time.
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-6 px-5 py-5 sm:px-6">
-              <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-3">
-                <PredictionModeSelect value={mode} onChange={changeMode} />
-              </div>
-              <section>
-                <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                  The basics
-                </h3>
-                <div className="mt-3 grid grid-cols-2 gap-3">
-                  <SelectField
-                    label="Category"
-                    value={String(profile.category ?? "GEN")}
-                    options={["GEN", "OBC", "EWS", "SC", "ST"]}
-                    onChange={(value) => updateProfile({ category: value })}
-                  />
-                  <SelectField
-                    label="Gender"
-                    value={String(profile.gender ?? "Male")}
-                    options={["Male", "Non_Male"]}
-                    onChange={(value) => updateProfile({ gender: value })}
-                  />
-                  <SelectField
-                    label="Academic stream"
-                    value={String(profile.academic_stream ?? "Engineering")}
-                    options={["Engineering", "Commerce", "Arts", "Science", "Other"]}
-                    onChange={(value) => updateProfile({ academic_stream: value })}
-                  />
-                  <SelectField
-                    label="Professional qualification"
-                    value={String(profile.professional_qualification ?? "None")}
-                    options={["None", "CA", "CFA", "CS", "ICWA", "Other"]}
-                    onChange={(value) => updateProfile({ professional_qualification: value })}
-                  />
-                </div>
-              </section>
-
-              {!isTarget && (
-                <>
-                  <section>
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                        CAT percentiles
-                      </h3>
-                      <span className="text-[10px] font-semibold text-indigo-600">
-                        If you have them
-                      </span>
-                    </div>
-                    <div className="mt-3 grid grid-cols-2 gap-3">
-                      {percentileFields.map(([field, label]) => (
-                        <InputField
-                          key={field}
-                          label={label}
-                          value={profile[field] as number | null}
-                          onChange={(value) => updateNumber(field, value)}
-                        />
-                      ))}
-                    </div>
-                  </section>
-
-                  <section>
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                        CAT marks
-                      </h3>
-                      <span className="text-[10px] font-semibold text-indigo-600">
-                        Out of 204
-                      </span>
-                    </div>
-                    <div className="mt-3 grid grid-cols-2 gap-3">
-                      {markFields.map(([field, label]) => (
-                        <InputField
-                          key={field}
-                          label={label}
-                          value={profile[field] as number | null}
-                          onChange={(value) => updateNumber(field, value)}
-                        />
-                      ))}
-                    </div>
-                    <p className="mt-2 text-[11px] leading-5 text-slate-500">
-                      Some colleges use your raw CAT marks instead of percentile. Section
-                      marks also matter where VARC, DILR, and QA are checked separately.
-                    </p>
-                  </section>
-                </>
-              )}
-
-              <section>
-                <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                  School &amp; college marks
-                </h3>
-                <div className="mt-3 grid grid-cols-3 gap-2">
-                  {academicFields.map(([field, label]) => (
-                    <InputField
-                      key={field}
-                      label={label}
-                      value={profile[field] as number | null}
-                      onChange={(value) => updateNumber(field, value)}
-                    />
-                  ))}
-                </div>
-              </section>
-
-              <section>
-                <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                  Work experience
-                </h3>
-                <div className="mt-3">
-                  <InputField
-                    label="Months completed"
-                    value={profile.work_ex_months as number | null}
-                    onChange={(value) => updateNumber("work_ex_months", value)}
-                    placeholder="0"
-                  />
-                </div>
-                <p className="mt-2 text-[11px] leading-5 text-slate-500">
-                  Many colleges give points for full-time work experience. The score
-                  usually rises until about 24 months and then lowers after 36 months.
-                </p>
-              </section>
-
-              <section>
-                <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                  Other details that may add points
-                </h3>
-                <div className="mt-3 space-y-2">
-                  {flagFields.map(([field, label]) => (
-                    <FlagPills
-                      key={field}
-                      label={label}
-                      active={profile[field] === 1}
-                      onChange={(value) => updateProfile({ [field]: value })}
-                    />
-                  ))}
-                </div>
-                <p className="mt-2 text-[11px] leading-5 text-slate-500">
-                  Choose &ldquo;Yes&rdquo; only where it applies to you. Some colleges give
-                  extra points for these.
-                </p>
-              </section>
-
-              {!isTarget && validation && (
-                <InlineAlert tone="warning">{validation}</InlineAlert>
-              )}
-              {isTarget && !hasTargetProfileSignals && (
-                <InlineAlert tone="info" title="More details, better estimate">
-                  You can use this mode without a CAT score. Adding your school marks,
-                  graduation %, work experience, and other details makes the target score
-                  more accurate.
-                </InlineAlert>
-              )}
-              {isTarget && validation && (
-                <InlineAlert tone="warning">{validation}</InlineAlert>
-              )}
-              {profileError && (
-                <InlineAlert tone="warning" title="Profile not synced">
-                  {profileError}
-                </InlineAlert>
-              )}
-
-              <button
-                type="button"
-                onClick={getTopColleges}
-                disabled={loading}
-                className="btn-primary w-full py-3.5 text-sm"
-              >
-                {isTarget ? "Find my target scores" : "See my top 10 colleges"}
-                <ArrowRightIcon className="h-4 w-4" />
-              </button>
-              <p className="-mt-2 text-center text-[10px] leading-4 text-slate-400">
-                For guidance only. This is an early calculator and may not be 100% accurate — always check the latest official rules.
-              </p>
-            </div>
-          </Card>
+          <ProfileEditorCard
+            profile={profile}
+            mode={mode}
+            onChangeMode={changeMode}
+            updateProfile={updateProfile}
+            updateNumber={updateNumber}
+            onSubmit={getTopColleges}
+            submitDisabled={loading}
+            showSetupPrompt={showSetupPrompt}
+            validation={validation}
+            profileError={profileError}
+          />
         </aside>
 
         <section
@@ -1147,16 +746,6 @@ export default function Home() {
           }`}
           aria-label="College matches"
         >
-          <WhatIfPanel
-            simulatedProfile={whatIf.simulatedProfile}
-            dirty={whatIf.dirty}
-            onChange={whatIf.update}
-            onReset={whatIf.reset}
-            onApply={applySimulation}
-            className="mb-4"
-            mode={mode}
-          />
-
           {error && (
             <InlineAlert tone="error" title="College data unavailable" className="mb-4">
               {error}

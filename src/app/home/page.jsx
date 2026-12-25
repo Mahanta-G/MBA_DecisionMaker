@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { useInstituteData } from "@/hooks/useInstituteData";
 import { hasProfileData, useStudentProfile } from "@/hooks/useStudentProfile";
@@ -74,7 +73,6 @@ function AnalyticsCardSkeleton() {
 }
 
 export default function HomeDashboard() {
-  const router = useRouter();
   const { data, loading, error } = useInstituteData();
   const { profile, profileError } = useStudentProfile();
 
@@ -112,16 +110,6 @@ export default function HomeDashboard() {
     );
     return sorted.slice(0, 10);
   }, [data.institutes, predictionById, profileReady]);
-
-  const openAnalytics = (institute) => {
-    const instituteId = institute?.institute_id;
-    if (instituteId === null || instituteId === undefined || instituteId === "") {
-      return;
-    }
-    router.push(
-      `/college-prediction?instituteId=${encodeURIComponent(String(instituteId))}`,
-    );
-  };
 
   return (
     <main className="min-h-screen pb-16">
@@ -258,12 +246,22 @@ export default function HomeDashboard() {
                 ? placementValue(institute, placementYear)
                 : null;
               const stipendYearList = availableStipendYears(institute);
+              const breakdownHref = `/college-prediction?instituteId=${encodeURIComponent(
+                String(institute.institute_id ?? ""),
+              )}`;
               return (
                 <Card
                   key={institute.institute_id}
-                  className="reveal-up flex flex-col p-5"
+                  className="reveal-up group relative flex flex-col p-5 transition hover:border-indigo-200/80"
                   style={{ animationDelay: `${Math.min(index * 45, 160)}ms` }}
                 >
+                  <Link
+                    href={breakdownHref}
+                    aria-label={`View full breakdown for ${displayText(
+                      institute.institute_name,
+                    )}`}
+                    className="absolute inset-0 z-10 rounded-[22px]"
+                  />
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -358,14 +356,10 @@ export default function HomeDashboard() {
                   )}
 
                   <div className="mt-auto pt-4">
-                    <button
-                      type="button"
-                      onClick={() => openAnalytics(institute)}
-                      className="group flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
-                    >
+                    <span className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 transition group-hover:border-indigo-200 group-hover:bg-indigo-50 group-hover:text-indigo-700">
                       <span>See details</span>
                       <ArrowUpRightIcon className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                    </button>
+                    </span>
                   </div>
                 </Card>
               );

@@ -148,6 +148,16 @@ const SORT_ACCESSORS = {
     type: "number",
     get: (item) => latestAvgStipend(item?.institute),
   },
+  tier: {
+    type: "number",
+    get: (item) => {
+      const rawTier = String(item?.institute?.tier ?? "");
+      const match = rawTier.match(/tier\s*([0-9]+(?:\.[0-9]+)?)/i);
+      if (!match) return null;
+      const tierNumber = Number(match[1]);
+      return Number.isFinite(tierNumber) && tierNumber > 0 ? tierNumber : null;
+    },
+  },
   roi: {
     type: "number",
     get: (item) => roiRatioForInstitute(item?.institute),

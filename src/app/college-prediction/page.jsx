@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import {
-  Fragment,
   startTransition,
   useDeferredValue,
   useEffect,
@@ -13,7 +12,7 @@ import {
 import { useInstituteData } from "@/hooks/useInstituteData";
 import { usePredictionMode } from "@/hooks/usePredictionMode";
 import { hasProfileData, useStudentProfile } from "@/hooks/useStudentProfile";
-import { useWhatIfProfile } from "@/hooks/useWhatIfProfile";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useSiteStats } from "@/components/SiteStatsProvider";
 import { rankInstitutesForStudent } from "@/utils/predictorEngine";
 import {
@@ -31,7 +30,11 @@ import TargetScoreBreakdown from "@/components/TargetScoreBreakdown";
 import TargetCatCell from "@/components/TargetCatCell";
 import TargetSectionalsCell from "@/components/TargetSectionalsCell";
 import PredictionModeSelect from "@/components/PredictionModeSelect";
-import WhatIfPanel from "@/components/WhatIfPanel";
+import CollegeSearchInput from "@/components/CollegeSearchInput";
+import ProfileEditorCard from "@/components/ProfileEditorCard";
+import ProfileSummaryCard, {
+  getProfileSummaryItems,
+} from "@/components/ProfileSummaryCard";
 import TableScrollHint, {
   useHorizontalOverflow,
 } from "@/components/TableScrollHint";
@@ -164,6 +167,23 @@ function PredictionResultsCard({
   footerNote,
 }) {
   const { scrollRef, overflowing } = useHorizontalOverflow();
+  const theadRef = useRef(null);
+  const [theadHeight, setTheadHeight] = useState(0);
+
+  useEffect(() => {
+    if (!open) return;
+    const thead = theadRef.current;
+    if (!thead) return;
+    const measure = () =>
+      setTheadHeight(Math.ceil(thead.getBoundingClientRect().height));
+    const frame = window.requestAnimationFrame(measure);
+    const observer = new ResizeObserver(measure);
+    observer.observe(thead);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [open, rows.length, activeColumnKeys.length]);
 
   return (
     <Card className="overflow-hidden">
@@ -230,7 +250,10 @@ function PredictionResultsCard({
                 tabIndex={0}
               >
                 <table className="w-full min-w-[1200px] text-left text-sm">
-                  <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[10px] uppercase tracking-[0.12em] text-slate-500">
+                  <thead
+                    ref={theadRef}
+                    className="sticky top-0 z-30 border-b border-slate-200 bg-slate-50 text-[10px] uppercase tracking-[0.12em] text-slate-500"
+                  >
                     <tr>
                       <SortableHeader
                         label="College"
@@ -252,79 +275,96 @@ function PredictionResultsCard({
                       <th className="px-4 py-3.5 font-bold">More</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {rows.map((item) => {
-                      const rowId = String(item.institute?.institute_id);
-                      const isOpen = expandedId === rowId && Boolean(user);
-                      return (
-                        <Fragment key={rowId}>
-                          <tr
-                            className={`align-top transition ${
-                              isOpen ? "bg-indigo-50/70" : "hover:bg-slate-50/70"
-                            }`}
-                          >
-                            <td className="px-4 py-4">
-                              <p className="font-bold text-slate-900">
-                                {displayText(item.institute?.institute_name)}
-                              </p>
-                              <p className="mt-1 text-[11px] text-slate-500">
-                                {displayText(item.institute?.tier)} ·{" "}
-                                {displayText(item.institute?.location)}
-                              </p>
+                  {rows.map((item) => {
+                    const rowId = String(item.institute?.institute_id);
+                    const isOpen = expandedId === rowId && Boolean(user);
+                    const rowLabel = displayText(item.institute?.institute_name);
+                    return (
+                      <tbody key={rowId} className="divide-y divide-slate-100">
+                        <tr
+                          tabIndex={authLoading ? -1 : 0}
+                          onClick={() => onBreakdownToggle(item)}
+                          onKeyDown={(event) => {
+                            if (event.target !== event.currentTarget) return;
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              onBreakdownToggle(item);
+                            }
+                          }}
+                          aria-expanded={isOpen}
+                          aria-controls={`breakdown-${rowId}`}
+                          style={
+                            isOpen
+                              ? { top: `${theadHeight || 45}px` }
+                              : undefined
+                          }
+                          title={
+                            authLoading
+                              ? "Checking your session…"
+                              : !user
+                                ? "Sign in to see the full breakdown"
+                                : isOpen
+                                  ? "Hide details"
+                                  : "See full details"
+                          }
+                          className={`align-top outline-none transition ${
+                            authLoading
+                              ? "cursor-wait opacity-70"
+                              : "cursor-pointer"
+                          } ${
+                            isOpen
+                              ? "sticky z-20 bg-white shadow-[0_1px_0_0_rgba(12,107,99,0.12),0_14px_28px_-26px_rgba(12,107,99,0.55)]"
+                              : "hover:bg-slate-50/70 focus-visible:bg-slate-50/70"
+                          }`}
+                        >
+                          <td className="px-4 py-4">
+                            <p className="font-bold text-slate-900">
+                              {rowLabel}
+                            </p>
+                            <p className="mt-1 text-[11px] text-slate-500">
+                              {displayText(item.institute?.tier)} ·{" "}
+                              {displayText(item.institute?.location)}
+                            </p>
+                          </td>
+                          {activeColumnKeys.map((key) => (
+                            <td key={key} className="px-4 py-4">
+                              {columnConfigs[key].render(item)}
                             </td>
-                            {activeColumnKeys.map((key) => (
-                              <td key={key} className="px-4 py-4">
-                                {columnConfigs[key].render(item)}
-                              </td>
-                            ))}
-                            <td className="px-4 py-4">
-                              <button
-                                type="button"
-                                onClick={() => onBreakdownToggle(item)}
-                                disabled={authLoading}
-                                title={
-                                  authLoading
-                                    ? "Checking your session…"
-                                    : !user
-                                      ? "Sign in to see the full breakdown"
-                                      : isOpen
-                                        ? "Hide details"
-                                        : "See full details"
-                                }
-                                className="btn-ghost whitespace-nowrap disabled:cursor-wait disabled:opacity-50"
-                                aria-expanded={isOpen}
-                                aria-controls={`breakdown-${rowId}`}
-                              >
-                                {authLoading
-                                  ? "Checking…"
-                                  : isOpen
-                                    ? "Hide"
-                                    : isTarget
-                                      ? "See details"
-                                      : "See details"}
-                              </button>
+                          ))}
+                          <td className="px-4 py-4">
+                            <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold text-indigo-700">
+                              {authLoading
+                                ? "Checking…"
+                                : isOpen
+                                  ? "Hide"
+                                  : "See details"}
+                              <ChevronDownIcon
+                                className={`h-3.5 w-3.5 transition-transform ${
+                                  isOpen ? "rotate-180" : ""
+                                }`}
+                              />
+                            </span>
+                          </td>
+                        </tr>
+                        {isOpen && (
+                          <tr id={`breakdown-${rowId}`} className="bg-indigo-50/40">
+                            <td
+                              colSpan={activeColumnKeys.length + 2}
+                              className="px-4 py-5"
+                            >
+                              <div className="reveal-up rounded-2xl border-2 border-indigo-300 bg-white p-4 shadow-[0_24px_60px_-24px_rgba(12, 107, 99,0.65)] ring-4 ring-indigo-100/80">
+                                {isTarget ? (
+                                  <TargetScoreBreakdown result={item} />
+                                ) : (
+                                  <ScoreBreakdown result={item} />
+                                )}
+                              </div>
                             </td>
                           </tr>
-                          {isOpen && (
-                            <tr id={`breakdown-${rowId}`} className="bg-indigo-50/40">
-                              <td
-                                colSpan={activeColumnKeys.length + 2}
-                                className="px-4 py-5"
-                              >
-                                <div className="reveal-up rounded-2xl border-2 border-indigo-300 bg-white p-4 shadow-[0_24px_60px_-24px_rgba(12, 107, 99,0.65)] ring-4 ring-indigo-100/80">
-                                  {isTarget ? (
-                                    <TargetScoreBreakdown result={item} />
-                                  ) : (
-                                    <ScoreBreakdown result={item} />
-                                  )}
-                                </div>
-                              </td>
-                            </tr>
-                          )}
-                        </Fragment>
-                      );
-                    })}
-                  </tbody>
+                        )}
+                      </tbody>
+                    );
+                  })}
                 </table>
               </div>
               {footerNote && (
@@ -341,7 +381,13 @@ function PredictionResultsCard({
 }
 
 export default function CollegePrediction() {
-  const { profile, setProfile, user, loading: authLoading } = useStudentProfile();
+  const {
+    profile,
+    setProfile,
+    user,
+    loading: authLoading,
+    profileError,
+  } = useStudentProfile();
   const { data, loading, error } = useInstituteData();
   const { mode, setMode } = usePredictionMode();
   const { recordPredictorRun } = useSiteStats();
@@ -364,11 +410,36 @@ export default function CollegePrediction() {
   const [deepLink, setDeepLink] = useState(null);
   const [eligibleTableOpen, setEligibleTableOpen] = useState(true);
   const [ineligibleTableOpen, setIneligibleTableOpen] = useState(false);
+  const [profileEditorOpen, setProfileEditorOpen] = useState(false);
   const deepLinkHandled = useRef(false);
-  const whatIf = useWhatIfProfile(profile);
-  const activeProfile = whatIf.dirty ? whatIf.simulatedProfile : profile;
-  const deferredActiveProfile = useDeferredValue(activeProfile);
+  const debouncedProfile = useDebouncedValue(profile, 300);
+  const deferredProfile = useDeferredValue(debouncedProfile);
   const deferredSearch = useDeferredValue(search);
+  const summaryItems = useMemo(
+    () => getProfileSummaryItems(profile, isTarget),
+    [profile, isTarget],
+  );
+  const updateProfile = (patch) => setProfile(patch);
+  const updateNumber = (field, value) =>
+    setProfile({ [field]: value === "" ? null : Number(value) });
+  const focusProfileField = (field) => {
+    if (!field) return;
+    setProfileEditorOpen(true);
+    window.setTimeout(() => {
+      const target = document.querySelector(
+        `#profile-details [data-profile-field="${field}"]`,
+      );
+      if (!target) return;
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      target.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "center",
+      });
+      target.focus({ preventScroll: true });
+    }, 120);
+  };
   const activeColumnOptions = isTarget
     ? TARGET_COLUMN_OPTIONS
     : ACTUAL_COLUMN_OPTIONS;
@@ -384,7 +455,7 @@ export default function CollegePrediction() {
   }, [loading, authLoading, recordPredictorRun]);
 
   const { results, ineligibleResults } = useMemo(() => {
-    const ranked = rankInstitutesForStudent(deferredActiveProfile, data, { mode });
+    const ranked = rankInstitutesForStudent(deferredProfile, data, { mode });
     const eligible = [];
     const ineligible = [];
 
@@ -409,7 +480,7 @@ export default function CollegePrediction() {
     });
 
     return { results: eligible, ineligibleResults: ineligible };
-  }, [deferredActiveProfile, data, mode]);
+  }, [deferredProfile, data, mode]);
 
   const ineligibleTableItems = useMemo(
     () =>
@@ -837,8 +908,8 @@ export default function CollegePrediction() {
 
   const hasTargetProfileSignals =
     ["class_10_percentage", "class_12_percentage", "graduation_percentage"].some(
-      (field) => toFiniteNumber(activeProfile?.[field]) !== null,
-    ) || (toFiniteNumber(activeProfile?.work_ex_months) ?? 0) > 0;
+      (field) => toFiniteNumber(profile?.[field]) !== null,
+    ) || (toFiniteNumber(profile?.work_ex_months) ?? 0) > 0;
 
   const tableFooterNote = isTarget ? (
     <>
@@ -879,10 +950,10 @@ export default function CollegePrediction() {
 
       <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
         <MethodologyNotice className="mb-5" />
-        {!isTarget && !hasProfileData(activeProfile) && (
+        {!isTarget && !hasProfileData(profile) && (
           <InlineAlert tone="warning" title="Add your CAT scores to see a realistic result" className="mb-5">
             Call chances need at least your CAT percentile or marks. Update your
-            details with the button above, or try the What-If panel below.
+            details with the button above or open Change my details below.
           </InlineAlert>
         )}
         {isTarget && !hasTargetProfileSignals && (
@@ -907,16 +978,18 @@ export default function CollegePrediction() {
             />
           </div>
           <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-            <label className="block lg:col-span-2">
-              <span className="field-label">Search</span>
-              <input
-                type="search"
+            <div className="block lg:col-span-2">
+              <label htmlFor="prediction-search" className="field-label">
+                Search
+              </label>
+              <CollegeSearchInput
+                inputId="prediction-search"
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={setSearch}
+                institutes={data.institutes}
                 placeholder="College, city, or tier…"
-                className="field mt-1.5"
               />
-            </label>
+            </div>
             <Filter label="Tier" value={tier} options={tiers} onChange={setTier} />
             <Filter
               label="Location"
@@ -965,7 +1038,6 @@ export default function CollegePrediction() {
                   {ineligibleResults.length} not eligible
                 </StatusPill>
               )}
-              {whatIf.dirty && <StatusPill tone="amber">Preview active</StatusPill>}
             </div>
             <button type="button" onClick={reset} className="btn-ghost">
               Clear filters
@@ -973,18 +1045,32 @@ export default function CollegePrediction() {
           </div>
         </Card>
 
-        <WhatIfPanel
-          simulatedProfile={whatIf.simulatedProfile}
-          dirty={whatIf.dirty}
-          onChange={whatIf.update}
-          onReset={whatIf.reset}
-          onApply={() => {
-            setProfile(whatIf.simulatedProfile);
-            whatIf.reset();
-          }}
-          className="mt-4"
-          mode={mode}
-        />
+        <div id="profile-details" className="mt-4 scroll-mt-24 space-y-4">
+          <ProfileSummaryCard
+            items={summaryItems}
+            isEditing={profileEditorOpen}
+            onToggleMobile={() => setProfileEditorOpen((open) => !open)}
+            onFocusForm={() => setProfileEditorOpen(true)}
+            onItemClick={focusProfileField}
+            singleToggle
+          />
+
+          {profileEditorOpen && (
+            <div className="reveal-up">
+              <ProfileEditorCard
+                profile={profile}
+                mode={mode}
+                onChangeMode={changeMode}
+                updateProfile={updateProfile}
+                updateNumber={updateNumber}
+                onSubmit={() => setProfileEditorOpen(false)}
+                submitLabel="Done editing"
+                showModeSelect={false}
+                profileError={profileError}
+              />
+            </div>
+          )}
+        </div>
 
         {!loading && (filtered.length > 0 || filteredIneligible.length > 0) && (
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2">

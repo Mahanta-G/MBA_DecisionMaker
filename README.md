@@ -34,7 +34,7 @@ Every prediction exposes the weights, slabs, diversity points, and cutoff year b
 
 | Page | What it's for |
 | --- | --- |
-| [Calculator & profile](https://cat-helper.kaitoo.workers.dev/) | Enter your profile, see your top 10 colleges, and test score changes in the What-If simulator |
+| [Calculator & profile](https://cat-helper.kaitoo.workers.dev/) | Enter your profile and browse your top 10 colleges in mobile-friendly result cards with a summary editor |
 | [Dashboard](https://cat-helper.kaitoo.workers.dev/home) | Saved programme cards with placement, fees, cutoff, and ROI analytics |
 | [College Predictor](https://cat-helper.kaitoo.workers.dev/college-prediction) | Search, filter, sort, and customise columns across every covered B-school |
 | [CAT 2026 Insights](https://cat-helper.kaitoo.workers.dev/insights) | Key weight and stage changes for the 2026 cycle across top B-schools |
@@ -56,10 +56,11 @@ Every prediction exposes the weights, slabs, diversity points, and cutoff year b
 - CAT percentile / marks, sectionals, academics, work experience, category, gender, stream, and diversity inputs.
 - Ranked institute list with **call chance**, **eligibility**, **PI score vs cutoff**, **required GD/PI**, **difficulty**, fees, and placement data.
 - Expand any prediction to inspect the full weighted breakdown.
-- **What-if simulator** to test score changes without touching the saved profile. Apply the simulation only when ready.
+- **Change my details** summary card: edit scores inline with live debounced recalculation, without losing the results list.
 
 ### Prediction explorer
-- Search and filter by tier, location, eligibility, and chance.
+- Search with college suggestions, and filter by tier, location, eligibility, and chance.
+- Click anywhere on a row to open its breakdown; the expanded row stays pinned under the table header while you scroll, and the section/academic minimums appear alongside the key cutoffs.
 - Sort any visible column ascending or descending.
 - Customisable table columns — Institute stays pinned, and at least one data column remains visible.
 - Compact breakdown cards with latest cutoff year and GD/PI target.

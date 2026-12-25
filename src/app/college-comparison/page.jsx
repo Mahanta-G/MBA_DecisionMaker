@@ -386,7 +386,7 @@ export default function CollegeComparison() {
         }
       >
         <div
-          className="mt-6 flex gap-2 overflow-x-auto pb-1 thin-scrollbar"
+          className="mt-5 -mx-2 flex gap-2 overflow-x-auto p-2 thin-scrollbar"
           role="tablist"
           aria-label="Comparison tabs"
         >

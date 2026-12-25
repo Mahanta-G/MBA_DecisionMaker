@@ -172,6 +172,7 @@ export default function Login() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [googleError, setGoogleError] = useState("");
   const usernameCheckId = useRef(0);
+  const googleAuthInFlight = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -215,15 +216,25 @@ export default function Login() {
     if (params.get("oauth_error") !== "1") return;
     const timer = window.setTimeout(() => {
       setGoogleError(
-        "Google sign-in was cancelled or could not be completed. Please try again or use email.",
+        "Google sign-in could not be completed or the sign-in link expired. Please try again or use email.",
       );
     }, 0);
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete("oauth_error");
+    window.history.replaceState(
+      null,
+      "",
+      `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`,
+    );
     return () => window.clearTimeout(timer);
   }, []);
 
   const startGoogleAuth = async () => {
+    if (googleAuthInFlight.current) return;
+    googleAuthInFlight.current = true;
     setGoogleError("");
     if (!supabase) {
+      googleAuthInFlight.current = false;
       setGoogleError(
         "Google sign-in is not available right now. Please use email instead.",
       );
@@ -233,6 +244,7 @@ export default function Login() {
     setGoogleLoading(true);
     const providerStatus = await getGoogleProviderStatus();
     if (providerStatus !== "enabled") {
+      googleAuthInFlight.current = false;
       setGoogleError(
         providerStatus === "disabled"
           ? "Google sign-in is not enabled yet. Please use email for now."
@@ -248,13 +260,17 @@ export default function Login() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          // Return to the site root (Site URL) so the proxy can route the
+          // callback or clean OAuth error params even if /auth/callback is not
+          // explicitly listed as a redirect URL.
+          redirectTo: window.location.origin,
           queryParams: { prompt: "select_account" },
         },
       });
       if (error) throw error;
     } catch (error) {
       console.error("Google sign-in could not start:", error?.message);
+      googleAuthInFlight.current = false;
       setOAuthNextCookie(null);
       setGoogleError(
         "Google sign-in could not start right now. Please try again or use email.",
