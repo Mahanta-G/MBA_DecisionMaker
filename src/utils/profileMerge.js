@@ -1,13 +1,19 @@
 import { getWriteClient } from "@/utils/serverSupabase";
+import { PROFILE_DETAIL_COLUMNS } from "@/utils/profileData";
 
-const SKIP_KEYS = new Set([
+const PROFILE_MERGE_FIELDS = [
+  "category",
+  "gender",
+  "academic_stream",
+  "professional_qualification",
+  ...PROFILE_DETAIL_COLUMNS,
+];
+const PROFILE_MERGE_SELECT = [
   "user_id",
   "username",
   "email",
-  "full_name",
-  "created_at",
-  "updated_at",
-]);
+  ...PROFILE_MERGE_FIELDS,
+].join(",");
 
 function shouldAdoptValue(current, incoming) {
   if (incoming === null || incoming === undefined || incoming === "") {
@@ -31,6 +37,10 @@ function normalizeEmail(value) {
   return typeof value === "string" ? value.trim().toLowerCase() : "";
 }
 
+function escapeLikePattern(value) {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
 /**
  * Merge profile fields from other rows that share the same email into the
  * current auth user's profile. Existing values on the current row win; missing
@@ -39,10 +49,9 @@ function normalizeEmail(value) {
 export function mergeProfileRows(currentRow, otherRows, userId, email) {
   const merged = { ...(currentRow ?? { user_id: userId }) };
   for (const row of otherRows) {
-    for (const [key, value] of Object.entries(row)) {
-      if (SKIP_KEYS.has(key)) continue;
-      if (shouldAdoptValue(merged[key], value)) {
-        merged[key] = value;
+    for (const field of PROFILE_MERGE_FIELDS) {
+      if (shouldAdoptValue(merged[field], row?.[field])) {
+        merged[field] = row[field];
       }
     }
   }
@@ -67,8 +76,8 @@ export async function mergeSameEmailProfiles(user) {
 
   const { data, error } = await admin
     .from("user_profiles")
-    .select("*")
-    .ilike("email", email);
+    .select(PROFILE_MERGE_SELECT)
+    .ilike("email", escapeLikePattern(email));
   if (error) return { merged: false, error };
 
   const rows = (Array.isArray(data) ? data : []).filter(

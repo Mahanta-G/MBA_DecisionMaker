@@ -52,12 +52,9 @@ export function getWriteClient() {
 
   if (!warnedMissingServiceKey) {
     warnedMissingServiceKey = true;
-    console.warn(
-      "[server-supabase] SUPABASE_SERVICE_ROLE_KEY / SUPABASE_SECRET_KEY is not set; using the public key as a transitional fallback.",
+    console.error(
+      "[server-supabase] SUPABASE_SERVICE_ROLE_KEY / SUPABASE_SECRET_KEY is not set; refusing to use the public key for server writes.",
     );
   }
-
-  if (!supabaseUrl || !publicKey) return null;
-  if (!publicClient) publicClient = createServerClient(publicKey);
-  return publicClient;
+  return null;
 }

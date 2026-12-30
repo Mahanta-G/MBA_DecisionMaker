@@ -197,20 +197,6 @@ export function randomInstituteIds(institutes, count, seed) {
   return shuffled.slice(0, Math.max(0, count)).map((item) => String(item.institute_id));
 }
 
-export function randomInstituteSets(institutes, setCount, setSize, seed) {
-  const shuffled = shuffleWithSeed(institutes, seed);
-  if (!shuffled.length) return [];
-  return Array.from({ length: Math.max(0, setCount) }, (_, setIndex) => {
-    const ids = [];
-    for (let slot = 0; slot < setSize; slot += 1) {
-      const item = shuffled[(setIndex * setSize + slot) % shuffled.length];
-      const id = String(item.institute_id);
-      if (!ids.includes(id)) ids.push(id);
-    }
-    return ids;
-  });
-}
-
 export function roiForInstitute(institute) {
   const fees = toFiniteNumber(institute?.fees);
   const average = latestAvgStipend(institute);

@@ -6,6 +6,18 @@ export const TEST_ACCOUNT = {
 };
 export const TEST_AUTH_EVENT = "cat-helper-test-auth";
 
+function isLocalTestEnvironment() {
+  if (typeof window === "undefined") return false;
+  const hostname = String(window.location.hostname ?? "").toLowerCase();
+  return (
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname === "::1" ||
+    hostname === "[::1]" ||
+    hostname.endsWith(".localhost")
+  );
+}
+
 const TEST_USER = Object.freeze({
   id: "00000000-0000-4000-8000-000000000001",
   email: "kaito@test.local",
@@ -84,6 +96,7 @@ function readTestAccount() {
 }
 
 export function isTestCredentials(identifier, password) {
+  if (!isLocalTestEnvironment()) return false;
   const account = readTestAccount();
   return (
     String(identifier ?? "").trim().toLowerCase() ===
@@ -93,7 +106,7 @@ export function isTestCredentials(identifier, password) {
 }
 
 export function writeTestUser() {
-  if (!hasWindow()) return null;
+  if (!hasWindow() || !isLocalTestEnvironment()) return null;
   try {
     window.localStorage.setItem(TEST_USER_STORAGE_KEY, "1");
   } catch {
@@ -103,7 +116,7 @@ export function writeTestUser() {
 }
 
 export function readTestUser() {
-  if (!hasWindow()) return null;
+  if (!hasWindow() || !isLocalTestEnvironment()) return null;
   try {
     return window.localStorage.getItem(TEST_USER_STORAGE_KEY) === "1"
       ? buildTestUser()
@@ -123,6 +136,7 @@ export function clearTestUser() {
 }
 
 export function updateTestProfile({ username, display_name } = {}) {
+  if (!isLocalTestEnvironment()) return null;
   const next = { ...readTestOverrides() };
   if (username !== undefined) next.username = String(username).trim();
   if (display_name !== undefined) {
@@ -133,6 +147,7 @@ export function updateTestProfile({ username, display_name } = {}) {
 }
 
 export function updateTestPassword(password) {
+  if (!isLocalTestEnvironment()) return TEST_ACCOUNT;
   const next = {
     ...readTestOverrides(),
     password: String(password ?? ""),
