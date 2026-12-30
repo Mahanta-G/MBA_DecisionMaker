@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Card,
   DifficultyBadge,
@@ -17,7 +17,11 @@ import MultiAttributeChart from "@/components/comparison/MultiAttributeChart";
 import PieChart from "@/components/comparison/PieChart";
 import RoiBadge from "@/components/comparison/RoiBadge";
 import SingleValueChart from "@/components/comparison/SingleValueChart";
-import { GridIcon } from "@/components/icons";
+import {
+  ChevronDownIcon,
+  GridIcon,
+  SlidersIcon,
+} from "@/components/icons";
 import {
   COMPARISON_METRICS,
   COMPARISON_TABLE_METRICS,
@@ -35,6 +39,9 @@ const ROI_METRICS = new Set([
   "avg_stipend_trend",
   "median_stipend_trend",
 ]);
+
+const ALL_TABLE_METRIC_KEYS = Object.keys(COMPARISON_TABLE_METRICS);
+const ALL_CHART_METRIC_KEYS = Object.keys(COMPARISON_METRICS);
 
 function SegmentedButton({ active, disabled, title, children, onClick }) {
   return (
@@ -60,117 +67,146 @@ function SegmentedButton({ active, disabled, title, children, onClick }) {
 function MultiAttributeComparisonTable({ colleges, predictionById, metricKeys }) {
   const { scrollRef, overflowing } = useHorizontalOverflow();
 
-  if (colleges.length < 2 || metricKeys.length === 0) {
+  const columns = metricKeys
+    .map((key) => {
+      if (key === "roi") {
+        return {
+          key,
+          label: "ROI",
+          title: "Return on investment (stipend ÷ fees)",
+          render: (institute) => {
+            const roi = roiForInstitute(institute);
+            return roi.ratio === null
+              ? "N/A"
+              : `${formatNumber(roi.ratio, 2)}×`;
+          },
+        };
+      }
+
+      if (key === "difficulty") {
+        return {
+          key,
+          label: "Difficulty",
+          title: "Difficulty tier",
+          render: (institute) => {
+            const prediction = predictionById.get(
+              String(institute.institute_id),
+            );
+            return prediction ? (
+              <DifficultyBadge
+                tier={prediction.difficultyTier}
+                status={prediction.gdpiStatus}
+                percentage={prediction.requiredGdPiPercentage}
+              />
+            ) : (
+              "N/A"
+            );
+          },
+        };
+      }
+
+      const config = COMPARISON_TABLE_METRICS[key] ?? COMPARISON_METRICS[key];
+      if (!config) return null;
+
+      return {
+        key,
+        label: config.shortLabel ?? config.label,
+        title: config.label,
+        render: (institute) => {
+          if (config.kind === "multi") {
+            return (
+              <span className="block space-y-0.5 text-[11px] leading-4 tabular-nums">
+                {COMPARISON_YEARS.map((year) => (
+                  <span
+                    key={year}
+                    className="flex items-center justify-between gap-2"
+                  >
+                    <span className="font-semibold text-slate-400">
+                      {year}
+                    </span>
+                    <span className="font-semibold text-slate-700">
+                      {config.format(institute[`${config.key}_${year}`])}
+                    </span>
+                  </span>
+                ))}
+              </span>
+            );
+          }
+          const prediction = predictionById.get(
+            String(institute.institute_id),
+          );
+          const value = metricValue(institute, prediction, key);
+          return value === null ? "N/A" : config.format(value);
+        },
+      };
+    })
+    .filter(Boolean);
+
+  if (colleges.length === 0 || columns.length === 0) {
     return (
       <EmptyState
         icon={<GridIcon className="h-6 w-6" />}
-        title="Choose at least two colleges and a few details to compare"
-        description="Pick two or more colleges and one or more details. The table view shows all of them side by side."
+        title="Choose a college and at least one attribute"
+        description="Pick a college above and open the attributes filter to choose what to compare."
       />
     );
   }
 
-  const rows = [];
-  metricKeys.forEach((key) => {
-    if (key === "roi") {
-      rows.push({
-        key,
-        label: "Return on investment (stipend ÷ fees)",
-        render: (institute) => {
-          const roi = roiForInstitute(institute);
-          return roi.ratio === null ? "N/A" : `${formatNumber(roi.ratio, 2)}×`;
-        },
-      });
-      return;
-    }
-
-    if (key === "difficulty") {
-      rows.push({
-        key,
-        label: "Difficulty tier",
-        render: (institute) => {
-          const prediction = predictionById.get(String(institute.institute_id));
-          return prediction ? (
-            <DifficultyBadge
-              tier={prediction.difficultyTier}
-              status={prediction.gdpiStatus}
-              percentage={prediction.requiredGdPiPercentage}
-            />
-          ) : (
-            "N/A"
-          );
-        },
-      });
-      return;
-    }
-
-    const config = COMPARISON_TABLE_METRICS[key] ?? COMPARISON_METRICS[key];
-    if (!config) return;
-
-    if (config.kind === "multi") {
-      COMPARISON_YEARS.forEach((year) => {
-        rows.push({
-          key: `${key}-${year}`,
-          label: `${config.label} ${year}`,
-          render: (institute) => config.format(institute[`${config.key}_${year}`]),
-        });
-      });
-      return;
-    }
-
-    rows.push({
-      key,
-      label: config.label,
-      render: (institute) => {
-        const prediction = predictionById.get(String(institute.institute_id));
-        const value = metricValue(institute, prediction, key);
-        return value === null ? "N/A" : config.format(value);
-      },
-    });
-  });
-
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200">
       <TableScrollHint show={overflowing}>
-        Swipe or scroll left or right to compare all colleges
+        Swipe or scroll left or right to compare colleges and attributes
       </TableScrollHint>
       <div
         ref={scrollRef}
-        className="overflow-x-auto thin-scrollbar"
+        className="max-h-[70vh] overflow-auto thin-scrollbar"
         role="region"
         aria-label="Custom comparison table"
         tabIndex={0}
       >
-        <table className="w-full min-w-[680px] text-left text-xs">
-        <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-400">
-          <tr>
-            <th className="sticky left-0 z-10 min-w-44 border-r border-slate-200 bg-slate-50 px-3 py-2">
-              Attribute
-            </th>
-            {colleges.map((institute) => (
-              <th key={institute.institute_id} className="min-w-36 px-3 py-2 text-left">
-                {displayText(institute.institute_name)}
+        <table className="w-full min-w-[760px] border-collapse text-left text-xs">
+          <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-400">
+            <tr>
+              <th className="sticky left-0 top-0 z-30 min-w-56 border-b border-r border-slate-200 bg-slate-50 px-3 py-3 text-left">
+                College
               </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {rows.map((row) => (
-            <tr key={row.key} className="group">
-              <th className="sticky left-0 z-10 border-r border-slate-100 bg-white px-3 py-2 text-left font-bold text-slate-600 group-hover:bg-slate-50">
-                {row.label}
-              </th>
-              {colleges.map((institute) => (
-                <td
-                  key={institute.institute_id}
-                  className="px-3 py-2 text-slate-600 group-hover:bg-slate-50/60"
+              {columns.map((column) => (
+                <th
+                  key={column.key}
+                  title={column.title}
+                  className="sticky top-0 z-20 min-w-[144px] border-b border-slate-200 bg-slate-50 px-3 py-3 align-bottom text-left text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500"
                 >
-                  {row.render(institute)}
-                </td>
+                  {column.label}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {colleges.map((institute) => (
+              <tr key={institute.institute_id} className="group">
+                <th
+                  scope="row"
+                  className="sticky left-0 z-10 border-r border-slate-100 bg-white px-3 py-3 text-left align-top group-hover:bg-slate-50"
+                >
+                  <p className="text-xs font-black leading-4 tracking-[-0.01em] text-slate-900">
+                    {displayText(institute.institute_name)}
+                  </p>
+                  <p className="mt-1 text-[10px] font-semibold text-slate-500">
+                    {displayText(institute.tier)} ·{" "}
+                    {displayText(institute.location)}
+                  </p>
+                </th>
+                {columns.map((column) => (
+                  <td
+                    key={column.key}
+                    className="px-3 py-3 align-top text-slate-700 group-hover:bg-slate-50/60"
+                  >
+                    {column.render(institute)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
         </table>
       </div>
     </div>
@@ -187,14 +223,38 @@ export default function CustomComparisonPanel({
   onRemove,
 }) {
   const [seedState, setSeedState] = useState(seed);
-  const [selection, setSelection] = useState([]);
-  const [metrics, setMetrics] = useState(["fees"]);
-  const [chart, setChart] = useState("bar");
+  const [selection, setSelection] = useState(null);
+  const [metrics, setMetrics] = useState(ALL_TABLE_METRIC_KEYS);
+  const [chart, setChart] = useState("table");
   const [multiInstituteMetric, setMultiInstituteMetric] = useState("fees");
+  const [attributeMenuOpen, setAttributeMenuOpen] = useState(false);
+  const attributeMenuId = useId();
+  const attributeMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!attributeMenuOpen) return undefined;
+    const handlePointerDown = (event) => {
+      if (
+        attributeMenuRef.current &&
+        !attributeMenuRef.current.contains(event.target)
+      ) {
+        setAttributeMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setAttributeMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [attributeMenuOpen]);
 
   const ids = useMemo(
     () =>
-      selection.length
+      selection !== null
         ? selection
         : randomInstituteIds(institutes, 3, seedState),
     [selection, institutes, seedState],
@@ -204,60 +264,99 @@ export default function CustomComparisonPanel({
     [ids, instituteById],
   );
   const singleInstitute = colleges.length === 1;
-  const chartableSelected = metrics.filter((key) => COMPARISON_METRICS[key]);
-  const tableSelected = metrics.filter((key) => COMPARISON_TABLE_METRICS[key]);
+  const tooManyForCharts = colleges.length >= 3;
+  const effectiveChart = tooManyForCharts ? "table" : chart;
+  const isTable = effectiveChart === "table";
+  const isMultiCollegeChart = !isTable && !singleInstitute;
+
+  const tableMetrics = useMemo(() => {
+    const selected = ALL_TABLE_METRIC_KEYS.filter((key) =>
+      metrics.includes(key),
+    );
+    return selected.length ? selected : ["fees"];
+  }, [metrics]);
+  const chartableSelected = useMemo(
+    () => ALL_CHART_METRIC_KEYS.filter((key) => metrics.includes(key)),
+    [metrics],
+  );
   const chartableForCharts = singleInstitute
     ? chartableSelected.length
       ? chartableSelected
       : ["fees"]
-    : [COMPARISON_METRICS[multiInstituteMetric] ? multiInstituteMetric : "fees"];
-  const effectiveMetrics =
-    chart === "table"
-      ? tableSelected.length
-        ? tableSelected
-        : ["fees"]
-      : chartableForCharts;
+    : [
+        COMPARISON_METRICS[multiInstituteMetric]
+          ? multiInstituteMetric
+          : "fees",
+      ];
+  const effectiveMetrics = isTable ? tableMetrics : chartableForCharts;
   const metricConfigs = effectiveMetrics.map(
     (key) => COMPARISON_TABLE_METRICS[key] ?? COMPARISON_METRICS[key],
   );
   const metricConfig = metricConfigs[0];
   const chartMetricConfig = COMPARISON_METRICS[chartableForCharts[0]];
+  const activeChartMetricKey = isMultiCollegeChart
+    ? chartableForCharts[0]
+    : null;
   const linePossible =
     chartableForCharts.length > 1 || Boolean(chartMetricConfig?.supportsLine);
   const piePossible =
     singleInstitute &&
     chartableForCharts.length === 1 &&
     chartableForCharts[0] === "intake_diversity";
-  const pieReason = !singleInstitute
-    ? "Pie charts show one college's intake mix. Choose a single college."
-    : chartableForCharts.length !== 1
-      ? "Pie charts show one share-of-total metric at a time. Select only Diversity intake."
-      : "Pie chart is only available for the Diversity intake metric.";
-  const lineReason =
-    chartableForCharts.length > 1
+  const chartLimitReason =
+    "Charts work with one or two colleges. Three or more colleges are shown in the table.";
+  const pieReason = tooManyForCharts
+    ? chartLimitReason
+    : !singleInstitute
+      ? "Pie charts show one college's intake mix. Choose a single college."
+      : chartableForCharts.length !== 1
+        ? "Pie charts show one share-of-total metric at a time. Select only Diversity intake."
+        : "Pie chart is only available for the Diversity intake metric.";
+  const lineReason = tooManyForCharts
+    ? chartLimitReason
+    : chartableForCharts.length > 1
       ? ""
       : chartMetricConfig?.reason || "Line chart is not available for this metric.";
   const showRoi =
-    chart !== "pie" &&
-    chart !== "table" &&
+    effectiveChart !== "pie" &&
+    effectiveChart !== "table" &&
     effectiveMetrics.some((key) => ROI_METRICS.has(key));
 
+  const attributeButtonLabel = isTable
+    ? tableMetrics.length === ALL_TABLE_METRIC_KEYS.length
+      ? "Attributes: All"
+      : `Attributes: ${tableMetrics.length} of ${ALL_TABLE_METRIC_KEYS.length}`
+    : isMultiCollegeChart
+      ? `Attribute: ${
+          chartMetricConfig?.shortLabel ?? chartMetricConfig?.label ?? "Fees"
+        }`
+      : `Attributes: ${
+          chartableSelected.length === ALL_CHART_METRIC_KEYS.length
+            ? "All"
+            : `${chartableForCharts.length} selected`
+        }`;
+
   const shuffle = () => {
-    setSelection([]);
+    setSelection(null);
     setSeedState((value) => value + 1);
-    setChart((value) => (value === "pie" ? "bar" : value));
+    setChart("table");
+    setAttributeMenuOpen(false);
   };
 
   const changeMultiMetric = (key) => {
+    if (!COMPARISON_METRICS[key]) return;
     setMultiInstituteMetric(key);
-    if (chart === "line" && !COMPARISON_METRICS[key]?.supportsLine) {
+    setAttributeMenuOpen(false);
+    if (effectiveChart === "line" && !COMPARISON_METRICS[key].supportsLine) {
       setChart("bar");
     }
-    if (chart === "pie") setChart("bar");
+    if (effectiveChart === "pie") setChart("bar");
   };
 
+  const selectAllMetrics = () => setMetrics(ALL_TABLE_METRIC_KEYS);
+
   const toggleMetric = (key) => {
-    if (chart === "table") {
+    if (isTable) {
       setMetrics((current) => {
         const next = current.includes(key)
           ? current.filter((metric) => metric !== key)
@@ -267,29 +366,32 @@ export default function CustomComparisonPanel({
       return;
     }
 
-    if (!singleInstitute) {
-      changeMultiMetric(key);
-      return;
-    }
+    if (!singleInstitute) return;
 
     setMetrics((current) => {
-      const next = current.includes(key)
-        ? current.filter((metric) => metric !== key)
-        : [...current, key];
-      if (!next.length) return current;
-      const chartable = next.filter((metric) => COMPARISON_METRICS[metric]);
-      const nextLinePossible =
-        chartable.length > 1 || Boolean(COMPARISON_METRICS[chartable[0]]?.supportsLine);
-      const nextPiePossible =
-        chartable.length === 1 && chartable[0] === "intake_diversity";
-      if (chart === "line" && !nextLinePossible) setChart("bar");
-      if (chart === "pie" && !nextPiePossible) setChart("bar");
-      return next;
+      const chartableCurrent = ALL_CHART_METRIC_KEYS.filter((metric) =>
+        current.includes(metric),
+      );
+      const effectiveCurrent = chartableCurrent.length
+        ? chartableCurrent
+        : ["fees"];
+      const base = chartableCurrent.length ? current : ["fees"];
+      if (effectiveCurrent.includes(key)) {
+        const remaining = effectiveCurrent.filter((metric) => metric !== key);
+        if (!remaining.length) return current;
+        return base.filter((metric) => metric !== key);
+      }
+      return base.includes(key) ? base : [...base, key];
     });
   };
 
   const updateSelection = (nextIds) => {
     setSelection(nextIds);
+    setAttributeMenuOpen(false);
+    if (nextIds.length >= 3) {
+      setChart("table");
+      return;
+    }
     if (chart === "table") return;
 
     const nextChartable =
@@ -297,9 +399,14 @@ export default function CustomComparisonPanel({
         ? chartableSelected.length
           ? chartableSelected
           : ["fees"]
-        : [COMPARISON_METRICS[multiInstituteMetric] ? multiInstituteMetric : "fees"];
+        : [
+            COMPARISON_METRICS[multiInstituteMetric]
+              ? multiInstituteMetric
+              : "fees",
+          ];
     const nextLinePossible =
-      nextChartable.length > 1 || Boolean(COMPARISON_METRICS[nextChartable[0]]?.supportsLine);
+      nextChartable.length > 1 ||
+      Boolean(COMPARISON_METRICS[nextChartable[0]]?.supportsLine);
     const nextPiePossible =
       nextIds.length === 1 &&
       nextChartable.length === 1 &&
@@ -322,8 +429,12 @@ export default function CustomComparisonPanel({
     };
   });
 
+  const attributeOptions = isTable
+    ? ALL_TABLE_METRIC_KEYS
+    : ALL_CHART_METRIC_KEYS;
+
   const renderChart = () => {
-    if (chart === "table") {
+    if (effectiveChart === "table") {
       return (
         <MultiAttributeComparisonTable
           colleges={colleges}
@@ -333,7 +444,7 @@ export default function CustomComparisonPanel({
       );
     }
 
-    if (chart === "pie") {
+    if (effectiveChart === "pie") {
       if (!piePossible || !pieData) {
         return (
           <InlineAlert tone="warning" title="Pie chart not available">
@@ -359,12 +470,12 @@ export default function CustomComparisonPanel({
           prediction={prediction}
           metricKeys={effectiveMetrics}
           metrics={COMPARISON_METRICS}
-          chartType={chart === "line" ? "line" : "bar"}
+          chartType={effectiveChart === "line" ? "line" : "bar"}
         />
       );
     }
 
-    if (chart === "line" && !linePossible) {
+    if (effectiveChart === "line" && !linePossible) {
       return (
         <InlineAlert tone="warning" title="This chart is not available">
           {lineReason}
@@ -381,7 +492,7 @@ export default function CustomComparisonPanel({
           formatValue={metricConfig.format}
           isPercent={metricConfig.isPercent}
           unit={metricConfig.unit}
-          chartType={chart === "line" ? "line" : "bar"}
+          chartType={effectiveChart === "line" ? "line" : "bar"}
         />
       );
     }
@@ -404,9 +515,9 @@ export default function CustomComparisonPanel({
             Custom comparison {index + 1}
           </p>
           <h3 className="mt-1 text-base font-black tracking-[-0.02em] text-slate-950">
-            {chart === "table"
+            {effectiveChart === "table"
               ? "Side-by-side comparison table"
-              : chart === "pie"
+              : effectiveChart === "pie"
                 ? "Intake diversity"
                 : effectiveMetrics.length > 1
                   ? "Multiple details"
@@ -414,12 +525,14 @@ export default function CustomComparisonPanel({
           </h3>
         </div>
         <div className="flex items-center gap-1.5">
-          <StatusPill tone={chart === "line" ? "emerald" : "indigo"}>
-            {chart === "line"
+          <StatusPill
+            tone={effectiveChart === "line" ? "emerald" : "indigo"}
+          >
+            {effectiveChart === "line"
               ? "Line chart"
-              : chart === "table"
+              : effectiveChart === "table"
                 ? "Table"
-                : chart === "pie"
+                : effectiveChart === "pie"
                   ? "Pie chart"
                   : "Bar chart"}
           </StatusPill>
@@ -442,132 +555,252 @@ export default function CustomComparisonPanel({
           selected={ids}
           onChange={updateSelection}
           label="Colleges to compare"
-          max={4}
-          compact
+          min={1}
         />
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <StatusPill tone={singleInstitute ? "indigo" : "slate"}>
-          {singleInstitute ? "One college selected" : "Several colleges selected"}
+          {colleges.length === 0
+            ? "No college selected"
+            : singleInstitute
+              ? "One college selected"
+              : `${colleges.length} colleges selected`}
         </StatusPill>
         <p className="text-[10px] leading-4 text-slate-500">
           {colleges.length === 0
             ? "Choose at least one college."
-            : chart === "table"
-              ? "The table shows several colleges and details together. Charts show one metric at a time for two or more colleges."
+            : isTable
+              ? colleges.length >= 3
+                ? "Table view is shown automatically for three or more colleges so every attribute stays easy to read."
+                : "Every selected attribute is shown side by side for each college."
               : singleInstitute
-                ? "Choose several details to plot them together on a common 0–100 scale."
-                : "Compare one metric at a time for two or more colleges. Choose a single college to combine metrics."}
+                ? "Choose several attributes to plot them together on a common 0–100 scale."
+                : "Compare one attribute at a time for two colleges. Choose a single college to combine attributes."}
         </p>
       </div>
 
       <div className="mt-3 border-t border-slate-100 pt-3">
-        <div>
-          <span className="field-label">
-            {chart === "table"
-              ? "Details (choose one or more)"
-              : singleInstitute
-                ? "Details (choose one or more)"
-                : "Detail (one at a time)"}
-          </span>
-          {chart === "table" || singleInstitute ? (
-            <div className="mt-1.5 flex max-h-32 flex-wrap gap-1.5 overflow-y-auto rounded-xl border border-slate-100 bg-slate-50/60 p-2 thin-scrollbar">
-              {Object.entries(
-                chart === "table" ? COMPARISON_TABLE_METRICS : COMPARISON_METRICS,
-              ).map(([key, metric]) => {
-                const active =
-                  chart === "table"
-                    ? metrics.includes(key)
-                    : effectiveMetrics.includes(key);
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => toggleMetric(key)}
-                    className={`inline-flex min-h-8 min-w-8 items-center justify-center rounded-full border px-2.5 py-1.5 text-[10px] font-bold transition ${
-                      active
-                        ? "border-indigo-600 bg-indigo-600 text-white"
-                        : "border-slate-200 bg-white text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
-                    }`}
-                  >
-                    {metric.shortLabel ?? metric.label}
-                  </button>
-                );
-              })}
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div ref={attributeMenuRef} className="relative min-w-0">
+            <span className="field-label">Attributes</span>
+            <div className="mt-1.5">
+              <button
+                type="button"
+                onClick={() => setAttributeMenuOpen((open) => !open)}
+                aria-expanded={attributeMenuOpen}
+                aria-controls={attributeMenuId}
+                className="btn-secondary min-h-11 max-w-full"
+              >
+                <SlidersIcon className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{attributeButtonLabel}</span>
+                <ChevronDownIcon
+                  className={`h-3.5 w-3.5 shrink-0 transition-transform ${
+                    attributeMenuOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
             </div>
-          ) : (
-            <select
-              value={multiInstituteMetric}
-              onChange={(event) => changeMultiMetric(event.target.value)}
-              className="field mt-1.5"
-            >
-              {Object.entries(COMPARISON_METRICS).map(([key, metric]) => (
-                <option key={key} value={key}>
-                  {metric.label}
-                </option>
-              ))}
-            </select>
-          )}
-          {chart !== "table" &&
-            metrics.some((key) => COMPARISON_TABLE_METRICS[key]?.tableOnly) && (
-              <p className="mt-2 text-[10px] leading-4 text-slate-400">
-                Return on investment and difficulty only appear in the table view; charts use numeric details only.
-              </p>
-            )}
-        </div>
 
-        <div className="mt-3">
-          <span className="field-label">Chart type</span>
-          <div className="mt-1.5 flex flex-wrap gap-1.5 rounded-xl bg-slate-100 p-1">
-            <SegmentedButton active={chart === "bar"} onClick={() => setChart("bar")}>
-              Bar
-            </SegmentedButton>
-            <SegmentedButton
-              active={chart === "line"}
-              disabled={!linePossible}
-              title={linePossible ? "Line chart" : `Not available: ${lineReason}`}
-              onClick={() => setChart("line")}
-            >
-              {linePossible ? (chartableForCharts.length > 1 ? "Line (scaled)" : "Line") : "Line not available"}
-            </SegmentedButton>
-            <SegmentedButton
-              active={chart === "pie"}
-              disabled={!piePossible}
-              title={piePossible ? "Pie chart" : `Not available: ${pieReason}`}
-              onClick={() => setChart("pie")}
-            >
-              {piePossible ? "Pie" : "Pie not available"}
-            </SegmentedButton>
-            <SegmentedButton active={chart === "table"} onClick={() => setChart("table")}>
-              Table
-            </SegmentedButton>
+            {attributeMenuOpen && (
+              <div
+                id={attributeMenuId}
+                role="dialog"
+                aria-label="Choose attributes to compare"
+                className="absolute left-0 z-40 mt-2 w-[min(22rem,calc(100vw-2.5rem))] rounded-xl border border-slate-200 bg-white p-3 shadow-xl"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                    {isMultiCollegeChart
+                      ? "Choose chart attribute"
+                      : "Show attributes"}
+                  </p>
+                  {isMultiCollegeChart ? (
+                    <button
+                      type="button"
+                      onClick={() => setAttributeMenuOpen(false)}
+                      className="text-[10px] font-bold text-indigo-600 hover:text-indigo-800"
+                    >
+                      Close
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={selectAllMetrics}
+                        className="text-[10px] font-bold text-indigo-600 hover:text-indigo-800"
+                      >
+                        Select all
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAttributeMenuOpen(false)}
+                        className="text-[10px] font-bold text-indigo-600 hover:text-indigo-800"
+                      >
+                        Done
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  className={`mt-2 grid max-h-64 gap-1 overflow-y-auto pr-1 thin-scrollbar ${
+                    isMultiCollegeChart ? "" : "sm:grid-cols-2"
+                  }`}
+                >
+                  {attributeOptions.map((key) => {
+                    const metric =
+                      COMPARISON_TABLE_METRICS[key] ?? COMPARISON_METRICS[key];
+                    if (!metric) return null;
+                    const label = metric.shortLabel ?? metric.label;
+
+                    if (isMultiCollegeChart) {
+                      return (
+                        <label
+                          key={key}
+                          className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          <input
+                            type="radio"
+                            name={`${attributeMenuId}-chart-attribute`}
+                            value={key}
+                            checked={activeChartMetricKey === key}
+                            onChange={() => changeMultiMetric(key)}
+                            className="accent-indigo-600"
+                          />
+                          {label}
+                        </label>
+                      );
+                    }
+
+                    const active = isTable
+                      ? tableMetrics.includes(key)
+                      : chartableForCharts.includes(key);
+                    const isLastSelected =
+                      active &&
+                      (isTable
+                        ? tableMetrics.length === 1
+                        : chartableForCharts.length === 1);
+                    return (
+                      <label
+                        key={key}
+                        className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-semibold ${
+                          isLastSelected
+                            ? "cursor-not-allowed text-slate-400"
+                            : "cursor-pointer text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={active}
+                          disabled={isLastSelected}
+                          onChange={() => toggleMetric(key)}
+                          className="accent-indigo-600"
+                        />
+                        {label}
+                      </label>
+                    );
+                  })}
+                </div>
+
+                {!isTable && !isMultiCollegeChart && (
+                  <p className="mt-2 border-t border-slate-100 pt-2 text-[10px] leading-4 text-slate-400">
+                    ROI and Difficulty are shown in table view only.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="min-w-0">
+            <span className="field-label">Chart type</span>
+            <div className="mt-1.5 flex flex-wrap gap-1.5 rounded-xl bg-slate-100 p-1">
+              <SegmentedButton
+                active={effectiveChart === "bar"}
+                disabled={tooManyForCharts}
+                title={
+                  tooManyForCharts ? chartLimitReason : "Bar chart"
+                }
+                onClick={() => setChart("bar")}
+              >
+                Bar
+              </SegmentedButton>
+              <SegmentedButton
+                active={effectiveChart === "line"}
+                disabled={tooManyForCharts || !linePossible}
+                title={
+                  tooManyForCharts
+                    ? chartLimitReason
+                    : linePossible
+                      ? "Line chart"
+                      : `Not available: ${lineReason}`
+                }
+                onClick={() => setChart("line")}
+              >
+                {linePossible
+                  ? chartableForCharts.length > 1
+                    ? "Line (scaled)"
+                    : "Line"
+                  : "Line not available"}
+              </SegmentedButton>
+              <SegmentedButton
+                active={effectiveChart === "pie"}
+                disabled={tooManyForCharts || !piePossible}
+                title={
+                  tooManyForCharts
+                    ? chartLimitReason
+                    : piePossible
+                      ? "Pie chart"
+                      : `Not available: ${pieReason}`
+                }
+                onClick={() => setChart("pie")}
+              >
+                {piePossible ? "Pie" : "Pie not available"}
+              </SegmentedButton>
+              <SegmentedButton
+                active={effectiveChart === "table"}
+                title={
+                  tooManyForCharts
+                    ? "Table view (automatic for three or more colleges)"
+                    : "Table view"
+                }
+                onClick={() => setChart("table")}
+              >
+                Table
+              </SegmentedButton>
+            </div>
           </div>
         </div>
+
+        {tooManyForCharts && (
+          <p className="mt-2 text-[10px] leading-4 text-slate-500">
+            Showing the table automatically for {colleges.length} colleges. Remove
+            down to two colleges to switch to a chart.
+          </p>
+        )}
       </div>
 
-      {!linePossible && (
+      {!tooManyForCharts && !linePossible && effectiveChart !== "table" && (
         <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] leading-4 text-amber-800">
           <span className="font-bold">Line chart not available:</span> {lineReason}
         </p>
       )}
-      {!piePossible && chart !== "table" && (
+      {!tooManyForCharts && !piePossible && effectiveChart !== "table" && (
         <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] leading-4 text-amber-800">
           <span className="font-bold">Pie chart not available:</span> {pieReason}
         </p>
       )}
 
       <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50/40 p-3">
-        <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <p className="text-[10px] text-slate-500">
-            {chart === "table"
-              ? "Several colleges and several details, side by side."
-              : chart === "pie"
+            {effectiveChart === "table"
+              ? "Colleges are rows and attributes are columns — scroll sideways to see every attribute."
+              : effectiveChart === "pie"
                 ? "Diverse / non-male seats vs the rest of the intake, with exact numbers and shares."
                 : effectiveMetrics.length > 1
                   ? "Common 0–100 scale; hover or tap for exact numbers."
-                  : chart === "line"
+                  : effectiveChart === "line"
                     ? "Trends across years for the selected colleges."
                     : "Comparison across the selected colleges."}
           </p>

@@ -47,6 +47,7 @@ export const COMPARISON_METRICS = {
   },
   fees: {
     label: "Total fees",
+    shortLabel: "Fees",
     kind: "single",
     format: formatCurrency,
     supportsLine: false,
@@ -54,6 +55,7 @@ export const COMPARISON_METRICS = {
   },
   intake: {
     label: "Total seats",
+    shortLabel: "Seats",
     kind: "single",
     format: formatInteger,
     supportsLine: false,
@@ -61,6 +63,7 @@ export const COMPARISON_METRICS = {
   },
   intake_diversity: {
     label: "Diversity intake (%)",
+    shortLabel: "Diversity %",
     kind: "single",
     format: formatPercent,
     supportsLine: false,
@@ -68,6 +71,7 @@ export const COMPARISON_METRICS = {
   },
   pi_score: {
     label: "CAT score used for the call",
+    shortLabel: "CAT score",
     kind: "single",
     format: formatNumber,
     supportsLine: false,
@@ -75,6 +79,7 @@ export const COMPARISON_METRICS = {
   },
   pi_cutoff: {
     label: "CAT call cutoff",
+    shortLabel: "Call cutoff",
     kind: "single",
     format: formatNumber,
     supportsLine: false,
@@ -82,6 +87,7 @@ export const COMPARISON_METRICS = {
   },
   pre_gdpi_cs: {
     label: "Score before GD/PI",
+    shortLabel: "Pre-GD/PI score",
     kind: "single",
     format: formatNumber,
     supportsLine: false,
@@ -89,6 +95,7 @@ export const COMPARISON_METRICS = {
   },
   cs_cutoff: {
     label: "Final cutoff score",
+    shortLabel: "Final cutoff",
     kind: "single",
     format: formatNumber,
     supportsLine: false,
@@ -96,6 +103,7 @@ export const COMPARISON_METRICS = {
   },
   gdpi_required: {
     label: "GD/PI score needed",
+    shortLabel: "GD/PI needed",
     kind: "single",
     format: formatPercent,
     supportsLine: false,
@@ -103,6 +111,7 @@ export const COMPARISON_METRICS = {
   },
   call_chance: {
     label: "Chance of a call",
+    shortLabel: "Call chance",
     kind: "single",
     format: formatPercent,
     supportsLine: false,

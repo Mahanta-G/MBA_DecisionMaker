@@ -132,8 +132,7 @@ export default function RoiComparisonPanel({
           selected={ids}
           onChange={updateSelection}
           label="Colleges to compare"
-          max={4}
-          compact
+          min={1}
         />
       </div>
 

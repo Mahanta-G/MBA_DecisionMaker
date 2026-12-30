@@ -78,7 +78,7 @@ function ComparisonTable({ colleges, rows }) {
   return (
     <Card className="overflow-hidden">
       <TableScrollHint show={overflowing}>
-        Swipe or scroll left or right to compare all colleges
+        Swipe or scroll left or right to compare attributes across colleges
       </TableScrollHint>
       <div
         ref={scrollRef}
@@ -87,16 +87,28 @@ function ComparisonTable({ colleges, rows }) {
         aria-label="Selected colleges comparison table"
         tabIndex={0}
       >
-        <table className="w-full min-w-[820px] border-collapse text-left text-sm">
+        <table className="w-full min-w-[900px] border-collapse text-left text-sm">
           <thead>
             <tr>
-              <th className="sticky left-0 top-0 z-30 min-w-44 border-b border-r border-slate-200 bg-slate-50 px-4 py-4 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">
-                Detail
+              <th className="sticky left-0 top-0 z-30 min-w-56 border-b border-r border-slate-200 bg-slate-50 px-4 py-4 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">
+                College
               </th>
-              {colleges.map((institute) => (
+              {rows.map((row) => (
                 <th
-                  key={institute.institute_id}
-                  className="sticky top-0 z-20 min-w-52 border-b border-slate-200 bg-slate-50 px-4 py-4 align-top"
+                  key={row.label}
+                  className="sticky top-0 z-20 min-w-[136px] border-b border-slate-200 bg-slate-50 px-4 py-4 align-bottom text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500"
+                >
+                  {row.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {colleges.map((institute) => (
+              <tr key={institute.institute_id} className="group">
+                <th
+                  scope="row"
+                  className="sticky left-0 z-10 border-r border-slate-100 bg-white px-4 py-3 text-left align-top group-hover:bg-slate-50"
                 >
                   <p className="text-sm font-black tracking-[-0.02em] text-slate-900">
                     {displayText(institute.institute_name)}
@@ -105,19 +117,10 @@ function ComparisonTable({ colleges, rows }) {
                     {displayText(institute.tier)} · {displayText(institute.location)}
                   </p>
                 </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {rows.map((row) => (
-              <tr key={row.label} className="group">
-                <th className="sticky left-0 z-10 border-r border-slate-100 bg-white px-4 py-3 text-left text-[11px] font-bold text-slate-500 group-hover:bg-slate-50">
-                  {row.label}
-                </th>
-                {colleges.map((institute) => (
+                {rows.map((row) => (
                   <td
-                    key={institute.institute_id}
-                    className="px-4 py-3 text-xs text-slate-700 group-hover:bg-slate-50/60"
+                    key={row.label}
+                    className="px-4 py-3 align-top text-xs text-slate-700 group-hover:bg-slate-50/60"
                   >
                     {row.render(institute)}
                   </td>
@@ -445,7 +448,7 @@ export default function CollegeComparison() {
                 </h2>
                 <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">
                   {overviewPickerOpen
-                    ? "Pick up to four colleges below. The comparison table updates as you choose."
+                    ? "Pick as many colleges as you like below. The comparison table updates as you choose."
                     : hasCustomOverview
                       ? "Comparing only the colleges you picked. Change them anytime or switch back to sample sets."
                       : "Three ready-made groups so you can start comparing right away."}
@@ -512,6 +515,7 @@ export default function CollegeComparison() {
                     overviewCustom.length ? overviewCustom : activeOverviewIds
                   }
                   onChange={setOverviewCustom}
+                  min={2}
                   label="Choose colleges to compare"
                 />
                 {overviewCustom.length > 0 && overviewCustom.length < 2 && (
@@ -652,8 +656,10 @@ export default function CollegeComparison() {
                   Build your own comparison
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
-                  Pick colleges, choose a metric, and select a chart type that fits. You
-                  can place up to four comparisons side by side.
+                  Pick as many colleges as you like and filter the attributes you want.
+                  One or two colleges can use charts; three or more switch to the
+                  comparison table automatically. You can place up to four comparisons
+                  side by side.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">

@@ -68,7 +68,8 @@ Every prediction exposes the weights, slabs, diversity points, and cutoff year b
 ### College comparison
 - Ready-made random comparison sets.
 - Four-year placement and stipend trends.
-- Multi-college, multi-attribute table view.
+- Multi-college, multi-attribute table view with colleges as rows and attributes as columns (sticky college column on mobile).
+- Add as many colleges as you like; three or more automatically use the comparison table, and the Attributes filter popup lets you show all or only selected attributes.
 - Chart guardrails:
   - Multi-college charts compare one metric at a time.
   - Single-institute charts can combine multiple normalised metrics.
