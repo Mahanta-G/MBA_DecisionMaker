@@ -27,6 +27,7 @@ import ProfileSummaryCard, {
   getProfileSummaryItems,
 } from "@/components/ProfileSummaryCard";
 import MethodologyNotice from "@/components/MethodologyNotice";
+import TargetCutoffNotice from "@/components/TargetCutoffNotice";
 import { TargetFlagPill } from "@/components/TargetCatCell";
 import {
   ArrowDownIcon,
@@ -84,6 +85,7 @@ type InstitutePrediction = {
   mode?: "actual" | "target";
   targetPercentile?: number | null;
   targetScaledScore?: number | null;
+  targetPercentileEquivalent?: number | null;
   targetScorePercent?: number | null;
   targetCutoff?: number | null;
   targetCutoffType?: string | null;
@@ -309,6 +311,14 @@ function CollegeResultCard({
               <p className="mt-0.5 max-w-28 text-[11px] leading-4 text-slate-500">
                 {targetLabel}
               </p>
+              {targetPercentile === null &&
+                toFiniteNumber(result.targetPercentileEquivalent) !== null && (
+                  <p className="mt-0.5 max-w-28 text-[10px] leading-3 text-slate-400">
+                    ≈{" "}
+                    {formatNumber(result.targetPercentileEquivalent, 1)}{" "}
+                    percentile
+                  </p>
+                )}
             </>
           ) : (
             <>
@@ -765,6 +775,10 @@ export default function Home() {
             <InlineAlert tone="error" title="College data unavailable" className="mb-4">
               {error}
             </InlineAlert>
+          )}
+
+          {!loading && resultsActive && isTarget && (
+            <TargetCutoffNotice className="mb-4" />
           )}
 
           {!loading && resultsActive && displayedResults.length > 0 && (

@@ -22,6 +22,9 @@ export function TargetFlagPill({ flag, className = "" }) {
 export default function TargetCatCell({ prediction, showNote = false }) {
   const percentile = toFiniteNumber(prediction?.targetPercentile);
   const scaledScore = toFiniteNumber(prediction?.targetScaledScore);
+  const expectedPercentile = toFiniteNumber(
+    prediction?.targetPercentileEquivalent,
+  );
 
   if (percentile === null && scaledScore === null) {
     return <span className="text-slate-400">N/A</span>;
@@ -41,6 +44,11 @@ export default function TargetCatCell({ prediction, showNote = false }) {
           <span className="text-[11px] font-bold text-slate-500">
             raw cat score
           </span>
+        </p>
+      )}
+      {scaledScore !== null && expectedPercentile !== null && (
+        <p className="mt-0.5 text-[10px] font-semibold text-slate-500">
+          ≈ {formatNumber(expectedPercentile, 1)} percentile expected
         </p>
       )}
       <TargetFlagPill flag={prediction?.targetFlag} className="mt-1.5" />

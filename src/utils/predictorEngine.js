@@ -43,6 +43,47 @@ const finiteNumber = (value) => {
 const clamp = (value, minimum, maximum) =>
   Math.min(maximum, Math.max(minimum, value));
 
+/**
+ * Expected CAT scaled score vs percentile anchors (2026 trend reference).
+ * Scores between anchors are interpolated so raw-score targets map to the
+ * same difficulty bands as percentile targets.
+ */
+const EXPECTED_SCORE_PERCENTILE_TABLE = [
+  { score: 0, percentile: 0 },
+  { score: 38, percentile: 80 },
+  { score: 44.2, percentile: 85 },
+  { score: 51.5, percentile: 90 },
+  { score: 62.3, percentile: 95 },
+  { score: 76, percentile: 98 },
+  { score: 84.8, percentile: 99 },
+  { score: 93, percentile: 99.5 },
+  { score: 111.48, percentile: 99.9 },
+  { score: 132.79, percentile: 99.99 },
+];
+
+export function catScoreToExpectedPercentile(score) {
+  const value = finiteNumber(score);
+  if (value === null) return null;
+  if (value <= 0) return 0;
+  const last =
+    EXPECTED_SCORE_PERCENTILE_TABLE[EXPECTED_SCORE_PERCENTILE_TABLE.length - 1];
+  if (value >= last.score) return last.percentile;
+
+  for (let index = 1; index < EXPECTED_SCORE_PERCENTILE_TABLE.length; index += 1) {
+    const previous = EXPECTED_SCORE_PERCENTILE_TABLE[index - 1];
+    const next = EXPECTED_SCORE_PERCENTILE_TABLE[index];
+    if (value <= next.score) {
+      const span = next.score - previous.score;
+      if (span <= 0) return next.percentile;
+      const ratio = (value - previous.score) / span;
+      return (
+        previous.percentile + ratio * (next.percentile - previous.percentile)
+      );
+    }
+  }
+  return last.percentile;
+}
+
 const normalizeText = (value) =>
   String(value ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -131,14 +172,14 @@ const latestCutoff = (list, instituteId, category, valueKey) => {
 const getScore = (profile, key) =>
   isPresent(profile?.[key]) ? number(profile[key]) : null;
 
-/**
- * Accept both the app's canonical profile fields and the descriptive aliases
- * used by API consumers. Existing UI/Supabase profiles keep working unchanged.
- */
-const catPercentile = (profile) =>
-  isPresent(profile?.cat_percentile)
-    ? number(profile.cat_percentile)
-    : number(profile?.cat_overall);
+const hasRawCatMarks = (profile) =>
+  [
+    "cat_scaled_score",
+    "overall_marks",
+    "varc_marks",
+    "dilr_marks",
+    "qa_marks",
+  ].some((key) => isPresent(profile?.[key]));
 
 const catOverallMarks = (profile) => {
   if (isPresent(profile?.cat_scaled_score)) return number(profile.cat_scaled_score);
@@ -149,6 +190,20 @@ const catOverallMarks = (profile) => {
     number(profile?.qa_marks)
   );
 };
+
+/**
+ * Accept both the app's canonical profile fields and the descriptive aliases
+ * used by API consumers. If only raw CAT marks were entered, estimate the
+ * expected percentile from the score-percentile table.
+ */
+const resolvedCatPercentile = (profile) => {
+  if (isPresent(profile?.cat_percentile)) return number(profile.cat_percentile);
+  if (isPresent(profile?.cat_overall)) return number(profile.cat_overall);
+  if (!hasRawCatMarks(profile)) return null;
+  return catScoreToExpectedPercentile(catOverallMarks(profile));
+};
+
+const catPercentile = (profile) => resolvedCatPercentile(profile) ?? 0;
 
 const markTotal = (profile) => catOverallMarks(profile);
 
@@ -996,7 +1051,7 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
 
   const piScoreForCutoff =
     piCutoffType === "percentile"
-      ? getScore(profile, "cat_percentile") ?? getScore(profile, "cat_overall")
+      ? resolvedCatPercentile(profile)
       : calculatedPiScore;
   const meetsPiCutoff =
     piCutoffNormalized === null ||
@@ -1130,7 +1185,7 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
 
   const predictionScore =
     piCutoffType === "percentile"
-      ? catPercentile(profile)
+      ? resolvedCatPercentile(profile) ?? 0
       : calculatedPiScore;
   let chancePercentage = 50;
   if (piCutoffNormalized !== null) {
@@ -1292,17 +1347,14 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
 }
 
 /**
- * Exact target-difficulty labels requested for future aspirants. Raw score
- * bands are defined on the 204-mark CAT scale; percentile bands are 0-100.
+ * Target difficulty labels. Raw scaled-score targets are converted to their
+ * expected percentile first so the same bands apply to both score types.
  */
 const rawCatScoreTargetLabel = (score) => {
   const value = finiteNumber(score);
   if (value === null) return null;
-  if (value < 50) return "Easy";
-  if (value < 100) return "Moderate";
-  if (value <= 130) return "Hard";
-  if (value <= 204) return "Stretch/High target";
-  return "Impossible";
+  if (value > TOTAL_CAT_MAX_MARKS) return "Impossible";
+  return percentileTargetLabel(catScoreToExpectedPercentile(value));
 };
 
 const percentileTargetLabel = (percentile) => {
@@ -1447,6 +1499,7 @@ function evaluateInstituteTarget(profile = {}, instituteBundle = {}) {
     mode: "target",
     targetPercentile: null,
     targetScaledScore: null,
+    targetPercentileEquivalent: null,
     targetScorePercent: null,
     targetCutoff: effectiveCutoff,
     targetCutoffType: cutoffType,
@@ -1479,6 +1532,7 @@ function evaluateInstituteTarget(profile = {}, instituteBundle = {}) {
       sectional: sectionals,
       sectionalFloor,
       note: "",
+      targetPercentileEquivalent: null,
     },
     sectionalCutoff: sectional,
   };
@@ -1645,6 +1699,10 @@ function evaluateInstituteTarget(profile = {}, instituteBundle = {}) {
       : targetScaledScore !== null
         ? (targetScaledScore / TOTAL_CAT_MAX_MARKS) * 100
         : null;
+  const targetPercentileEquivalent =
+    targetScaledScore !== null
+      ? catScoreToExpectedPercentile(targetScaledScore)
+      : null;
   const flag = targetFlagFor({
     targetPercentile,
     targetScaledScore,
@@ -1669,8 +1727,12 @@ function evaluateInstituteTarget(profile = {}, instituteBundle = {}) {
       )} of the ${effectiveCutoff.toFixed(2)} call cutoff.`,
     );
   } else if (targetScaledScore !== null) {
+    const equivalentText =
+      targetPercentileEquivalent !== null
+        ? ` (≈ ${targetPercentileEquivalent.toFixed(1)} expected percentile)`
+        : "";
     notes.push(
-      `About ${targetScaledScore.toFixed(1)} raw cat score needed after your profile contributes ${profilePoints.toFixed(
+      `About ${targetScaledScore.toFixed(1)} raw cat score needed${equivalentText} after your profile contributes ${profilePoints.toFixed(
         2,
       )} of the ${effectiveCutoff.toFixed(2)} call cutoff.`,
     );
@@ -1700,6 +1762,7 @@ function evaluateInstituteTarget(profile = {}, instituteBundle = {}) {
     ...base,
     targetPercentile,
     targetScaledScore,
+    targetPercentileEquivalent,
     targetScorePercent,
     targetFlag: flag,
     targetNote: note,
@@ -1710,6 +1773,7 @@ function evaluateInstituteTarget(profile = {}, instituteBundle = {}) {
       cutoff: effectiveCutoff,
       targetPercentile,
       targetScaledScore,
+      targetPercentileEquivalent,
       catOption,
       catWeightTotal,
       factor,

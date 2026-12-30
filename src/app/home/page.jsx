@@ -34,6 +34,7 @@ import {
   ChartIcon,
 } from "@/components/icons";
 import MethodologyNotice from "@/components/MethodologyNotice";
+import TargetCutoffNotice from "@/components/TargetCutoffNotice";
 
 const PLACEMENT_YEARS = [2025, 2024, 2023, 2022];
 const STIPEND_YEARS = [2022, 2023, 2024, 2025];
@@ -90,6 +91,7 @@ function getTargetNeeded(prediction) {
       label: "CAT percentile needed",
       value: formatNumber(percentile, 2),
       unit: "%ile",
+      approxPercentile: null,
     };
   }
   const scaledScore = toFiniteNumber(prediction?.targetScaledScore);
@@ -98,9 +100,17 @@ function getTargetNeeded(prediction) {
       label: "CAT score needed",
       value: formatNumber(scaledScore, 1),
       unit: "marks",
+      approxPercentile: toFiniteNumber(
+        prediction?.targetPercentileEquivalent,
+      ),
     };
   }
-  return { label: "CAT score needed", value: "N/A", unit: "" };
+  return {
+    label: "CAT score needed",
+    value: "N/A",
+    unit: "",
+    approxPercentile: null,
+  };
 }
 
 function isReachableTarget(prediction) {
@@ -250,6 +260,10 @@ export default function HomeDashboard() {
           </div>
         </div>
 
+        {!showLoading && profileReady && isTarget && (
+          <TargetCutoffNotice className="mt-5" />
+        )}
+
         {showLoading ? (
           <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {Array.from({ length: 6 }).map((_, index) => (
@@ -373,6 +387,13 @@ export default function HomeDashboard() {
                             formatGdpiNeeded(prediction)
                           )}
                         </p>
+                        {isTarget &&
+                          targetNeeded.approxPercentile !== null && (
+                            <p className="mt-0.5 text-[10px] font-semibold leading-4 text-slate-500">
+                              ≈ {formatNumber(targetNeeded.approxPercentile, 1)}{" "}
+                              percentile expected
+                            </p>
+                          )}
                       </div>
                       <DifficultyMeter
                         difficulty={difficulty}

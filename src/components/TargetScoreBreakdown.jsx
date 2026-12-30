@@ -42,6 +42,9 @@ export default function TargetScoreBreakdown({ result }) {
 
   const percentile = toFiniteNumber(target.targetPercentile);
   const scaledScore = toFiniteNumber(target.targetScaledScore);
+  const percentileEquivalent = toFiniteNumber(
+    target.targetPercentileEquivalent ?? result?.targetPercentileEquivalent,
+  );
   const cutoff = toFiniteNumber(target.cutoff);
   const rawCutoffHistory = Array.isArray(target.cutoffHistory)
     ? target.cutoffHistory
@@ -231,7 +234,12 @@ export default function TargetScoreBreakdown({ result }) {
         </div>
         {target.catOption === "scaled" && percentile === null && (
           <p className="mt-2 text-[10px] leading-4 text-slate-400">
-            A percentile equivalent is not available from the stored scaled-score cutoff data.
+            {percentileEquivalent !== null
+              ? `Expected percentile equivalent: about ${formatNumber(
+                  percentileEquivalent,
+                  2,
+                )} percentile, based on recent CAT score vs percentile trends.`
+              : "A percentile equivalent is not available from the stored scaled-score cutoff data."}
           </p>
         )}
       </div>

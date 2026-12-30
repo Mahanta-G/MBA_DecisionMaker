@@ -36,6 +36,7 @@ import ProfileSummaryCard, {
   getProfileSummaryItems,
 } from "@/components/ProfileSummaryCard";
 import ContributionCallout from "@/components/ContributionCallout";
+import TargetCutoffNotice from "@/components/TargetCutoffNotice";
 import TableScrollHint, {
   useHorizontalOverflow,
 } from "@/components/TableScrollHint";
@@ -1139,6 +1140,10 @@ export default function CollegePrediction() {
             </div>
           )}
         </div>
+
+        {isTarget && !error && (
+          <TargetCutoffNotice className="mt-5" />
+        )}
 
         {!loading && (filtered.length > 0 || filteredIneligible.length > 0) && (
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
