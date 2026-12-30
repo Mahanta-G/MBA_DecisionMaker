@@ -88,7 +88,7 @@ Every prediction exposes the weights, slabs, diversity points, and cutoff year b
 - A friendly animated fallback page for slow connections or server hiccups.
 
 ### Community
-- **Information board** with methodology notes, announcements, signed-in message submission, and college data submission for corrections, missing details, or adding a new college via the **Other College** option (partial data is fine). Contribution links open the college-details form directly; logged-out visitors sign in first and return straight to it, and a question-mark guide inside the form explains both editing a listed college and adding a new one.
+- **Information board** with methodology notes, announcements, and collapsible signed-in forms so contributors choose between sharing a note or sharing college data. College submissions cover corrections, missing details, or adding a new college via the **Other College** option at the top of the institute dropdown (partial data is fine). Contribution links open the college-details form directly; logged-out visitors sign in first and return straight to it, and a question-mark guide inside the form explains both editing a listed college and adding a new one.
 - **Ranking board** with Top 10 and full donation, contribution, and community-message rankings.
 - **Community milestones** at 100 / 1,000 / 10,000 / 100,000 / 200,000 registered users, plus footer stats for visits, unique visitors, members, and predictor runs.
 - **Preparation helper** currently shows an animated under-construction page while the structured CAT + interview prep walkthrough is being assembled.

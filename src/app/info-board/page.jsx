@@ -17,7 +17,11 @@ import { INPUT_LIMITS, validateMaxLength } from "@/utils/validation";
 import MilestoneSection from "@/components/MilestoneSection";
 import HelpGuideDialog from "@/components/HelpGuideDialog";
 import { MessageLeaderboard } from "@/components/RankingTables";
-import { ChartIcon, CheckIcon } from "@/components/icons";
+import {
+  ChartIcon,
+  CheckIcon,
+  ChevronDownIcon,
+} from "@/components/icons";
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -30,7 +34,7 @@ const YEARS = ["2022", "2023", "2024", "2025"];
 
 const EMPTY_FORM = {
   display_name: "",
-  institute_id: "",
+  institute_id: OTHER_COLLEGE_VALUE,
   custom_institute_name: "",
   category: "",
   data_year: "",
@@ -90,7 +94,7 @@ const CONTRIBUTION_GUIDE_STEPS = [
   },
   {
     title: "Add a college that is not listed yet",
-    body: "Select Other College in the Institute dropdown, type its name in the College name field, and share any details you have. Partial information is okay.",
+    body: "Select Other College in the Institute dropdown, type its name in the New college name field, and share any details you have. Partial information is okay.",
   },
   {
     title: "Send for review",
@@ -212,6 +216,7 @@ export default function InfoBoard() {
   const [messageStatus, setMessageStatus] = useState(null);
   const [messageSubmitting, setMessageSubmitting] = useState(false);
   const [scrollToContribution, setScrollToContribution] = useState(false);
+  const [openSubmitPanel, setOpenSubmitPanel] = useState(null);
   const [contributionGuideOpen, setContributionGuideOpen] = useState(false);
   const contributionGuideButtonRef = useRef(null);
   const closeContributionGuide = useCallback(
@@ -240,10 +245,15 @@ export default function InfoBoard() {
     if (!wantsContribution) return undefined;
     const timer = window.setTimeout(() => {
       setActiveTab("submit");
+      setOpenSubmitPanel("college");
       setScrollToContribution(true);
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
+
+  const toggleSubmitPanel = (panel) => {
+    setOpenSubmitPanel((current) => (current === panel ? null : panel));
+  };
 
   useEffect(() => {
     if (!scrollToContribution || activeTab !== "submit" || profileLoading) return;
@@ -327,11 +337,13 @@ export default function InfoBoard() {
 
   const openFeatureRequest = () => {
     setActiveTab("submit");
+    setOpenSubmitPanel("note");
     window.setTimeout(() => {
-      document
-        .getElementById("submit-data")
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 80);
+      const target =
+        document.getElementById("submit-note-panel") ??
+        document.getElementById("submit-data");
+      target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 120);
   };
 
   const signInHref = `/login?next=${encodeURIComponent(
@@ -365,7 +377,7 @@ export default function InfoBoard() {
     if (isOtherCollege && !customInstituteName) {
       setSubmissionStatus({
         tone: "warning",
-        message: "Enter the custom college name when 'Other College' is selected.",
+        message: "Enter the new college name when 'Other College' is selected.",
       });
       return;
     }
@@ -611,7 +623,10 @@ export default function InfoBoard() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setActiveTab("submit")}
+                  onClick={() => {
+                    setActiveTab("submit");
+                    setOpenSubmitPanel("note");
+                  }}
                   className="btn-secondary shrink-0"
                 >
                   Share a note
@@ -724,7 +739,10 @@ export default function InfoBoard() {
                 <div className="mt-6 flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => setActiveTab("submit")}
+                    onClick={() => {
+                      setActiveTab("submit");
+                      setOpenSubmitPanel("college");
+                    }}
                     className="btn-primary"
                   >
                     Share college details
@@ -822,63 +840,92 @@ export default function InfoBoard() {
                   </p>
                 </Card>
 
-                <Card className="p-6">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <Card id="submit-note" className="overflow-hidden">
+                  <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
                     <div>
-                      <h2 className="text-xl font-bold tracking-[-0.02em] text-slate-950">
-                        Share a note with the community
-                      </h2>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-xl font-bold tracking-[-0.02em] text-slate-950">
+                          Share a note with the community
+                        </h2>
+                        <StatusPill tone="amber">Checked before posting</StatusPill>
+                      </div>
                       <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">
                         Useful updates, corrections, or tips other aspirants should know.
                         Your note stays private until it is checked and approved.
                       </p>
                     </div>
-                    <StatusPill tone="amber">Checked before posting</StatusPill>
+                    <button
+                      type="button"
+                      onClick={() => toggleSubmitPanel("note")}
+                      aria-expanded={openSubmitPanel === "note"}
+                      aria-controls="submit-note-panel"
+                      className="btn-secondary min-h-11 shrink-0 whitespace-nowrap"
+                    >
+                      {openSubmitPanel === "note" ? "Hide note form" : "Write a note"}
+                      <ChevronDownIcon
+                        className={`h-3.5 w-3.5 transition-transform ${
+                          openSubmitPanel === "note" ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
                   </div>
 
-                  <form onSubmit={submitMessage} className="mt-5 space-y-4">
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <TextField
-                        label="Username (filled in)"
-                        value={username}
-                        readOnly
-                      />
-                      <TextField
-                        label="Display name (optional)"
-                        value={messageForm.display_name}
-                        onChange={(value) => setMessageField("display_name", value)}
-                        placeholder="Name shown publicly"
-                        maxLength={INPUT_LIMITS.displayName}
-                      />
-                    </div>
-                    <TextAreaField
-                      label="Your note"
-                      value={messageForm.message}
-                      onChange={(value) => setMessageField("message", value)}
-                      rows={4}
-                      maxLength={INPUT_LIMITS.communityMessage}
-                    />
-                    {messageStatus && (
-                      <InlineAlert tone={messageStatus.tone}>
-                        {messageStatus.message}
-                      </InlineAlert>
-                    )}
-                    <button
-                      type="submit"
-                      disabled={messageSubmitting}
-                      className="btn-primary"
+                  {openSubmitPanel === "note" && (
+                    <div
+                      id="submit-note-panel"
+                      className="reveal-up border-t border-slate-100 px-5 pb-5 pt-4 sm:px-6 sm:pb-6"
                     >
-                      {messageSubmitting ? "Sending…" : "Send note"}
-                    </button>
-                  </form>
+                      <form onSubmit={submitMessage} className="space-y-4">
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <TextField
+                            label="Username (filled in)"
+                            value={username}
+                            readOnly
+                          />
+                          <TextField
+                            label="Display name (optional)"
+                            value={messageForm.display_name}
+                            onChange={(value) =>
+                              setMessageField("display_name", value)
+                            }
+                            placeholder="Name shown publicly"
+                            maxLength={INPUT_LIMITS.displayName}
+                          />
+                        </div>
+                        <TextAreaField
+                          label="Your note"
+                          value={messageForm.message}
+                          onChange={(value) => setMessageField("message", value)}
+                          rows={4}
+                          maxLength={INPUT_LIMITS.communityMessage}
+                        />
+                        {messageStatus && (
+                          <InlineAlert tone={messageStatus.tone}>
+                            {messageStatus.message}
+                          </InlineAlert>
+                        )}
+                        <button
+                          type="submit"
+                          disabled={messageSubmitting}
+                          className="btn-primary"
+                        >
+                          {messageSubmitting ? "Sending…" : "Send note"}
+                        </button>
+                      </form>
+                    </div>
+                  )}
                 </Card>
 
-                <Card id="submit-data" className="p-6">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <Card id="submit-data" className="overflow-hidden scroll-mt-24">
+                  <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
                     <div>
-                      <h2 className="text-xl font-bold tracking-[-0.02em] text-slate-950">
-                        Share college details you know
-                      </h2>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-xl font-bold tracking-[-0.02em] text-slate-950">
+                          Share college details you know
+                        </h2>
+                        <StatusPill tone="amber">Checked by hand</StatusPill>
+                        <StatusPill tone="slate">Approved before posting</StatusPill>
+                      </div>
                       <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">
                         Submit a correction, fill in a missing detail, or add a college
                         that is not listed yet. Fill in only what you know and leave the
@@ -887,8 +934,6 @@ export default function InfoBoard() {
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <StatusPill tone="amber">Checked by hand</StatusPill>
-                      <StatusPill tone="slate">Approved before posting</StatusPill>
                       <button
                         ref={contributionGuideButtonRef}
                         type="button"
@@ -900,16 +945,38 @@ export default function InfoBoard() {
                       >
                         ?
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleSubmitPanel("college")}
+                        aria-expanded={openSubmitPanel === "college"}
+                        aria-controls="submit-data-panel"
+                        className="btn-secondary min-h-11 shrink-0 whitespace-nowrap"
+                      >
+                        {openSubmitPanel === "college"
+                          ? "Hide form"
+                          : "Add or correct details"}
+                        <ChevronDownIcon
+                          className={`h-3.5 w-3.5 transition-transform ${
+                            openSubmitPanel === "college" ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
                     </div>
                   </div>
 
-                  <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs leading-6 text-amber-900">
-                    Short on time? Just add what you know in the{" "}
-                    <span className="font-bold">Message / Notes</span> box below. A source
-                    link helps us check it faster, so include one whenever possible.
-                  </div>
+                  {openSubmitPanel === "college" && (
+                    <div
+                      id="submit-data-panel"
+                      className="reveal-up border-t border-slate-100 px-5 pb-5 pt-4 sm:px-6 sm:pb-6"
+                    >
+                      <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs leading-6 text-amber-900">
+                        Short on time? Just add what you know in the{" "}
+                        <span className="font-bold">Message / Notes</span> box below. A
+                        source link helps us check it faster, so include one whenever
+                        possible.
+                      </div>
 
-                  <form onSubmit={submitContribution} className="mt-5 space-y-6">
+                      <form onSubmit={submitContribution} className="mt-5 space-y-6">
                     <section>
                       <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
                         About you
@@ -945,7 +1012,9 @@ export default function InfoBoard() {
                               }
                               className="field mt-1.5"
                             >
-                              <option value="">No specific institute</option>
+                              <option value={OTHER_COLLEGE_VALUE}>
+                                Other College
+                              </option>
                               {institutes.map((item) => (
                                 <option
                                   key={item.institute_id}
@@ -954,14 +1023,11 @@ export default function InfoBoard() {
                                   {displayText(item.institute_name)}
                                 </option>
                               ))}
-                              <option value={OTHER_COLLEGE_VALUE}>
-                                Other College
-                              </option>
                             </select>
                           )}
                           <p className="mt-1.5 text-[10px] leading-4 text-slate-500">
                             {form.institute_id === OTHER_COLLEGE_VALUE
-                              ? "Adding a new college: enter its name in the College name field and share any details you have."
+                              ? "Adding a new college: enter its name in the New college name field and share any details you have."
                               : form.institute_id
                                 ? "Correcting or adding details for this college: update the boxes you know, or explain the correction in Message / notes."
                                 : "Pick a listed college to correct or add details, or choose Other College to add a new one."}
@@ -1079,7 +1145,7 @@ export default function InfoBoard() {
                       </h3>
                       <div className="mt-3 grid gap-3 sm:grid-cols-2">
                         <NumberField
-                          label="CAT cutoff percentile"
+                          label="Percentile / composite score cutoff for PI"
                           value={form.cat_cutoff_percentile}
                           onChange={(value) =>
                             setField("cat_cutoff_percentile", value)
@@ -1087,7 +1153,7 @@ export default function InfoBoard() {
                           placeholder="Optional"
                         />
                         <NumberField
-                          label="Final cutoff score"
+                          label="Final composite score cutoff"
                           value={form.composite_cutoff}
                           onChange={(value) =>
                             setField("composite_cutoff", value)
@@ -1157,7 +1223,9 @@ export default function InfoBoard() {
                         source link whenever possible.
                       </p>
                     </div>
-                  </form>
+                      </form>
+                    </div>
+                  )}
                 </Card>
               </>
             )}
