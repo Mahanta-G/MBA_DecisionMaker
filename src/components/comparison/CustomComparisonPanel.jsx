@@ -1,37 +1,25 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import {
-  Card,
-  DifficultyBadge,
-  EmptyState,
-  InlineAlert,
-  StatusPill,
-} from "@/components/ui";
+import { Card, InlineAlert, StatusPill } from "@/components/ui";
 import InstituteSelectors from "@/components/comparison/InstituteSelectors";
-import TableScrollHint, {
-  useHorizontalOverflow,
-} from "@/components/TableScrollHint";
+import ComparisonDataTable from "@/components/comparison/ComparisonDataTable";
 import ComparisonChart from "@/components/comparison/ComparisonChart";
 import MultiAttributeChart from "@/components/comparison/MultiAttributeChart";
 import PieChart from "@/components/comparison/PieChart";
 import RoiBadge from "@/components/comparison/RoiBadge";
 import SingleValueChart from "@/components/comparison/SingleValueChart";
+import { ChevronDownIcon, SlidersIcon } from "@/components/icons";
 import {
-  ChevronDownIcon,
-  GridIcon,
-  SlidersIcon,
-} from "@/components/icons";
-import {
+  COMPARISON_CHART_METRIC_KEYS,
   COMPARISON_METRICS,
+  COMPARISON_TABLE_METRIC_KEYS,
   COMPARISON_TABLE_METRICS,
-  COMPARISON_YEARS,
   intakeDiversitySlices,
   metricValue,
   randomInstituteIds,
-  roiForInstitute,
 } from "@/utils/comparison";
-import { displayText, formatNumber } from "@/utils/format";
+import { displayText } from "@/utils/format";
 
 const ROI_METRICS = new Set([
   "fees",
@@ -40,8 +28,8 @@ const ROI_METRICS = new Set([
   "median_stipend_trend",
 ]);
 
-const ALL_TABLE_METRIC_KEYS = Object.keys(COMPARISON_TABLE_METRICS);
-const ALL_CHART_METRIC_KEYS = Object.keys(COMPARISON_METRICS);
+const ALL_TABLE_METRIC_KEYS = [...COMPARISON_TABLE_METRIC_KEYS];
+const ALL_CHART_METRIC_KEYS = [...COMPARISON_CHART_METRIC_KEYS];
 
 function SegmentedButton({ active, disabled, title, children, onClick }) {
   return (
@@ -61,155 +49,6 @@ function SegmentedButton({ active, disabled, title, children, onClick }) {
     >
       {children}
     </button>
-  );
-}
-
-function MultiAttributeComparisonTable({ colleges, predictionById, metricKeys }) {
-  const { scrollRef, overflowing } = useHorizontalOverflow();
-
-  const columns = metricKeys
-    .map((key) => {
-      if (key === "roi") {
-        return {
-          key,
-          label: "ROI",
-          title: "Return on investment (stipend ÷ fees)",
-          render: (institute) => {
-            const roi = roiForInstitute(institute);
-            return roi.ratio === null
-              ? "N/A"
-              : `${formatNumber(roi.ratio, 2)}×`;
-          },
-        };
-      }
-
-      if (key === "difficulty") {
-        return {
-          key,
-          label: "Difficulty",
-          title: "Difficulty tier",
-          render: (institute) => {
-            const prediction = predictionById.get(
-              String(institute.institute_id),
-            );
-            return prediction ? (
-              <DifficultyBadge
-                tier={prediction.difficultyTier}
-                status={prediction.gdpiStatus}
-                percentage={prediction.requiredGdPiPercentage}
-              />
-            ) : (
-              "N/A"
-            );
-          },
-        };
-      }
-
-      const config = COMPARISON_TABLE_METRICS[key] ?? COMPARISON_METRICS[key];
-      if (!config) return null;
-
-      return {
-        key,
-        label: config.shortLabel ?? config.label,
-        title: config.label,
-        render: (institute) => {
-          if (config.kind === "multi") {
-            return (
-              <span className="block space-y-0.5 text-[11px] leading-4 tabular-nums">
-                {COMPARISON_YEARS.map((year) => (
-                  <span
-                    key={year}
-                    className="flex items-center justify-between gap-2"
-                  >
-                    <span className="font-semibold text-slate-400">
-                      {year}
-                    </span>
-                    <span className="font-semibold text-slate-700">
-                      {config.format(institute[`${config.key}_${year}`])}
-                    </span>
-                  </span>
-                ))}
-              </span>
-            );
-          }
-          const prediction = predictionById.get(
-            String(institute.institute_id),
-          );
-          const value = metricValue(institute, prediction, key);
-          return value === null ? "N/A" : config.format(value);
-        },
-      };
-    })
-    .filter(Boolean);
-
-  if (colleges.length === 0 || columns.length === 0) {
-    return (
-      <EmptyState
-        icon={<GridIcon className="h-6 w-6" />}
-        title="Choose a college and at least one attribute"
-        description="Pick a college above and open the attributes filter to choose what to compare."
-      />
-    );
-  }
-
-  return (
-    <div className="overflow-hidden rounded-xl border border-slate-200">
-      <TableScrollHint show={overflowing}>
-        Swipe or scroll left or right to compare colleges and attributes
-      </TableScrollHint>
-      <div
-        ref={scrollRef}
-        className="max-h-[70vh] overflow-auto thin-scrollbar"
-        role="region"
-        aria-label="Custom comparison table"
-        tabIndex={0}
-      >
-        <table className="w-full min-w-[760px] border-collapse text-left text-xs">
-          <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-400">
-            <tr>
-              <th className="sticky left-0 top-0 z-30 min-w-56 border-b border-r border-slate-200 bg-slate-50 px-3 py-3 text-left">
-                College
-              </th>
-              {columns.map((column) => (
-                <th
-                  key={column.key}
-                  title={column.title}
-                  className="sticky top-0 z-20 min-w-[144px] border-b border-slate-200 bg-slate-50 px-3 py-3 align-bottom text-left text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500"
-                >
-                  {column.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {colleges.map((institute) => (
-              <tr key={institute.institute_id} className="group">
-                <th
-                  scope="row"
-                  className="sticky left-0 z-10 border-r border-slate-100 bg-white px-3 py-3 text-left align-top group-hover:bg-slate-50"
-                >
-                  <p className="text-xs font-black leading-4 tracking-[-0.01em] text-slate-900">
-                    {displayText(institute.institute_name)}
-                  </p>
-                  <p className="mt-1 text-[10px] font-semibold text-slate-500">
-                    {displayText(institute.tier)} ·{" "}
-                    {displayText(institute.location)}
-                  </p>
-                </th>
-                {columns.map((column) => (
-                  <td
-                    key={column.key}
-                    className="px-3 py-3 align-top text-slate-700 group-hover:bg-slate-50/60"
-                  >
-                    {column.render(institute)}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
   );
 }
 
@@ -436,10 +275,11 @@ export default function CustomComparisonPanel({
   const renderChart = () => {
     if (effectiveChart === "table") {
       return (
-        <MultiAttributeComparisonTable
+        <ComparisonDataTable
           colleges={colleges}
           predictionById={predictionById}
           metricKeys={effectiveMetrics}
+          ariaLabel="Custom comparison table"
         />
       );
     }

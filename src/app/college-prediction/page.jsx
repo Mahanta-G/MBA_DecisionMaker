@@ -35,6 +35,7 @@ import ProfileEditorCard from "@/components/ProfileEditorCard";
 import ProfileSummaryCard, {
   getProfileSummaryItems,
 } from "@/components/ProfileSummaryCard";
+import ContributionCallout from "@/components/ContributionCallout";
 import TableScrollHint, {
   useHorizontalOverflow,
 } from "@/components/TableScrollHint";
@@ -1277,6 +1278,8 @@ export default function CollegePrediction() {
             </div>
           )}
         </div>
+
+        <ContributionCallout signedIn={Boolean(user)} className="mt-6" />
       </div>
 
       {loginPrompt && (

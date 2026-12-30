@@ -164,9 +164,8 @@ export async function GET(request) {
   }
 
   const requestedNext = readRequestedNextPath(request);
-  const destination = hasDetails
-    ? requestedNext ?? "/home"
-    : "/?setup=1#profile-details";
+  const destination =
+    requestedNext ?? (hasDetails ? "/home" : "/?setup=1#profile-details");
   const response = redirectResponse(request, destination);
   clearOAuthNextCookie(response, request);
   for (const [key, value] of Object.entries(authHeaders)) {

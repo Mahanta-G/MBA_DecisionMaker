@@ -66,10 +66,12 @@ Every prediction exposes the weights, slabs, diversity points, and cutoff year b
 - Compact breakdown cards with latest cutoff year and GD/PI target.
 
 ### College comparison
-- Ready-made random comparison sets.
+- Complete all-college table at the top of Overview: college names as rows, attributes as columns, with multi-year figures grouped into one cell.
+- One shuffleable sample comparison set kept below the complete table.
 - Four-year placement and stipend trends.
 - Multi-college, multi-attribute table view with colleges as rows and attributes as columns (sticky college column on mobile).
 - Add as many colleges as you like; three or more automatically use the comparison table, and the Attributes filter popup lets you show all or only selected attributes.
+- Placement charts prompt you to add another comparison panel when more than four colleges are selected.
 - Chart guardrails:
   - Multi-college charts compare one metric at a time.
   - Single-institute charts can combine multiple normalised metrics.
@@ -85,7 +87,7 @@ Every prediction exposes the weights, slabs, diversity points, and cutoff year b
 - A friendly animated fallback page for slow connections or server hiccups.
 
 ### Community
-- **Information board** with methodology notes, announcements, signed-in message submission, and college data submission (including an **Other College** option and partial-data guidance).
+- **Information board** with methodology notes, announcements, signed-in message submission, and college data submission (including an **Other College** option and partial-data guidance). Contribution links open the college-details form directly; logged-out visitors sign in first and return straight to it.
 - **Ranking board** with Top 10 and full donation, contribution, and community-message rankings.
 - **Community milestones** at 100 / 1,000 / 10,000 / 100,000 / 200,000 registered users, plus footer stats for visits, unique visitors, members, and predictor runs.
 - **Preparation helper** currently shows an animated under-construction page while the structured CAT + interview prep walkthrough is being assembled.

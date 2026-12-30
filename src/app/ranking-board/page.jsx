@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/utils/supabaseClient";
 import { InlineAlert, PageHeader, StatusPill } from "@/components/ui";
+import ContributionCallout from "@/components/ContributionCallout";
+import { useStudentProfile } from "@/hooks/useStudentProfile";
 import {
   ContributionLeaderboard,
   DonationLeaderboard,
@@ -30,6 +32,7 @@ function logSupabaseError(label, error) {
 }
 
 export default function RankingBoard() {
+  const { user } = useStudentProfile();
   const [donations, setDonations] = useState([]);
   const [donationsLoading, setDonationsLoading] = useState(Boolean(supabase));
   const [donationsError, setDonationsError] = useState(
@@ -156,7 +159,10 @@ export default function RankingBoard() {
         description="A thank-you list of supporters and members who have shared verified college details with the community. Entries appear here only after review."
         actions={
           <>
-            <Link href="/info-board" className="btn-secondary">
+            <Link
+              href="/info-board?tab=submit#submit-data"
+              className="btn-secondary"
+            >
               Share college details
             </Link>
             <Link href="/about#donate" className="btn-primary">
@@ -266,6 +272,8 @@ export default function RankingBoard() {
             </LeaderboardCard>
           </div>
         </section>
+
+        <ContributionCallout signedIn={Boolean(user)} />
       </div>
     </main>
   );

@@ -96,13 +96,9 @@ export default function InstituteSelectors({
           </option>
           {availableInstitutes.map((institute) => {
             const id = String(institute.institute_id);
-            const details = [institute.tier, institute.location]
-              .filter(Boolean)
-              .join(" · ");
             return (
               <option key={id} value={id}>
                 {displayText(institute.institute_name)}
-                {details ? ` — ${details}` : ""}
               </option>
             );
           })}

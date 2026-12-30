@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Card, StatusPill } from "@/components/ui";
+import { Card, InlineAlert, StatusPill } from "@/components/ui";
 import InstituteSelectors from "@/components/comparison/InstituteSelectors";
 import ComparisonChart from "@/components/comparison/ComparisonChart";
 import MultiAttributeChart from "@/components/comparison/MultiAttributeChart";
@@ -42,6 +42,8 @@ export default function RoiComparisonPanel({
   index = 0,
   canRemove = false,
   onRemove,
+  canAddComparison = false,
+  onAddComparison = null,
 }) {
   const [seedState, setSeedState] = useState(seed);
   const [selection, setSelection] = useState([]);
@@ -148,6 +150,34 @@ export default function RoiComparisonPanel({
               : "Compare one metric at a time for two or more colleges. Choose a single college to combine metrics."}
         </p>
       </div>
+
+      {colleges.length > 4 && (
+        <InlineAlert
+          tone="info"
+          title="Too many colleges for one chart?"
+          className="mt-3"
+        >
+          <p>
+            Comparing {colleges.length} colleges in one bar or line chart can be
+            hard to read. Add another comparison panel and split them into smaller
+            groups for easier visibility.
+          </p>
+          {canAddComparison && onAddComparison ? (
+            <button
+              type="button"
+              onClick={onAddComparison}
+              className="btn-secondary mt-2 min-h-9 px-3 py-1.5 text-[11px]"
+            >
+              Add another comparison
+            </button>
+          ) : (
+            <p className="mt-2 text-[11px]">
+              You already have the maximum of four comparison panels — remove or
+              reuse one to split these colleges.
+            </p>
+          )}
+        </InlineAlert>
+      )}
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
         <div className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1">

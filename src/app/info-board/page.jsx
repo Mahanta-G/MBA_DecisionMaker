@@ -189,6 +189,7 @@ export default function InfoBoard() {
   const [messageForm, setMessageForm] = useState({ ...EMPTY_MESSAGE_FORM });
   const [messageStatus, setMessageStatus] = useState(null);
   const [messageSubmitting, setMessageSubmitting] = useState(false);
+  const [scrollToContribution, setScrollToContribution] = useState(false);
 
   const [communityMessages, setCommunityMessages] = useState([]);
   const [messagesLoading, setMessagesLoading] = useState(Boolean(supabase));
@@ -201,6 +202,38 @@ export default function InfoBoard() {
     [profile?.username, user],
   );
   const isSignedIn = Boolean(user);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const wantsContribution =
+      params.get("tab") === "submit" ||
+      params.get("contribute") === "1" ||
+      window.location.hash === "#submit-data";
+    if (!wantsContribution) return undefined;
+    const timer = window.setTimeout(() => {
+      setActiveTab("submit");
+      setScrollToContribution(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!scrollToContribution || activeTab !== "submit" || profileLoading) return;
+    const timer = window.setTimeout(() => {
+      const target = document.getElementById("submit-data");
+      if (target) {
+        const reduceMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+        target.scrollIntoView({
+          behavior: reduceMotion ? "auto" : "smooth",
+          block: "start",
+        });
+      }
+      setScrollToContribution(false);
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [activeTab, profileLoading, scrollToContribution]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -273,7 +306,11 @@ export default function InfoBoard() {
     }, 80);
   };
 
-  const signInHref = "/login?next=/info-board";
+  const signInHref = `/login?next=${encodeURIComponent(
+    activeTab === "submit"
+      ? "/info-board?tab=submit#submit-data"
+      : "/info-board",
+  )}`;
 
   const submitContribution = async (event) => {
     event.preventDefault();

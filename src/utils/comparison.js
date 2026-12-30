@@ -146,6 +146,9 @@ export const COMPARISON_TABLE_METRICS = {
   },
 };
 
+export const COMPARISON_TABLE_METRIC_KEYS = Object.keys(COMPARISON_TABLE_METRICS);
+export const COMPARISON_CHART_METRIC_KEYS = Object.keys(COMPARISON_METRICS);
+
 export function metricValue(institute, prediction, metricKey) {
   switch (metricKey) {
     case "fees":
