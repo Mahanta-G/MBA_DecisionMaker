@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PageHeader, Card, StatusPill } from "@/components/ui";
 import DonationSection from "@/components/DonationSection";
 import AboutAccountCard from "@/components/AboutAccountCard";
+import DataSourceCredit from "@/components/DataSourceCredit";
 import {
   ChartIcon,
   CompassIcon,
@@ -101,20 +102,10 @@ export default function About() {
                 No ads. No selling your data. No paid rankings. Just one honest, free
                 place built by an aspirant, for aspirants.
               </p>
-              <p className="mt-4 text-xs leading-5 text-slate-400">
-                Most of our data comes from this blog, which publishes admission
-                statistics obtained through RTI —{" "}
-                <a
-                  href="https://www.rgcareerconsultants.com/2022/05/admission-statistic-links-across-blog.html?m=1"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Source: admission statistics blog (opens in a new tab)"
-                  className="font-bold text-rose-200 underline underline-offset-4 transition hover:text-white"
-                >
-                  Source
-                </a>
-                .
-              </p>
+              <DataSourceCredit
+                className="mt-4 text-slate-400"
+                linkClassName="text-rose-200 hover:text-white"
+              />
               <div className="mt-auto pt-8">
                 <div className="flex items-center gap-3 border-t border-white/10 pt-5">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.06] text-sm font-black text-white">

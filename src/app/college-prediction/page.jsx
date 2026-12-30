@@ -37,6 +37,7 @@ import ProfileSummaryCard, {
 } from "@/components/ProfileSummaryCard";
 import ContributionCallout from "@/components/ContributionCallout";
 import TargetCutoffNotice from "@/components/TargetCutoffNotice";
+import DataSourceCredit from "@/components/DataSourceCredit";
 import TableScrollHint, {
   useHorizontalOverflow,
 } from "@/components/TableScrollHint";
@@ -960,6 +961,12 @@ export default function CollegePrediction() {
           isTarget
             ? "See the CAT percentile or score each college would need from your profile — no CAT score required. Filter by target band or search for a college."
             : "Search every college, filter by eligibility or chance of a call, and open any row to see how its estimate is worked out."
+        }
+        descriptionFooter={
+          <DataSourceCredit
+            className="mt-3 max-w-2xl text-slate-500"
+            linkClassName="text-indigo-700 hover:text-indigo-900"
+          />
         }
         actions={
           <>

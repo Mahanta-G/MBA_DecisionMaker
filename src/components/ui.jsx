@@ -53,11 +53,12 @@ const ALERT_STYLES = {
 };
 
 /**
- * @param {{title: *, description?: *, actions?: *, children?: *, wide?: boolean}} props
+ * @param {{title: *, description?: *, descriptionFooter?: *, actions?: *, children?: *, wide?: boolean}} props
  */
 export function PageHeader({
   title,
   description = null,
+  descriptionFooter = null,
   actions = null,
   children = null,
   wide = false,
@@ -79,6 +80,7 @@ export function PageHeader({
                 {description}
               </p>
             )}
+            {descriptionFooter}
           </div>
           {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
         </div>
