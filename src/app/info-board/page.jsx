@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/utils/supabaseClient";
 import { useStudentProfile } from "@/hooks/useStudentProfile";
 import {
@@ -15,6 +15,7 @@ import { displayText } from "@/utils/format";
 import { RANKING_ANNOUNCEMENT, buildCommunityMessages } from "@/utils/rankings";
 import { INPUT_LIMITS, validateMaxLength } from "@/utils/validation";
 import MilestoneSection from "@/components/MilestoneSection";
+import HelpGuideDialog from "@/components/HelpGuideDialog";
 import { MessageLeaderboard } from "@/components/RankingTables";
 import { ChartIcon, CheckIcon } from "@/components/icons";
 
@@ -80,6 +81,27 @@ const DATA_FIELDS = [
   "interview_questions",
   "notes",
   "source",
+];
+
+const CONTRIBUTION_GUIDE_STEPS = [
+  {
+    title: "Correct or add details for a listed college",
+    body: "Choose the college from the Institute dropdown, then fill in only the boxes you want to correct or add — fees, seats, placements, stipends, cutoffs, or notes. If you just want to explain a correction, write it in Message / notes.",
+  },
+  {
+    title: "Add a college that is not listed yet",
+    body: "Select Other College in the Institute dropdown, type its name in the College name field, and share any details you have. Partial information is okay.",
+  },
+  {
+    title: "Send for review",
+    body: "Add a source link whenever possible, then press Send for review. Every entry is checked by hand before it appears publicly.",
+  },
+];
+
+const CONTRIBUTION_GUIDE_TIPS = [
+  "Leave anything you are unsure about blank — even one detail or a note helps.",
+  "Short on time? Put the correction or extra details in Message / notes instead of filling the number boxes.",
+  "You need to be signed in so we can verify and credit your contribution.",
 ];
 
 const isPresent = (value) =>
@@ -190,6 +212,12 @@ export default function InfoBoard() {
   const [messageStatus, setMessageStatus] = useState(null);
   const [messageSubmitting, setMessageSubmitting] = useState(false);
   const [scrollToContribution, setScrollToContribution] = useState(false);
+  const [contributionGuideOpen, setContributionGuideOpen] = useState(false);
+  const contributionGuideButtonRef = useRef(null);
+  const closeContributionGuide = useCallback(
+    () => setContributionGuideOpen(false),
+    [],
+  );
 
   const [communityMessages, setCommunityMessages] = useState([]);
   const [messagesLoading, setMessagesLoading] = useState(Boolean(supabase));
@@ -852,13 +880,26 @@ export default function InfoBoard() {
                         Share college details you know
                       </h2>
                       <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">
-                        Fill in only what you know and leave the rest blank. You need to
-                        be signed in so we can check and credit your contribution.
+                        Submit a correction, fill in a missing detail, or add a college
+                        that is not listed yet. Fill in only what you know and leave the
+                        rest blank — you need to be signed in so we can check and credit
+                        your contribution.
                       </p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <StatusPill tone="amber">Checked by hand</StatusPill>
                       <StatusPill tone="slate">Approved before posting</StatusPill>
+                      <button
+                        ref={contributionGuideButtonRef}
+                        type="button"
+                        onClick={() => setContributionGuideOpen(true)}
+                        aria-label="How to add or correct college details"
+                        title="How to add or correct college details"
+                        aria-haspopup="dialog"
+                        className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-indigo-200 bg-white text-base font-black text-indigo-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50"
+                      >
+                        ?
+                      </button>
                     </div>
                   </div>
 
@@ -886,12 +927,18 @@ export default function InfoBoard() {
                           placeholder="Name shown publicly"
                           maxLength={INPUT_LIMITS.displayName}
                         />
-                        <label className="block">
-                          <span className="field-label">Institute</span>
+                        <div className="block">
+                          <label
+                            htmlFor="contribution-institute"
+                            className="field-label"
+                          >
+                            Institute
+                          </label>
                           {institutesLoading ? (
                             <Skeleton className="mt-1.5 h-[42px] w-full" />
                           ) : (
                             <select
+                              id="contribution-institute"
                               value={form.institute_id}
                               onChange={(event) =>
                                 setField("institute_id", event.target.value)
@@ -912,7 +959,14 @@ export default function InfoBoard() {
                               </option>
                             </select>
                           )}
-                        </label>
+                          <p className="mt-1.5 text-[10px] leading-4 text-slate-500">
+                            {form.institute_id === OTHER_COLLEGE_VALUE
+                              ? "Adding a new college: enter its name in the College name field and share any details you have."
+                              : form.institute_id
+                                ? "Correcting or adding details for this college: update the boxes you know, or explain the correction in Message / notes."
+                                : "Pick a listed college to correct or add details, or choose Other College to add a new one."}
+                          </p>
+                        </div>
                         <label className="block">
                           <span className="field-label">Category</span>
                           <select
@@ -931,12 +985,12 @@ export default function InfoBoard() {
                         </label>
                         {form.institute_id === OTHER_COLLEGE_VALUE && (
                           <TextField
-                            label="College name"
+                            label="New college name"
                             value={form.custom_institute_name}
                             onChange={(value) =>
                               setField("custom_institute_name", value)
                             }
-                            placeholder="Type the college name"
+                            placeholder="Type the new college name"
                             className="sm:col-span-2"
                             maxLength={INPUT_LIMITS.instituteName}
                           />
@@ -1068,7 +1122,7 @@ export default function InfoBoard() {
                           maxLength={INPUT_LIMITS.submissionText}
                         />
                         <TextAreaField
-                          label="Message / notes"
+                          label="Message / notes (corrections & extra details)"
                           value={form.notes}
                           onChange={(value) => setField("notes", value)}
                           rows={4}
@@ -1111,6 +1165,19 @@ export default function InfoBoard() {
         )}
         </div>
       </div>
+
+      <HelpGuideDialog
+        open={contributionGuideOpen}
+        onClose={closeContributionGuide}
+        returnFocusRef={contributionGuideButtonRef}
+        dialogTitleId="contribution-guide-title"
+        title="Adding or correcting college details"
+        intro="Use the same form for corrections, missing details, and new colleges."
+        steps={CONTRIBUTION_GUIDE_STEPS}
+        tips={CONTRIBUTION_GUIDE_TIPS}
+        tipsTitle="Tips for faster review"
+        closeLabel="Close contribution guide"
+      />
     </main>
   );
 }

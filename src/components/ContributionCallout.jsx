@@ -25,14 +25,14 @@ export default function ContributionCallout({
             Help grow the college database
           </p>
           <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-600">
-            Know updated fees, placements, cutoffs, or other details for a
-            college? Share what you know so other aspirants get more accurate
-            estimates.
+            Know a correction, a missing detail, or a new college that should be
+            in the database? Share what you know so other aspirants get more
+            accurate estimates.
           </p>
         </div>
       </div>
       <Link href={href} className="btn-primary shrink-0">
-        Add college details
+        Add or correct college details
         <ArrowRightIcon className="h-4 w-4" />
       </Link>
     </Card>
