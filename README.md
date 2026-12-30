@@ -35,8 +35,8 @@ Every prediction exposes the weights, slabs, diversity points, and cutoff year b
 | Page | What it's for |
 | --- | --- |
 | [Calculator & profile](https://cat-helper.kaitoo.workers.dev/) | Enter your profile and browse your top 10 colleges in mobile-friendly result cards with a summary editor |
-| [Dashboard](https://cat-helper.kaitoo.workers.dev/home) | Saved programme cards with placement, fees, cutoff, and ROI analytics |
-| [College Predictor](https://cat-helper.kaitoo.workers.dev/college-prediction) | Search, filter, sort, and customise columns across every covered B-school |
+| [Dashboard](https://cat-helper.kaitoo.workers.dev/home) | Your top 10 possible colleges for the active mode, with required GD/PI or target CAT score, difficulty meter, placement, and stipend trends |
+| [College Predictor](https://cat-helper.kaitoo.workers.dev/college-prediction) | Collapsible search and filters, sortable columns, and detailed breakdowns across every covered B-school |
 | [CAT 2026 Insights](https://cat-helper.kaitoo.workers.dev/insights) | Key weight and stage changes for the 2026 cycle across top B-schools |
 | [Compare Colleges](https://cat-helper.kaitoo.workers.dev/college-comparison) | Placement and stipend trends, ROI views, charts, and side-by-side tables |
 | [Prep Guide](https://cat-helper.kaitoo.workers.dev/prep-helper) | The upcoming structured CAT + GD/PI preparation walkthrough |
@@ -59,7 +59,7 @@ Every prediction exposes the weights, slabs, diversity points, and cutoff year b
 - **Change my details** summary card: edit scores inline with live debounced recalculation, without losing the results list.
 
 ### Prediction explorer
-- Search with college suggestions, and filter by tier, location, eligibility, and chance.
+- Collapsible search and filter panel (collapsed by default, with mode and active-filter summary) covering search suggestions, tier, location, eligibility, chance, and target band.
 - Click anywhere on a row to open its breakdown; the expanded row stays pinned under the table header while you scroll, and the section/academic minimums appear alongside the key cutoffs.
 - Sort any visible column ascending or descending.
 - Customisable table columns — Institute stays pinned, and at least one data column remains visible.
@@ -128,7 +128,6 @@ The engine is deliberately transparent: every component, weight, contribution, a
 
 - Guest profiles are stored only on the device in `localStorage`.
 - Signed-in profiles are stored in the private Supabase project; email and full name are kept in sync from Google or email sign-up.
-- What-If values are simulated in memory and are **not** persisted until explicitly applied.
 - Community messages and data submissions require a signed-in account.
 - Donation records are hidden from the public board until reviewed and verified.
 - No ads, no data selling, and no third-party analytics package.

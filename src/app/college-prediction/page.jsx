@@ -411,6 +411,7 @@ export default function CollegePrediction() {
   const [eligibleTableOpen, setEligibleTableOpen] = useState(true);
   const [ineligibleTableOpen, setIneligibleTableOpen] = useState(false);
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const deepLinkHandled = useRef(false);
   const debouncedProfile = useDebouncedValue(profile, 300);
   const deferredProfile = useDeferredValue(debouncedProfile);
@@ -926,6 +927,15 @@ export default function CollegePrediction() {
     </>
   );
 
+  const activeFilterCount = [
+    search.trim() !== "",
+    tier !== "All",
+    location !== "All",
+    ...(isTarget
+      ? [targetBand !== "All"]
+      : [eligibility !== "All", chance !== "All"]),
+  ].filter(Boolean).length;
+
   return (
     <main className="min-h-screen pb-16">
       <PageHeader
@@ -969,80 +979,126 @@ export default function CollegePrediction() {
           </InlineAlert>
         )}
 
-        <Card className="p-4">
-          <div className="border-b border-slate-100 pb-4">
-            <PredictionModeSelect
-              value={mode}
-              onChange={changeMode}
-              className="max-w-md"
-            />
-          </div>
-          <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-            <div className="block lg:col-span-2">
-              <label htmlFor="prediction-search" className="field-label">
-                Search
-              </label>
-              <CollegeSearchInput
-                inputId="prediction-search"
-                value={search}
-                onChange={setSearch}
-                institutes={data.institutes}
-                placeholder="College, city, or tier…"
-              />
-            </div>
-            <Filter label="Tier" value={tier} options={tiers} onChange={setTier} />
-            <Filter
-              label="Location"
-              value={location}
-              options={locations}
-              onChange={setLocation}
-            />
-            {isTarget ? (
-              <Filter
-                label="Target band"
-                value={targetBand}
-                options={TARGET_BANDS}
-                onChange={setTargetBand}
-              />
-            ) : (
-              <>
-                <Filter
-                  label="Eligibility"
-                  value={eligibility}
-                  options={[
-                    "All",
-                    "Eligible for call",
-                    "Not eligible",
-                    "Sectionals cleared",
-                    "Sectionals unmet",
-                  ]}
-                  onChange={setEligibility}
-                />
-                <Filter
-                  label="Chance"
-                  value={chance}
-                  options={["All", "High", "Moderate", "Reach", "Ineligible"]}
-                  onChange={setChance}
-                />
-              </>
-            )}
-          </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-xs text-slate-500">
-                <span className="font-bold text-slate-800">{filtered.length}</span> of{" "}
-                {results.length} colleges shown
-              </p>
-              {ineligibleResults.length > 0 && (
-                <StatusPill tone="rose">
-                  {ineligibleResults.length} not eligible
+        <Card className="overflow-hidden">
+          <div className="flex items-start justify-between gap-3 px-4 py-3.5 sm:px-5">
+            <div id="predictor-filters-summary" className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-black tracking-[-0.01em] text-slate-950">
+                  Search &amp; filters
+                </span>
+                <StatusPill tone={isTarget ? "emerald" : "indigo"}>
+                  {isTarget ? "Planning to give CAT" : "I have a CAT score"}
                 </StatusPill>
-              )}
+                {activeFilterCount > 0 ? (
+                  <StatusPill tone="amber">
+                    {activeFilterCount} active{" "}
+                    {activeFilterCount === 1 ? "filter" : "filters"}
+                  </StatusPill>
+                ) : (
+                  <StatusPill>No filters applied</StatusPill>
+                )}
+              </div>
+              <p className="mt-1 text-[11px] leading-4 text-slate-500">
+                Switch mode, search a college, or narrow results by tier and location
+                {isTarget ? " and target band." : ", eligibility, and chance."}
+              </p>
             </div>
-            <button type="button" onClick={reset} className="btn-ghost">
-              Clear filters
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((open) => !open)}
+              aria-expanded={filtersOpen}
+              aria-controls="predictor-filters-panel"
+              aria-describedby="predictor-filters-summary"
+              className="btn-secondary min-h-11 shrink-0 whitespace-nowrap"
+            >
+              {filtersOpen ? "Hide filters" : "Show filters"}
+              <ChevronDownIcon
+                className={`h-3.5 w-3.5 transition-transform ${
+                  filtersOpen ? "rotate-180" : ""
+                }`}
+              />
             </button>
           </div>
+          {filtersOpen && (
+            <div
+              id="predictor-filters-panel"
+              className="reveal-up border-t border-slate-100 px-4 pb-4 pt-4 sm:px-5"
+            >
+              <div className="border-b border-slate-100 pb-4">
+                <PredictionModeSelect
+                  value={mode}
+                  onChange={changeMode}
+                  className="max-w-md"
+                />
+              </div>
+              <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+                <div className="block lg:col-span-2">
+                  <label htmlFor="prediction-search" className="field-label">
+                    Search
+                  </label>
+                  <CollegeSearchInput
+                    inputId="prediction-search"
+                    value={search}
+                    onChange={setSearch}
+                    institutes={data.institutes}
+                    placeholder="College, city, or tier…"
+                  />
+                </div>
+                <Filter label="Tier" value={tier} options={tiers} onChange={setTier} />
+                <Filter
+                  label="Location"
+                  value={location}
+                  options={locations}
+                  onChange={setLocation}
+                />
+                {isTarget ? (
+                  <Filter
+                    label="Target band"
+                    value={targetBand}
+                    options={TARGET_BANDS}
+                    onChange={setTargetBand}
+                  />
+                ) : (
+                  <>
+                    <Filter
+                      label="Eligibility"
+                      value={eligibility}
+                      options={[
+                        "All",
+                        "Eligible for call",
+                        "Not eligible",
+                        "Sectionals cleared",
+                        "Sectionals unmet",
+                      ]}
+                      onChange={setEligibility}
+                    />
+                    <Filter
+                      label="Chance"
+                      value={chance}
+                      options={["All", "High", "Moderate", "Reach", "Ineligible"]}
+                      onChange={setChance}
+                    />
+                  </>
+                )}
+              </div>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-xs text-slate-500">
+                    <span className="font-bold text-slate-800">{filtered.length}</span> of{" "}
+                    {results.length} colleges shown
+                  </p>
+                  {ineligibleResults.length > 0 && (
+                    <StatusPill tone="rose">
+                      {ineligibleResults.length} not eligible
+                    </StatusPill>
+                  )}
+                </div>
+                <button type="button" onClick={reset} className="btn-ghost">
+                  Clear filters
+                </button>
+              </div>
+            </div>
+          )}
         </Card>
 
         <div id="profile-details" className="mt-4 scroll-mt-24 space-y-4">

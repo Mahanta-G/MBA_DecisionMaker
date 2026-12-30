@@ -3,21 +3,24 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { useInstituteData } from "@/hooks/useInstituteData";
+import { usePredictionMode } from "@/hooks/usePredictionMode";
 import { hasProfileData, useStudentProfile } from "@/hooks/useStudentProfile";
+import { hasUserProfileDetails } from "@/utils/profileData";
 import { rankInstitutesForStudent } from "@/utils/predictorEngine";
 import {
   Card,
   ChanceBadge,
-  DifficultyBadge,
   EmptyState,
   InlineAlert,
   Skeleton,
   StatusPill,
 } from "@/components/ui";
+import DifficultyMeter from "@/components/DifficultyMeter";
 import {
   displayText,
   formatInteger,
   formatLpa,
+  formatNumber,
   formatPercent,
   toFiniteNumber,
 } from "@/utils/format";
@@ -72,44 +75,73 @@ function AnalyticsCardSkeleton() {
   );
 }
 
+function formatGdpiNeeded(prediction) {
+  if (prediction?.gdpiStatus === "Already meets cutoff") return "Already met";
+  if (prediction?.unreachable) return "Unreachable";
+  const required = toFiniteNumber(prediction?.requiredGdPiPercentage);
+  if (required === null) return "N/A";
+  return formatPercent(required, 1);
+}
+
+function getTargetNeeded(prediction) {
+  const percentile = toFiniteNumber(prediction?.targetPercentile);
+  if (percentile !== null) {
+    return {
+      label: "CAT percentile needed",
+      value: formatNumber(percentile, 2),
+      unit: "%ile",
+    };
+  }
+  const scaledScore = toFiniteNumber(prediction?.targetScaledScore);
+  if (scaledScore !== null) {
+    return {
+      label: "CAT score needed",
+      value: formatNumber(scaledScore, 1),
+      unit: "marks",
+    };
+  }
+  return { label: "CAT score needed", value: "N/A", unit: "" };
+}
+
+function isReachableTarget(prediction) {
+  return (
+    prediction?.target?.available !== false &&
+    prediction?.target?.feasible !== false &&
+    Boolean(prediction?.targetFlag) &&
+    prediction?.targetFlag !== "Impossible"
+  );
+}
+
+function difficultyForTarget(prediction) {
+  return prediction?.targetFlag ?? null;
+}
+
 export default function HomeDashboard() {
   const { data, loading, error } = useInstituteData();
-  const { profile, profileError } = useStudentProfile();
+  const { profile, profileError, loading: profileLoading } = useStudentProfile();
+  const { mode } = usePredictionMode();
+  const isTarget = mode === "target";
 
-  const profileReady = hasProfileData(profile);
+  const profileReady = isTarget
+    ? hasUserProfileDetails(profile)
+    : hasProfileData(profile);
+  const showLoading = loading || (profileLoading && !profileReady);
+
   const results = useMemo(
-    () => rankInstitutesForStudent(profile, data),
-    [profile, data],
-  );
-  const predictionById = useMemo(
-    () =>
-      new Map(
-        results.map((result) => [String(result.institute?.institute_id), result]),
-      ),
-    [results],
+    () => rankInstitutesForStudent(profile, data, { mode }),
+    [profile, data, mode],
   );
 
   const cards = useMemo(() => {
-    const institutes = Array.isArray(data.institutes)
-      ? data.institutes.filter(Boolean)
-      : [];
-    const reachableInstitutes = profileReady
-      ? institutes.filter((institute) =>
-          isReachablePrediction(
-            predictionById.get(String(institute.institute_id)),
-          ),
-        )
-      : institutes;
-    const sorted = [...reachableInstitutes];
-    const rankingEntryFor = (institute) => {
-      const prediction = predictionById.get(String(institute.institute_id));
-      return profileReady && prediction ? prediction : { institute };
-    };
-    sorted.sort((left, right) =>
-      compareHomeRanking(rankingEntryFor(left), rankingEntryFor(right)),
+    if (!profileReady) return [];
+    if (isTarget) {
+      return results.filter(isReachableTarget).slice(0, 10);
+    }
+    const reachable = results.filter((result) =>
+      isReachablePrediction(result),
     );
-    return sorted.slice(0, 10);
-  }, [data.institutes, predictionById, profileReady]);
+    return [...reachable].sort(compareHomeRanking).slice(0, 10);
+  }, [isTarget, profileReady, results]);
 
   return (
     <main className="min-h-screen pb-16">
@@ -197,50 +229,79 @@ export default function HomeDashboard() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className="text-2xl font-black tracking-[-0.03em] text-slate-950">
-              Your top 10 matches
+              Your top 10 possible colleges
             </h2>
             <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-500">
-              {profileReady
-                ? "Only colleges where your profile has a realistic chance of a call are shown. Ranked mainly by college tier (60%), then GD/PI score needed (20%) and return on investment (20%)."
-                : "Add your scores and academic details to see colleges where you have a real chance. Until then, colleges are ranked by tier and return on investment."}
+              {!profileReady
+                ? "Add your CAT score or profile details on the calculator to see your top 10 possible colleges, the score each one needs, and how hard it is."
+                : isTarget
+                  ? "Colleges where your target CAT score is possible for your profile. Each card shows the CAT percentile or score needed and how hard that target is."
+                  : "Only colleges where your profile has a realistic chance of a call are shown. Ranked mainly by college tier (60%), then GD/PI score needed (20%) and return on investment (20%)."}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <StatusPill tone="indigo">Placement data from 2022</StatusPill>
+            {profileReady && (
+              <StatusPill tone="indigo">
+                {isTarget ? "Planning to give CAT" : "I have a CAT score"}
+              </StatusPill>
+            )}
+            <StatusPill>Placement data from 2022</StatusPill>
             <StatusPill tone="emerald">Latest 2025 results</StatusPill>
           </div>
         </div>
 
-        {loading ? (
+        {showLoading ? (
           <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {Array.from({ length: 6 }).map((_, index) => (
               <AnalyticsCardSkeleton key={index} />
             ))}
           </div>
+        ) : !profileReady ? (
+          <EmptyState
+            className="mt-6"
+            icon={<ChartIcon className="h-6 w-6" />}
+            title={
+              isTarget
+                ? "Add your details to see your top 10 targets"
+                : "Add your CAT score to see your top 10 colleges"
+            }
+            description={
+              isTarget
+                ? "We use your academics, work experience, category, and other details to work out the CAT percentile or score each college would need — and how hard each target is."
+                : "Enter your CAT percentile or marks plus your academic details on the calculator. We'll rank the colleges where you have a realistic chance of a call and show the GD/PI score needed."
+            }
+            action={
+              <Link href="/" className="btn-primary">
+                Add my details
+              </Link>
+            }
+          />
         ) : cards.length === 0 ? (
           <EmptyState
             className="mt-6"
             icon={<ChartIcon className="h-6 w-6" />}
             title={
-              profileReady && data.institutes.length > 0
+              data.institutes.length > 0
                 ? "No matching colleges yet"
                 : "No college data yet"
             }
             description={
-              profileReady && data.institutes.length > 0
-                ? "Every college is currently out of reach for this profile. Update your scores and details on the calculator page, or try different values there."
+              data.institutes.length > 0
+                ? isTarget
+                  ? "No college has a feasible target for this profile yet. Add or update your marks, work experience, and other details on the calculator."
+                  : "Every college is currently out of reach for this profile. Update your scores and details on the calculator page, or try different values there."
                 : "College cards will appear here once the data is available."
             }
             action={
               <Link href="/" className="btn-primary">
-                {profileReady ? "Update my details" : "Open calculator"}
+                {data.institutes.length > 0 ? "Update my details" : "Open calculator"}
               </Link>
             }
           />
         ) : (
           <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {cards.map((institute, index) => {
-              const prediction = predictionById.get(String(institute.institute_id));
+            {cards.map((prediction, index) => {
+              const institute = prediction.institute ?? {};
               const placementYear = latestPlacementYear(institute);
               const placementPercent = placementYear
                 ? placementValue(institute, placementYear)
@@ -249,6 +310,11 @@ export default function HomeDashboard() {
               const breakdownHref = `/college-prediction?instituteId=${encodeURIComponent(
                 String(institute.institute_id ?? ""),
               )}`;
+              const targetNeeded = isTarget ? getTargetNeeded(prediction) : null;
+              const difficulty = isTarget
+                ? difficultyForTarget(prediction)
+                : prediction.difficultyTier ??
+                  (prediction.unreachable ? "Unreachable" : null);
               return (
                 <Card
                   key={institute.institute_id}
@@ -279,17 +345,44 @@ export default function HomeDashboard() {
                         {displayText(institute.location)}
                       </p>
                     </div>
-                    {profileReady && prediction ? (
+                    {!isTarget && (
                       <ChanceBadge
                         tier={prediction.chanceTier}
                         percentage={prediction.chancePercentage}
                       />
-                    ) : (
-                      <StatusPill>Add your details</StatusPill>
                     )}
                   </div>
 
-                  <div className="mt-5 rounded-xl border border-slate-100 bg-slate-50/60 p-3">
+                  <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                          {isTarget ? targetNeeded.label : "GD/PI score needed"}
+                        </p>
+                        <p className="mt-0.5 text-base font-black leading-6 text-slate-950">
+                          {isTarget ? (
+                            <>
+                              {targetNeeded.value}
+                              {targetNeeded.unit && (
+                                <span className="ml-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                  {targetNeeded.unit}
+                                </span>
+                              )}
+                            </>
+                          ) : (
+                            formatGdpiNeeded(prediction)
+                          )}
+                        </p>
+                      </div>
+                      <DifficultyMeter
+                        difficulty={difficulty}
+                        scale={isTarget ? "target" : "actual"}
+                        className="shrink-0"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50/60 p-3">
                     <div className="flex items-end justify-between gap-3">
                       <div>
                         <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
@@ -339,22 +432,6 @@ export default function HomeDashboard() {
                     )}
                   </div>
 
-                  {profileReady && prediction && (
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <DifficultyBadge
-                        tier={prediction.difficultyTier}
-                        status={prediction.gdpiStatus}
-                        percentage={prediction.requiredGdPiPercentage}
-                      />
-                      <span className="text-[11px] text-slate-500">
-                        GD/PI{" "}
-                        {prediction.requiredGdPiPercentage === null
-                          ? "N/A"
-                          : formatPercent(prediction.requiredGdPiPercentage, 1)}
-                      </span>
-                    </div>
-                  )}
-
                   <div className="mt-auto pt-4">
                     <span className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 transition group-hover:border-indigo-200 group-hover:bg-indigo-50 group-hover:text-indigo-700">
                       <span>See details</span>
@@ -367,7 +444,7 @@ export default function HomeDashboard() {
           </div>
         )}
 
-        {!loading && cards.length > 0 && (
+        {!showLoading && cards.length > 0 && (
           <div className="mt-6 flex justify-center">
             <Link href="/college-prediction" className="group btn-primary">
               Check all colleges
