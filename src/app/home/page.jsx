@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useInstituteData } from "@/hooks/useInstituteData";
 import { usePredictionMode } from "@/hooks/usePredictionMode";
 import { hasProfileData, useStudentProfile } from "@/hooks/useStudentProfile";
@@ -27,7 +27,9 @@ import {
 import {
   compareHomeRanking,
   isReachablePrediction,
+  sortPredictionsByColumn,
 } from "@/utils/predictionTable";
+import { getPredictionSortOptions } from "@/utils/predictionSortOptions";
 import {
   ArrowRightIcon,
   ArrowUpRightIcon,
@@ -131,6 +133,7 @@ export default function HomeDashboard() {
   const { profile, profileError, loading: profileLoading } = useStudentProfile();
   const { mode } = usePredictionMode();
   const isTarget = mode === "target";
+  const [cardSort, setCardSort] = useState("best");
 
   const profileReady = isTarget
     ? hasUserProfileDetails(profile)
@@ -152,6 +155,26 @@ export default function HomeDashboard() {
     );
     return [...reachable].sort(compareHomeRanking).slice(0, 10);
   }, [isTarget, profileReady, results]);
+  const sortOptions = useMemo(
+    () => getPredictionSortOptions(isTarget),
+    [isTarget],
+  );
+  const effectiveCardSort = sortOptions.some(
+    (option) => option.value === cardSort,
+  )
+    ? cardSort
+    : "best";
+  const displayedCards = useMemo(() => {
+    const selectedOption = sortOptions.find(
+      (option) => option.value === effectiveCardSort,
+    );
+    if (!selectedOption?.direction) return cards;
+    return sortPredictionsByColumn(
+      cards,
+      selectedOption.value,
+      selectedOption.direction,
+    );
+  }, [cards, sortOptions, effectiveCardSort]);
 
   return (
     <main className="min-h-screen pb-16">
@@ -313,8 +336,31 @@ export default function HomeDashboard() {
             }
           />
         ) : (
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {cards.map((prediction, index) => {
+          <>
+            <div className="mt-5 flex items-center justify-between gap-3">
+              <label
+                htmlFor="home-college-sort"
+                className="shrink-0 text-sm font-bold text-slate-700"
+              >
+                Sort by
+              </label>
+              <div className="min-w-0 flex-1 sm:max-w-[260px]">
+                <select
+                  id="home-college-sort"
+                  value={effectiveCardSort}
+                  onChange={(event) => setCardSort(event.target.value)}
+                  className="field"
+                >
+                  {sortOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {displayedCards.map((prediction, index) => {
               const institute = prediction.institute ?? {};
               const placementYear = latestPlacementYear(institute);
               const placementPercent = placementYear
@@ -462,12 +508,16 @@ export default function HomeDashboard() {
                 </Card>
               );
             })}
-          </div>
+            </div>
+          </>
         )}
 
         {!showLoading && cards.length > 0 && (
           <div className="mt-6 flex justify-center">
-            <Link href="/college-prediction" className="group btn-primary">
+            <Link
+              href="/college-prediction#college-results"
+              className="group btn-primary"
+            >
               Check all colleges
               <ArrowRightIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </Link>

@@ -443,6 +443,7 @@ export default function CollegePrediction() {
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const deepLinkHandled = useRef(false);
+  const hashScrollDone = useRef(false);
   const debouncedProfile = useDebouncedValue(profile, 300);
   const deferredProfile = useDeferredValue(debouncedProfile);
   const deferredSearch = useDeferredValue(search);
@@ -535,6 +536,51 @@ export default function CollegePrediction() {
     setChance("All");
     setTargetBand("All");
   };
+
+  useEffect(() => {
+    if (hashScrollDone.current) return undefined;
+    if (window.location.hash !== "#college-results") return undefined;
+    if (loading || authLoading) return undefined;
+
+    let cancelled = false;
+    let retryTimer = null;
+    let attempts = 0;
+
+    const scrollToResults = () => {
+      const target = document.getElementById("college-results");
+      const table = target?.querySelector("table");
+      if (!target || !table || !table.querySelector("tbody tr")) return false;
+      const root = document.documentElement;
+      const previousRootBehavior = root.style.scrollBehavior;
+      const previousBodyBehavior = document.body.style.scrollBehavior;
+      // CSS smooth scrolling can still be animating when the page height
+      // changes after data loads, so jump instantly to the table row area.
+      root.style.scrollBehavior = "auto";
+      document.body.style.scrollBehavior = "auto";
+      (table ?? target).scrollIntoView({ block: "start" });
+      root.style.scrollBehavior = previousRootBehavior;
+      document.body.style.scrollBehavior = previousBodyBehavior;
+      hashScrollDone.current = true;
+      return true;
+    };
+
+    const tryScroll = () => {
+      if (cancelled || hashScrollDone.current) return;
+      if (scrollToResults()) return;
+      attempts += 1;
+      if (attempts < 40) retryTimer = window.setTimeout(tryScroll, 75);
+    };
+
+    const frame = window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(tryScroll);
+    });
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(frame);
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
+    };
+  }, [loading, authLoading]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -1225,7 +1271,7 @@ export default function CollegePrediction() {
           </div>
         )}
 
-        <div className="mt-3">
+        <div id="college-results" className="mt-3">
           {loading ? (
             <SkeletonTable rows={8} columns={activeColumnKeys.length + 2} />
           ) : filtered.length === 0 && filteredIneligible.length === 0 ? (

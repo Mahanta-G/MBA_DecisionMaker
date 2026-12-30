@@ -43,6 +43,7 @@ import {
   roiRatioForInstitute,
   sortPredictionsByColumn,
 } from "@/utils/predictionTable";
+import { getPredictionSortOptions } from "@/utils/predictionSortOptions";
 
 type InstitutePrediction = {
   institute: {
@@ -138,55 +139,6 @@ const DIFFICULTY_TEXT_STYLES: Record<string, string> = {
   Hell: "text-rose-700",
   Unreachable: "text-rose-700",
 };
-
-type SortOption = {
-  value: string;
-  label: string;
-  direction?: "asc" | "desc";
-};
-
-function getSortOptions(isTarget: boolean): SortOption[] {
-  const common: SortOption[] = [
-    { value: "best", label: "Best match" },
-    ...(isTarget
-      ? [
-          {
-            value: "targetCat",
-            label: "Target CAT score: lowest",
-            direction: "asc" as const,
-          },
-        ]
-      : [
-          {
-            value: "chance",
-            label: "Call chance: highest",
-            direction: "desc" as const,
-          },
-        ]),
-    {
-      value: "tier",
-      label: "College rank: Tier 1 first",
-      direction: "asc" as const,
-    },
-    {
-      value: "placement",
-      label: "Placement: highest",
-      direction: "desc" as const,
-    },
-    { value: "fees", label: "Fees: lowest", direction: "asc" as const },
-    { value: "roi", label: "ROI: highest", direction: "desc" as const },
-    ...(isTarget
-      ? []
-      : [
-          {
-            value: "gdpi",
-            label: "Easiest GD/PI",
-            direction: "asc" as const,
-          },
-        ]),
-  ];
-  return common;
-}
 
 function formatFeesCompact(value: unknown) {
   const parsed = toFiniteNumber(value);
@@ -473,7 +425,10 @@ export default function Home() {
     const reachable = ranked.filter((item) => isReachablePrediction(item));
     return [...reachable].sort(compareHomeRanking).slice(0, 10);
   }, [resultsActive, deferredProfile, data, mode]);
-  const sortOptions = useMemo(() => getSortOptions(isTarget), [isTarget]);
+  const sortOptions = useMemo(
+    () => getPredictionSortOptions(isTarget),
+    [isTarget],
+  );
   const displayedResults = useMemo(() => {
     const selectedOption = sortOptions.find(
       (option) => option.value === cardSort,
@@ -903,7 +858,10 @@ export default function Home() {
             resultsActive &&
             liveResults.length > 0 && (
               <div className="mt-4 flex justify-center">
-                <Link href="/college-prediction" className="group btn-primary">
+                <Link
+                  href="/college-prediction#college-results"
+                  className="group btn-primary"
+                >
                   Check all colleges
                   <ArrowRightIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </Link>
@@ -952,7 +910,10 @@ export default function Home() {
               {user ? "My dashboard" : "Sign in"}
             </Link>
           )}
-          <Link href="/college-prediction" className="btn-secondary flex-1">
+          <Link
+            href="/college-prediction#college-results"
+            className="btn-secondary flex-1"
+          >
             Check all colleges
           </Link>
         </div>
