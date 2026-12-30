@@ -115,10 +115,6 @@ export default function About() {
                 </a>
                 .
               </p>
-              <div className="mt-6 flex flex-wrap gap-2">
-                <StatusPill tone="emerald">Independent project</StatusPill>
-                <StatusPill tone="sky">Private by default</StatusPill>
-              </div>
               <div className="mt-auto pt-8">
                 <div className="flex items-center gap-3 border-t border-white/10 pt-5">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.06] text-sm font-black text-white">
