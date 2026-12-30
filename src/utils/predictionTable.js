@@ -179,6 +179,10 @@ const SORT_ACCESSORS = {
     get: (item) => {
       const percentile = toFiniteNumber(item?.targetPercentile);
       if (percentile !== null) return percentile;
+      const expectedPercentile = toFiniteNumber(
+        item?.targetPercentileEquivalent,
+      );
+      if (expectedPercentile !== null) return expectedPercentile;
       const scaled = toFiniteNumber(item?.targetScaledScore);
       return scaled === null ? null : (scaled / 204) * 100;
     },
