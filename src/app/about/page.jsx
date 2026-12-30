@@ -69,7 +69,10 @@ export default function About() {
                 coaching centres have teams and more resources behind their tools. I
                 built this completely on my own using RTI data from previous years, so it
                 may not be 100% accurate yet and there may be some discrepancies. Please
-                use it as a guide to plan your preparation, not as a final answer.
+                use it as a guide to plan your preparation. And if the predictor says you
+                are short by some points for an institution, do not take that as a no
+                directly — it is a predictor, not a final decision. Take it as how much
+                tougher it may be and how much more hard work it could take.
               </p>
               <p>
                 But this is not meant to stay a one-person project. I hope that with

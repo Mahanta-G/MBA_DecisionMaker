@@ -927,13 +927,19 @@ export default function CollegePrediction() {
       This works backwards from each college&apos;s call cutoff using your profile
       details. It assumes similar performance across all sections — minimum
       sectional and academic requirements still apply separately. The actual-score
-      view uses the latest published cutoff.
+      view uses the latest published cutoff. If the predictor says you are short by
+      some points or a college looks out of reach, do not take it as a no directly —
+      it is a predictor, not a final decision. Take it as how much tougher it may be
+      and how much more hard work it could take.
     </>
   ) : (
     <>
       Some cutoff values on a 0–1 scale are converted to a 0–100 scale for
       comparison. Fees are in INR and placement uses the latest average stipend on
-      record. Waitlist context is available inside each detailed breakdown.
+      record. Waitlist context is available inside each detailed breakdown. If a
+      college looks out of reach or your profile is short by some points, do not take
+      it as a no directly — it is a predictor, not a final decision. Take it as how
+      much tougher it may be and how much more hard work it could take.
     </>
   );
 

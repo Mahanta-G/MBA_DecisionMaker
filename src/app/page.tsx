@@ -678,8 +678,13 @@ export default function Home() {
               I cannot remove the CAT form fee or the cost of travelling to interviews,
               but if this can cut down what we spend on coaching centres, paid CAT
               helpers, mock tests, and interview prep - and save aspirants some of their
-              hard-earned money - it will be worth it. Use it as a starting point, not a
-              final answer.
+              hard-earned money - it will be worth it.
+            </p>
+            <p className="mt-3 text-sm leading-6 text-slate-300">
+              And if the predictor says you are short by some points for an
+              institution, do not take that as a no directly. It is a predictor, not a
+              final decision - take it as how much tougher it may be and how much more
+              hard work it could take.
             </p>
             <p className="mt-4 text-xs font-semibold text-rose-200">
               No ads. No selling your data. Built by an aspirant, for aspirants.
@@ -852,17 +857,23 @@ export default function Home() {
                 {isTarget ? (
                   <>
                     This works backwards from each college&apos;s call cutoff using your
-                    profile details. It assumes similar performance across all sections —
+                    profile details. It assumes similar performance across all sections -
                     minimum sectional and academic requirements still apply separately.
-                    Open the full college list for each target breakdown.
+                    Open the full college list for each target breakdown. These are
+                    estimates, not a final decision - if a target looks out of reach,
+                    take it as how much tougher it may be and how much more hard work it
+                    could take.
                   </>
                 ) : (
                   <>
                     Best match ranks college tier 60%, GD/PI score needed 20%, and return
                     on investment 20%. Only colleges where you have a realistic chance of
                     a call are shown. These are estimates based on the latest available
-                    cutoffs — not an admission guarantee. Avg placement uses the most
-                    recent average stipend on record.
+                    cutoffs - not an admission guarantee. Avg placement uses the most
+                    recent average stipend on record. If the predictor says a college is
+                    out of reach or you are short by some points, do not take it as a no
+                    directly - take it as how much tougher it may be and how much more
+                    hard work it could take.
                   </>
                 )}
               </p>
