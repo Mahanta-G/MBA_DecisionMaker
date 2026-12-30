@@ -654,22 +654,32 @@ export default function Home() {
               Why I built CAT Helper
             </h2>
             <p className="mt-3 text-sm leading-6 text-slate-200">
-              Hi, I&apos;m Gaurab — a two-time 94+ percentiler in CAT over the last two
-              years. That experience showed me how different the real admission process
-              is from the exam itself.
+              Hi, I&apos;m Gaurab, a two-time 94+ percentiler in CAT. Preparing for CAT
+              and getting into a B-school already costs aspirants so much - exam fees,
+              coaching, mock tests, GD/PI and interview preparation, and travel for
+              interviews. On top of that, many online CAT helpers that are actually good
+              sit behind paywalls.
             </p>
             <p className="mt-3 text-sm leading-6 text-slate-300">
               CAT is only the first step. Your school and college marks, work experience,
               category, and other profile details also matter, and even a very high
-              percentile does not guarantee a call.
+              percentile does not guarantee a call or a seat.
             </p>
             <p className="mt-3 text-sm leading-6 text-slate-300">
-              So this is a simple, free place to check your chances and see what to
-              improve next. I built it completely on my own using RTI data from previous
-              years, so it is still an early calculator and may not be 100% accurate yet
-              — there may be some discrepancies. With community help, I hope we can make
-              it nearly 100% accurate in the near future and help future generations of
-              aspirants too. Use it as a starting point, not a final answer.
+              So I built CAT Helper as a free, independent place to check your chances,
+              see what to improve, compare colleges, and plan your GD/PI preparation. I
+              started it on my own using RTI data from previous years, so it is still an
+              early calculator and may not be 100% accurate yet - there may be some
+              discrepancies. With verified data, corrections, and interview experiences
+              from the community, I hope it keeps growing until it becomes one of the
+              best CAT helpers with near-100% accuracy.
+            </p>
+            <p className="mt-3 text-sm leading-6 text-slate-300">
+              I cannot remove the CAT form fee or the cost of travelling to interviews,
+              but if this can cut down what we spend on coaching centres, paid CAT
+              helpers, mock tests, and interview prep - and save aspirants some of their
+              hard-earned money - it will be worth it. Use it as a starting point, not a
+              final answer.
             </p>
             <p className="mt-4 text-xs font-semibold text-rose-200">
               No ads. No selling your data. Built by an aspirant, for aspirants.

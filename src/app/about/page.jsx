@@ -18,7 +18,7 @@ const PRINCIPLES = [
   {
     Icon: ChartIcon,
     title: "Free for everyone",
-    copy: "A simple eligibility and call calculator, college comparisons, and a free preparation guide — all in one place, without paid walls.",
+    copy: "Call prediction, college comparisons, preparation and interview help — all in one place, free and without paywalls, so aspirants can keep more of their hard-earned money.",
   },
   {
     Icon: SlidersIcon,
@@ -28,7 +28,7 @@ const PRINCIPLES = [
   {
     Icon: CompassIcon,
     title: "Better together",
-    copy: "A community-run college database that grows with every verified submission and correction. With enough aspirants helping, we can make the estimates nearly 100% accurate and far more complete than any single person could alone.",
+    copy: "A community-run college database that grows with every verified submission and correction. With enough aspirants helping, we can make this one of the best free CAT helpers — with nearly 100% accurate estimates and far more complete data than any single person could manage alone.",
   },
 ];
 
@@ -56,21 +56,35 @@ export default function About() {
                 The admission process is very different from the exam itself. Your school
                 and college marks, work experience, category, and other profile details
                 can change your chances completely. Even a very high percentile does not
-                guarantee a call or a seat.
+                guarantee a call or a seat. And before you even get there, CAT and the
+                admission journey already ask so much from aspirants — exam fees,
+                coaching, mock tests, GD/PI and interview preparation, and travel for
+                interviews. Many online CAT helpers that are genuinely helpful also keep
+                their best tools behind paywalls.
               </p>
               <p>
-                So I built a simple calculator to help you see where you stand and what
-                you need to improve, and a place to compare colleges and prepare for
-                GD/PI. Big coaching centres have teams and more resources behind their
-                tools. I built this completely on my own using RTI data from previous
-                years, so it may not be 100% accurate yet and there may be some
-                discrepancies. Please use it as a guide to plan your preparation, not as
-                a final answer.
+                I wanted to build something free and honest instead. So I built CAT
+                Helper: a simple calculator to see where you stand and what you need to
+                improve, a way to compare colleges, and a place to prepare for GD/PI. Big
+                coaching centres have teams and more resources behind their tools. I
+                built this completely on my own using RTI data from previous years, so it
+                may not be 100% accurate yet and there may be some discrepancies. Please
+                use it as a guide to plan your preparation, not as a final answer.
               </p>
               <p>
-                I hope that with community help we can fix those gaps, keep improving the
-                data, and make CAT Helper nearly 100% accurate in the near future — and
-                help future generations of aspirants too.
+                But this is not meant to stay a one-person project. I hope that with
+                verified data, corrections, and interview experiences shared by the
+                community, CAT Helper keeps improving until it becomes one of the best
+                CAT helpers with near-100% accuracy — a free place that helps with
+                preparation, mocks, interviews, and college decisions alike.
+              </p>
+              <p>
+                I cannot remove the CAT form fee or the cost of travelling to interviews,
+                but if this can cut down what we spend on coaching centres, paid CAT
+                helpers, mock tests, and interview prep — and save us aspirants some of
+                our hard-earned money — it will be worth it. And if you are an aspirant
+                too, you can help by sharing what you know, pointing out mistakes, and
+                making the path a little fairer for the next batch.
               </p>
             </div>
           </Card>
