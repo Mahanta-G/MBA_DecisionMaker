@@ -179,11 +179,18 @@ const SORT_ACCESSORS = {
     get: (item) => {
       const percentile = toFiniteNumber(item?.targetPercentile);
       if (percentile !== null) return percentile;
+      const scaled = toFiniteNumber(item?.targetScaledScore);
       const expectedPercentile = toFiniteNumber(
         item?.targetPercentileEquivalent,
       );
-      if (expectedPercentile !== null) return expectedPercentile;
-      const scaled = toFiniteNumber(item?.targetScaledScore);
+      if (expectedPercentile !== null) {
+        // Raw scores above the top anchor all cap at 99.99 expected percentile;
+        // use the raw score as a small tie-breaker so high scores still sort
+        // from lower to higher (and reverse cleanly).
+        const rawTieBreak =
+          scaled === null ? 0 : Math.min(Math.max(scaled, 0), 204) / 1_000_000;
+        return expectedPercentile + rawTieBreak;
+      }
       return scaled === null ? null : (scaled / 204) * 100;
     },
   },
