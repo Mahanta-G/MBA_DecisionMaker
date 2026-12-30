@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useInstituteData } from "@/hooks/useInstituteData";
 import { useStudentProfile } from "@/hooks/useStudentProfile";
 import { rankInstitutesForStudent } from "@/utils/predictorEngine";
@@ -14,10 +14,15 @@ import {
 } from "@/components/ui";
 import MethodologyNotice from "@/components/MethodologyNotice";
 import ComparisonDataTable from "@/components/comparison/ComparisonDataTable";
+import ComparisonGuideDialog from "@/components/comparison/ComparisonGuideDialog";
 import RoiComparisonPanel from "@/components/comparison/RoiComparisonPanel";
 import CustomComparisonPanel from "@/components/comparison/CustomComparisonPanel";
 import ContributionCallout from "@/components/ContributionCallout";
-import { ArrowRightIcon, CompassIcon } from "@/components/icons";
+import {
+  ArrowRightIcon,
+  CompassIcon,
+  SlidersIcon,
+} from "@/components/icons";
 import {
   COMPARISON_TABLE_METRIC_KEYS,
   randomInstituteIds,
@@ -63,6 +68,9 @@ export default function CollegeComparison() {
   const { profile, user } = useStudentProfile();
   const [activeTab, setActiveTab] = useState("overview");
   const [overviewSeed, setOverviewSeed] = useState(11);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const guideButtonRef = useRef(null);
+  const closeGuide = useCallback(() => setGuideOpen(false), []);
 
   const [placementPanels, setPlacementPanels] = useState([
     { id: 1, seed: 23 },
@@ -128,24 +136,61 @@ export default function CollegeComparison() {
           </Link>
         }
       >
-        <div
-          className="mt-5 -mx-2 flex gap-2 overflow-x-auto p-2 thin-scrollbar"
-          role="tablist"
-          aria-label="Comparison tabs"
+        <section
+          aria-label="Comparison tools"
+          className="mt-6 rounded-2xl border border-indigo-200/80 bg-indigo-50/50 p-3 shadow-[0_14px_34px_-26px_rgba(12,107,99,0.5)] sm:p-4"
         >
-          {TABS.map((tab) => (
-            <TabButton
-              key={tab.id}
-              id={`comparison-tab-${tab.id}`}
-              controls={`comparison-panel-${tab.id}`}
-              active={activeTab === tab.id}
-              onClick={() => setActiveTab(tab.id)}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-indigo-200 bg-white text-[color:var(--ring)]">
+                <SlidersIcon className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-black tracking-[-0.01em] text-slate-950">
+                  Comparison tools
+                </p>
+                <p className="text-[11px] leading-4 text-slate-500">
+                  Switch views, compare attributes, or build your own table.
+                </p>
+              </div>
+            </div>
+            <button
+              ref={guideButtonRef}
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              aria-label="How to compare colleges"
+              title="How to compare colleges"
+              aria-haspopup="dialog"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-indigo-200 bg-white text-base font-black text-indigo-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50"
             >
-              {tab.label}
-            </TabButton>
-          ))}
-        </div>
+              ?
+            </button>
+          </div>
+          <div
+            className="mt-3 flex gap-2 overflow-x-auto rounded-xl border border-slate-200/80 bg-white p-1.5 thin-scrollbar"
+            role="tablist"
+            aria-label="Comparison tabs"
+          >
+            {TABS.map((tab) => (
+              <TabButton
+                key={tab.id}
+                id={`comparison-tab-${tab.id}`}
+                controls={`comparison-panel-${tab.id}`}
+                active={activeTab === tab.id}
+                onClick={() => setActiveTab(tab.id)}
+              >
+                {tab.label}
+              </TabButton>
+            ))}
+          </div>
+        </section>
       </PageHeader>
+
+      <ComparisonGuideDialog
+        open={guideOpen}
+        onClose={closeGuide}
+        returnFocusRef={guideButtonRef}
+      />
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <MethodologyNotice compact className="mb-5" />

@@ -66,6 +66,7 @@ Every prediction exposes the weights, slabs, diversity points, and cutoff year b
 - Compact breakdown cards with latest cutoff year and GD/PI target.
 
 ### College comparison
+- Highlighted **Comparison tools** panel with a question-mark **how-to guide** popup explaining Overview, Placement & stipend, Custom compare, column pinning, and contributions.
 - Complete all-college table at the top of Overview: college names as rows, attributes as columns, with multi-year figures grouped into one cell.
 - One shuffleable sample comparison set kept below the complete table.
 - Four-year placement and stipend trends.
