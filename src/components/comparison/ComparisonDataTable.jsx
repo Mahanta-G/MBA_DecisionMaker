@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { DifficultyBadge, EmptyState } from "@/components/ui";
 import TableScrollHint, {
   useHorizontalOverflow,
@@ -31,6 +32,7 @@ export default function ComparisonDataTable({
   className = "",
 }) {
   const { scrollRef, overflowing } = useHorizontalOverflow();
+  const [pinCollegeColumn, setPinCollegeColumn] = useState(false);
 
   const columns = metricKeys
     .map((key) => {
@@ -134,8 +136,27 @@ export default function ComparisonDataTable({
         >
           <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-400">
             <tr>
-              <th className="sticky left-0 top-0 z-30 min-w-56 border-b border-r border-slate-200 bg-slate-50 px-3 py-3 text-left">
-                College
+              <th
+                className={`sticky top-0 min-w-56 border-b border-r border-slate-200 bg-slate-50 px-3 py-3 text-left align-bottom ${
+                  pinCollegeColumn ? "left-0 z-30" : "z-20"
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span>College</span>
+                  <button
+                    type="button"
+                    onClick={() => setPinCollegeColumn((pinned) => !pinned)}
+                    aria-pressed={pinCollegeColumn}
+                    title={
+                      pinCollegeColumn
+                        ? "Unpin the college column so it scrolls with the table"
+                        : "Pin the college column to the left edge"
+                    }
+                    className="inline-flex min-h-8 items-center justify-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold normal-case tracking-normal text-slate-600 transition hover:border-indigo-200 hover:text-indigo-700"
+                  >
+                    {pinCollegeColumn ? "Unpin column" : "Pin column"}
+                  </button>
+                </div>
               </th>
               {columns.map((column) => (
                 <th
@@ -153,7 +174,9 @@ export default function ComparisonDataTable({
               <tr key={institute.institute_id} className="group">
                 <th
                   scope="row"
-                  className="sticky left-0 z-10 border-r border-slate-100 bg-white px-3 py-3 text-left align-top group-hover:bg-slate-50"
+                  className={`border-r border-slate-100 bg-white px-3 py-3 text-left align-top group-hover:bg-slate-50 ${
+                    pinCollegeColumn ? "sticky left-0 z-10" : ""
+                  }`}
                 >
                   <p className="text-xs font-black leading-4 tracking-[-0.01em] text-slate-900">
                     {displayText(institute.institute_name)}

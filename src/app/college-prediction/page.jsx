@@ -170,6 +170,7 @@ function PredictionResultsCard({
   const { scrollRef, overflowing } = useHorizontalOverflow();
   const theadRef = useRef(null);
   const [theadHeight, setTheadHeight] = useState(0);
+  const [pinCollegeColumn, setPinCollegeColumn] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -261,7 +262,28 @@ function PredictionResultsCard({
                         sortKey="institute"
                         sortConfig={sortConfig}
                         onSort={onSort}
-                        className="px-4 py-3.5"
+                        className={`px-4 py-3.5 ${
+                          pinCollegeColumn
+                            ? "sticky left-0 z-30 bg-slate-50"
+                            : ""
+                        }`}
+                        headerAction={
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPinCollegeColumn((pinned) => !pinned)
+                            }
+                            aria-pressed={pinCollegeColumn}
+                            title={
+                              pinCollegeColumn
+                                ? "Unpin the college column so it scrolls with the table"
+                                : "Pin the college column to the left edge"
+                            }
+                            className="inline-flex min-h-8 items-center justify-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold normal-case tracking-normal text-slate-600 transition hover:border-indigo-200 hover:text-indigo-700"
+                          >
+                            {pinCollegeColumn ? "Unpin column" : "Pin column"}
+                          </button>
+                        }
                       />
                       {activeColumnKeys.map((key) => (
                         <SortableHeader
@@ -308,7 +330,7 @@ function PredictionResultsCard({
                                   ? "Hide details"
                                   : "See full details"
                           }
-                          className={`align-top outline-none transition ${
+                          className={`group align-top outline-none transition ${
                             authLoading
                               ? "cursor-wait opacity-70"
                               : "cursor-pointer"
@@ -318,7 +340,17 @@ function PredictionResultsCard({
                               : "hover:bg-slate-50/70 focus-visible:bg-slate-50/70"
                           }`}
                         >
-                          <td className="px-4 py-4">
+                          <td
+                            className={`px-4 py-4 ${
+                              pinCollegeColumn
+                                ? `sticky left-0 z-10 bg-white ${
+                                    isOpen
+                                      ? ""
+                                      : "group-hover:bg-slate-50/70 group-focus-visible:bg-slate-50/70"
+                                  }`
+                                : ""
+                            }`}
+                          >
                             <p className="font-bold text-slate-900">
                               {rowLabel}
                             </p>
