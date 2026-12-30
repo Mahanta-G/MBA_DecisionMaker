@@ -696,6 +696,20 @@ export default function Home() {
               final decision - take it as how much tougher it may be and how much more
               hard work it could take.
             </p>
+            <p className="mt-3 text-xs leading-5 text-slate-400">
+              Most of our data comes from this blog, which publishes admission
+              statistics obtained through RTI —{" "}
+              <a
+                href="https://www.rgcareerconsultants.com/2022/05/admission-statistic-links-across-blog.html?m=1"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Source: admission statistics blog (opens in a new tab)"
+                className="font-bold text-rose-200 underline underline-offset-4 transition hover:text-white"
+              >
+                Source
+              </a>
+              .
+            </p>
             <p className="mt-4 text-xs font-semibold text-rose-200">
               No ads. No selling your data. Built by an aspirant, for aspirants.
             </p>

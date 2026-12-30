@@ -101,6 +101,20 @@ export default function About() {
                 No ads. No selling your data. No paid rankings. Just one honest, free
                 place built by an aspirant, for aspirants.
               </p>
+              <p className="mt-4 text-xs leading-5 text-slate-400">
+                Most of our data comes from this blog, which publishes admission
+                statistics obtained through RTI —{" "}
+                <a
+                  href="https://www.rgcareerconsultants.com/2022/05/admission-statistic-links-across-blog.html?m=1"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Source: admission statistics blog (opens in a new tab)"
+                  className="font-bold text-rose-200 underline underline-offset-4 transition hover:text-white"
+                >
+                  Source
+                </a>
+                .
+              </p>
               <div className="mt-6 flex flex-wrap gap-2">
                 <StatusPill tone="emerald">Independent project</StatusPill>
                 <StatusPill tone="sky">Private by default</StatusPill>
