@@ -59,7 +59,7 @@ Every prediction exposes the weights, slabs, diversity points, and cutoff year b
 - **Change my details** summary card: edit scores inline with live debounced recalculation, without losing the results list.
 
 ### Prediction explorer
-- Collapsible search and filter panel (collapsed by default, with mode and active-filter summary) covering search suggestions, tier, location, eligibility, chance, and target band.
+- Collapsible search and filter panel (collapsed by default, with mode and active-filter summary) covering search suggestions plus target band (planning mode) or eligibility and chance (score mode).
 - Click anywhere on a row to open its breakdown; the expanded row stays pinned under the table header while you scroll, and the section/academic minimums appear alongside the key cutoffs.
 - Sort any visible column ascending or descending.
 - Customisable table columns — Institute stays pinned, and at least one data column remains visible.
@@ -71,7 +71,7 @@ Every prediction exposes the weights, slabs, diversity points, and cutoff year b
 - One shuffleable sample comparison set kept below the complete table.
 - Four-year placement and stipend trends.
 - Multi-college, multi-attribute table view with colleges as rows and attributes as columns (sticky college column on mobile).
-- Add as many colleges as you like; three or more automatically use the comparison table, and the Attributes filter popup lets you show all or only selected attributes.
+- Add as many colleges as you like using the **search bar or dropdown** (whichever you prefer); three or more automatically use the comparison table, and the Attributes filter popup lets you show all or only selected attributes.
 - Placement charts prompt you to add another comparison panel when more than four colleges are selected.
 - Chart guardrails:
   - Multi-college charts compare one metric at a time.

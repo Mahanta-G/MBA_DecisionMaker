@@ -120,8 +120,7 @@ function Filter({ label, value, options, onChange }) {
 }
 
 function matchesPredictionFilters(item, filters) {
-  const { query, tier, location, eligibility, chance, isTarget, targetBand } =
-    filters;
+  const { query, eligibility, chance, isTarget, targetBand } = filters;
   const matchesSearch =
     !query ||
     [item.institute?.institute_name, item.institute?.location, item.institute?.tier]
@@ -136,8 +135,6 @@ function matchesPredictionFilters(item, filters) {
     (eligibility === "Sectionals unmet" && !item.clearedSectionals);
   return (
     matchesSearch &&
-    (tier === "All" || item.institute?.tier === tier) &&
-    (location === "All" || item.institute?.location === location) &&
     matchesEligibility &&
     (isTarget
       ? targetBand === "All" || item.targetFlag === targetBand
@@ -427,8 +424,6 @@ export default function CollegePrediction() {
   const predictorTracked = useRef(false);
   const isTarget = mode === "target";
   const [search, setSearch] = useState("");
-  const [tier, setTier] = useState("All");
-  const [location, setLocation] = useState("All");
   const [eligibility, setEligibility] = useState("All");
   const [chance, setChance] = useState("All");
   const [targetBand, setTargetBand] = useState("All");
@@ -526,18 +521,6 @@ export default function CollegePrediction() {
       })),
     [ineligibleResults],
   );
-  const tiers = useMemo(
-    () => ["All", ...new Set(data.institutes.map((item) => item.tier).filter(Boolean))],
-    [data.institutes],
-  );
-  const locations = useMemo(
-    () => [
-      "All",
-      ...new Set(data.institutes.map((item) => item.location).filter(Boolean)),
-    ],
-    [data.institutes],
-  );
-
   const changeMode = (nextMode) => {
     if (nextMode === mode) return;
     setMode(nextMode);
@@ -651,8 +634,6 @@ export default function CollegePrediction() {
   const filterQuery = deferredSearch.trim().toLowerCase();
   const filterState = {
     query: filterQuery,
-    tier,
-    location,
     eligibility,
     chance,
     isTarget,
@@ -662,7 +643,7 @@ export default function CollegePrediction() {
   const filtered = useMemo(
     () => results.filter((item) => matchesPredictionFilters(item, filterState)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [results, filterQuery, tier, location, eligibility, chance, isTarget, targetBand],
+    [results, filterQuery, eligibility, chance, isTarget, targetBand],
   );
 
   const filteredIneligible = useMemo(
@@ -674,8 +655,6 @@ export default function CollegePrediction() {
     [
       ineligibleTableItems,
       filterQuery,
-      tier,
-      location,
       eligibility,
       chance,
       isTarget,
@@ -933,8 +912,6 @@ export default function CollegePrediction() {
 
   const reset = () => {
     setSearch("");
-    setTier("All");
-    setLocation("All");
     setEligibility("All");
     setChance("All");
     setTargetBand("All");
@@ -962,8 +939,6 @@ export default function CollegePrediction() {
 
   const activeFilterCount = [
     search.trim() !== "",
-    tier !== "All",
-    location !== "All",
     ...(isTarget
       ? [targetBand !== "All"]
       : [eligibility !== "All", chance !== "All"]),
@@ -976,8 +951,8 @@ export default function CollegePrediction() {
         title={isTarget ? "Find the CAT score you need" : "Compare every B-school in one place"}
         description={
           isTarget
-            ? "See the CAT percentile or score each college would need from your profile — no CAT score required. Filter by target range, tier, or location."
-            : "Filter every college by tier, location, sectional cutoffs, and chance of a call. Open any row to see how its estimate is worked out."
+            ? "See the CAT percentile or score each college would need from your profile — no CAT score required. Filter by target band or search for a college."
+            : "Search every college, filter by eligibility or chance of a call, and open any row to see how its estimate is worked out."
         }
         actions={
           <>
@@ -1032,8 +1007,9 @@ export default function CollegePrediction() {
                 )}
               </div>
               <p className="mt-1 text-[11px] leading-4 text-slate-500">
-                Switch mode, search a college, or narrow results by tier and location
-                {isTarget ? " and target band." : ", eligibility, and chance."}
+                {isTarget
+                  ? "Switch mode, search a college, or filter by target band."
+                  : "Switch mode, search a college, or filter by eligibility and chance."}
               </p>
             </div>
             <button
@@ -1064,8 +1040,12 @@ export default function CollegePrediction() {
                   className="max-w-md"
                 />
               </div>
-              <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-                <div className="block lg:col-span-2">
+              <div
+                className={`mt-4 grid gap-3 sm:grid-cols-2 ${
+                  isTarget ? "" : "lg:grid-cols-3"
+                }`}
+              >
+                <div className="block">
                   <label htmlFor="prediction-search" className="field-label">
                     Search
                   </label>
@@ -1077,13 +1057,6 @@ export default function CollegePrediction() {
                     placeholder="College, city, or tier…"
                   />
                 </div>
-                <Filter label="Tier" value={tier} options={tiers} onChange={setTier} />
-                <Filter
-                  label="Location"
-                  value={location}
-                  options={locations}
-                  onChange={setLocation}
-                />
                 {isTarget ? (
                   <Filter
                     label="Target band"
