@@ -156,9 +156,16 @@ export default function DonationSection() {
             Support the project
           </p>
           <h2 className="mt-2 text-2xl font-black tracking-[-0.03em]">
+            Support{" "}
+            <span className="line-through decoration-indigo-300 decoration-2">
+              the project
+            </span>{" "}
+            Me
+          </h2>
+          <p className="mt-3 text-sm leading-6 text-slate-300">
             I need to clear out my chai tapri ka khaata 😭 And some help for future
             chai breaks.. Thore paise de do, bhagwaan aapka bhala karega 🥀🥀
-          </h2>
+          </p>
           <p className="mt-3 text-sm leading-6 text-slate-300">
             All donations go toward hosting, keeping the lights on, and funding my
             chai breaks :p If there&apos;s anything left over, it&apos;s definitely
