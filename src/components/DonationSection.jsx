@@ -159,8 +159,8 @@ export default function DonationSection() {
             Keep CAT Helper free (and the chai flowing)
           </h2>
           <p className="mt-3 text-sm leading-6 text-slate-300">
-            I need to clear out my chai tapri ka khaata 😭 and future chai breaks....
-            Thore paise de do, bhagwaan aapka bhala karega 🥀🥀
+            I need to clear out my chai tapri ka khaata 😭 And some help for future
+            chai breaks.. Thore paise de do, bhagwaan aapka bhala karega 🥀🥀
           </p>
 
           <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-center">
