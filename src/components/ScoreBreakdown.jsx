@@ -14,6 +14,75 @@ import {
   toFiniteNumber,
 } from "@/utils/format";
 
+const normalizeDiversityKey = (value) =>
+  String(value ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+
+function diversityFactorInfo(item) {
+  const key = normalizeDiversityKey(item?.condition);
+  const type = String(item?.type ?? "Diversity").trim();
+  const labels = {
+    nonmale: {
+      label: "Gender diversity",
+      detail: "Non-male / female candidate",
+    },
+    nonengg: {
+      label: "Non-engineering background",
+      detail: "Academic diversity",
+    },
+    profqualification: {
+      label: "Professional qualification",
+      detail: "CA, CFA, CS, ICWA or another professional certificate",
+    },
+    trailblazer: {
+      label: "Trailblazer",
+      detail: "Engineering, MBBS, Design/Architecture, or professional certificate",
+    },
+    diversityleadership: {
+      label: "Diversity leadership",
+      detail: type || "Diversity",
+    },
+    ini: {
+      label: "Institute of National Importance",
+      detail: type || "Diversity",
+    },
+    masters: {
+      label: "Masters degree",
+      detail: type || "Diversity",
+    },
+  };
+  if (labels[key]) return labels[key];
+  const condition = String(item?.condition ?? "").replace(/_/g, " ").trim();
+  return {
+    label: condition || type || "Diversity factor",
+    detail: type || "Diversity",
+  };
+}
+
+function buildDiversityItems(piDiversity, csDiversity) {
+  const items = new Map();
+  const add = (breakdown, field) => {
+    if (!Array.isArray(breakdown)) return;
+    breakdown.forEach((item) => {
+      const key = `${normalizeDiversityKey(item?.type)}::${normalizeDiversityKey(
+        item?.condition,
+      )}`;
+      const current = items.get(key) ?? {
+        type: item?.type ?? "Diversity",
+        condition: item?.condition ?? "",
+        pi: 0,
+        cs: 0,
+      };
+      current[field] += toFiniteNumber(item?.points) ?? 0;
+      items.set(key, current);
+    });
+  };
+  add(piDiversity?.breakdown, "pi");
+  add(csDiversity?.breakdown, "cs");
+  return [...items.values()].filter((item) => item.pi > 0 || item.cs > 0);
+}
+
 function BreakdownList({ title, subtitle, items, totalWeight, accent = "indigo" }) {
   const normalized = totalWeight > 100;
   return (
@@ -121,8 +190,12 @@ export default function ScoreBreakdown({ result }) {
   const csItems = Array.isArray(result.csBreakdown) ? result.csBreakdown : [];
   const piTotal = result.weightNormalization?.pi?.totalWeight ?? 0;
   const csTotal = result.weightNormalization?.cs?.totalWeight ?? 0;
-  const piDiversityRow = piItems.find((item) => item.isDiversity);
-  const csDiversityRow = csItems.find((item) => item.isDiversity);
+  const diversityItems = buildDiversityItems(
+    result.piDiversity,
+    result.csDiversity,
+  );
+  const piDiversityTotal = toFiniteNumber(result.piDiversity?.bonus) ?? 0;
+  const csDiversityTotal = toFiniteNumber(result.csDiversity?.bonus) ?? 0;
   const postPi = result.postPi ?? {};
   const targetFinalScore = toFiniteNumber(postPi.targetFinalCompositeScore);
   const preGdpiScore = toFiniteNumber(postPi.preGdpiCompositeScore);
@@ -315,13 +388,71 @@ export default function ScoreBreakdown({ result }) {
         />
       </div>
 
+      <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
+              Diversity score
+            </p>
+            <h4 className="mt-1 text-sm font-bold text-slate-900">
+              Diversity points added
+            </h4>
+            <p className="mt-1 text-xs leading-5 text-slate-500">
+              These factors matched your profile. Points are added to the stage
+              where the institute awards them.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <StatusPill tone="indigo">
+              Before PI: +{formatNumber(piDiversityTotal, 2)} pts
+            </StatusPill>
+            <StatusPill tone="emerald">
+              Final score: +{formatNumber(csDiversityTotal, 2)} pts
+            </StatusPill>
+          </div>
+        </div>
+        {diversityItems.length === 0 ? (
+          <p className="mt-3 rounded-lg border border-dashed border-slate-200 px-3 py-4 text-xs text-slate-500">
+            No diversity points were added for your profile at this college.
+          </p>
+        ) : (
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {diversityItems.map((item) => {
+              const info = diversityFactorInfo(item);
+              const factorKey = `${item.type}-${item.condition}`;
+              return (
+                <li
+                  key={factorKey}
+                  className="flex items-start justify-between gap-3 rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-800">
+                      {info.label}
+                    </p>
+                    <p className="mt-0.5 text-[10px] leading-4 text-slate-500">
+                      {info.detail}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    {item.cs > 0 && (
+                      <StatusPill tone="emerald">
+                        +{formatNumber(item.cs, 2)} final
+                      </StatusPill>
+                    )}
+                    {item.pi > 0 && (
+                      <StatusPill tone="indigo">
+                        +{formatNumber(item.pi, 2)} PI
+                      </StatusPill>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
       <div className="flex flex-wrap gap-2">
-        <StatusPill tone="indigo">
-          Diversity points before PI {formatNumber(piDiversityRow?.contribution ?? 0, 2)} pts
-        </StatusPill>
-        <StatusPill tone="emerald">
-          Diversity points in final score {formatNumber(csDiversityRow?.contribution ?? 0, 2)} pts
-        </StatusPill>
         {piTotal > 100 && (
           <StatusPill tone="amber">
             PI weightings above 100% were scaled to 100%
