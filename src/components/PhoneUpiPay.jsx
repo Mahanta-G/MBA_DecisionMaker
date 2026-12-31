@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { CheckIcon } from "@/components/icons";
 
@@ -12,11 +12,11 @@ const UPI_APPS = [
   {
     id: "gpay",
     label: "Google Pay",
-    androidScheme: "tez://",
-    iosScheme: "gpay://",
+    androidScheme: "tez://upi/pay",
+    iosScheme: "gpay://upi/pay",
   },
-  { id: "phonepe", label: "PhonePe", scheme: "phonepe://" },
-  { id: "paytm", label: "Paytm", scheme: "paytmmp://" },
+  { id: "phonepe", label: "PhonePe", scheme: "phonepe://pay" },
+  { id: "paytm", label: "Paytm", scheme: "paytmmp://pay" },
   { id: "upi", label: "Other UPI app", scheme: null },
 ];
 const TOAST_DURATION_MS = 5000;
@@ -31,16 +31,15 @@ function isIOSDevice() {
   );
 }
 
-function getLaunchScheme(app) {
-  if (app.androidScheme) {
-    return isIOSDevice() ? app.iosScheme : app.androidScheme;
-  }
-  return app.scheme;
-}
+const subscribeToNothing = () => () => {};
+const getIsIOSClientSnapshot = () => isIOSDevice();
+const getIsIOSServerSnapshot = () => false;
 
-function openAppScheme(scheme) {
-  if (typeof window === "undefined" || !scheme) return;
-  window.location.href = scheme;
+function getLaunchScheme(app, isIOS) {
+  if (app.androidScheme) {
+    return isIOS ? app.iosScheme : app.androidScheme;
+  }
+  return app.scheme ?? null;
 }
 
 async function copyTextToClipboard(text) {
@@ -101,6 +100,11 @@ export default function PhoneUpiPay() {
   const [selectedUpiId, setSelectedUpiId] = useState(UPI_ACCOUNTS[0].id);
   const [toastMessage, setToastMessage] = useState("");
   const [copiedAccountId, setCopiedAccountId] = useState(null);
+  const isIOS = useSyncExternalStore(
+    subscribeToNothing,
+    getIsIOSClientSnapshot,
+    getIsIOSServerSnapshot,
+  );
   const toastTimerRef = useRef(null);
   const copiedTimerRef = useRef(null);
 
@@ -138,12 +142,8 @@ export default function PhoneUpiPay() {
     showToast(`UPI ID (${account.id}) copied to clipboard!`);
   };
 
-  const openUpiApp = (app) => {
+  const handleUpiAppClick = (app) => {
     const upiId = selectedUpiId;
-    const scheme = getLaunchScheme(app);
-    // Start the clipboard write first, then open the app synchronously while
-    // the browser still has the user's tap activation. Mobile browsers block
-    // custom-scheme launches that happen inside timers or after an await.
     const copyResult = copyTextToClipboard(upiId);
     showToast(
       `UPI ID (${upiId}) copied to clipboard! Paste it in ${app.label} to pay.`,
@@ -153,7 +153,6 @@ export default function PhoneUpiPay() {
         showToast("Could not copy the UPI ID. Please copy it manually.");
       }
     });
-    openAppScheme(scheme);
   };
 
   return (
@@ -231,16 +230,33 @@ export default function PhoneUpiPay() {
         </div>
 
         <div className="mt-3 grid grid-cols-2 gap-2">
-          {UPI_APPS.map((app) => (
-            <button
-              key={app.id}
-              type="button"
-              onClick={() => openUpiApp(app)}
-              className="flex items-center justify-center rounded-xl border border-white/15 bg-white/10 px-2.5 py-2.5 text-center text-[11px] font-bold text-white transition hover:bg-white/15 active:scale-[0.98]"
-            >
-              {app.label}
-            </button>
-          ))}
+          {UPI_APPS.map((app) => {
+            const launchScheme = getLaunchScheme(app, isIOS);
+            const appButtonClass =
+              "flex items-center justify-center rounded-xl border border-white/15 bg-white/10 px-2.5 py-2.5 text-center text-[11px] font-bold text-white transition hover:bg-white/15 active:scale-[0.98]";
+            if (!launchScheme) {
+              return (
+                <button
+                  key={app.id}
+                  type="button"
+                  onClick={() => handleUpiAppClick(app)}
+                  className={appButtonClass}
+                >
+                  {app.label}
+                </button>
+              );
+            }
+            return (
+              <a
+                key={app.id}
+                href={launchScheme}
+                onClick={() => handleUpiAppClick(app)}
+                className={appButtonClass}
+              >
+                {app.label}
+              </a>
+            );
+          })}
         </div>
 
         <p className="mt-2 text-[9px] leading-4 text-slate-400">
