@@ -95,6 +95,7 @@ export default function LoadFailure({
   standalone = false,
 }: LoadFailureProps) {
   const isLoading = variant === "loading";
+  const Heading = isLoading ? "p" : "h1";
 
   return (
     <main
@@ -116,12 +117,12 @@ export default function LoadFailure({
           <ConnectionMysteryScene />
         </div>
 
-        <h1
+        <Heading
           id="load-state-title"
           className="mt-4 text-2xl font-black leading-tight tracking-[-0.035em] text-slate-950 sm:text-3xl"
         >
           Is your network down, or is my server just busy?
-        </h1>
+        </Heading>
         <p className="mt-2 text-base font-bold text-[color:var(--accent-warm)]">
           I guess we&apos;ll never know :p
         </p>
