@@ -103,6 +103,7 @@ function Filter({ label, value, options, onChange }) {
     <label className="block">
       <span className="field-label">{label}</span>
       <select
+        aria-label={`Filter by ${label}`}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className="field mt-1.5"
@@ -1234,7 +1235,13 @@ export default function CollegePrediction() {
                     </button>
                   </div>
                   <label className="mt-3 flex items-center gap-2 rounded-lg bg-slate-50 px-2 py-1.5 text-xs font-semibold text-slate-500">
-                    <input type="checkbox" checked disabled className="accent-indigo-600" />
+                    <input
+                      type="checkbox"
+                      aria-label="College name always shown"
+                      checked
+                      disabled
+                      className="accent-indigo-600"
+                    />
                     College name (always shown)
                   </label>
                   <div className="mt-1 space-y-1">
@@ -1245,6 +1252,7 @@ export default function CollegePrediction() {
                       >
                         <input
                           type="checkbox"
+                          aria-label={`Show ${option.label} column`}
                           checked={activeVisibleColumns.includes(option.key)}
                           onChange={() => toggleColumn(option.key)}
                           className="accent-indigo-600"

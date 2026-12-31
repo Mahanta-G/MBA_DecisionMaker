@@ -117,6 +117,7 @@ export default function CollegeSearchInput({
         ref={inputRef}
         id={resolvedInputId}
         type="search"
+        aria-label="Search colleges by name, city, or tier"
         role="combobox"
         aria-expanded={expanded}
         aria-controls={listboxId}

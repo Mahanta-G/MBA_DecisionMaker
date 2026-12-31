@@ -244,6 +244,7 @@ export default function DonationSection() {
               </span>
               <input
                 type="text"
+                aria-label="Name for the support record"
                 required={!isSignedIn || !autoName}
                 readOnly={isSignedIn}
                 aria-readonly={isSignedIn}
@@ -274,6 +275,7 @@ export default function DonationSection() {
               <span className="field-label">Amount in INR (required)</span>
               <input
                 type="number"
+                aria-label="Donation amount in INR"
                 min="1"
                 max={INPUT_LIMITS.donationMaxAmount}
                 step="any"
@@ -289,6 +291,7 @@ export default function DonationSection() {
               <span className="field-label">Message (optional)</span>
               <textarea
                 rows={3}
+                aria-label="Optional message for the support record"
                 maxLength={INPUT_LIMITS.donationMessage}
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
@@ -302,6 +305,7 @@ export default function DonationSection() {
             <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
               <button
                 type="submit"
+                aria-label={submitting ? "Saving support record" : "Save my support"}
                 disabled={submitting}
                 className="btn-primary"
               >

@@ -78,6 +78,7 @@ export default function InstituteSelectors({
               type="button"
               onClick={clearAll}
               disabled={atMin}
+              aria-label="Clear all selected colleges"
               title={
                 atMin
                   ? `Keep at least ${min} ${min === 1 ? "college" : "colleges"} selected`
@@ -137,6 +138,7 @@ export default function InstituteSelectors({
           <input
             id={searchInputId}
             type="search"
+            aria-label={`Search colleges to add to ${label}`}
             value={searchQuery}
             onChange={(event) => {
               setSearchQuery(event.target.value);
@@ -201,6 +203,7 @@ export default function InstituteSelectors({
         <label className="block min-w-0">
           <span className="sr-only">Add a college to {label}</span>
           <select
+            aria-label={`Add a college to ${label}`}
             value=""
             onChange={(event) => addCollege(event.target.value)}
             disabled={!canAdd}

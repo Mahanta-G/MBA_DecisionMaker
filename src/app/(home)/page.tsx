@@ -752,6 +752,7 @@ export default function Home() {
               <div className="min-w-0 flex-1 sm:max-w-[260px]">
                 <select
                   id="landing-college-sort"
+                  aria-label="Sort predicted colleges by"
                   value={cardSort}
                   onChange={(event) => setCardSort(event.target.value)}
                   className="field"

@@ -32,6 +32,7 @@ export default function PasswordInput({
   maxLength,
   inputRef = null,
   className = "",
+  ariaLabel = "Password",
 }) {
   const [visible, setVisible] = useState(false);
 
@@ -40,6 +41,7 @@ export default function PasswordInput({
       <input
         ref={inputRef}
         id={id}
+        aria-label={ariaLabel}
         type={visible ? "text" : "password"}
         required={required}
         minLength={minLength}

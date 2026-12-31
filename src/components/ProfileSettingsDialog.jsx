@@ -438,6 +438,7 @@ export default function ProfileSettingsDialog({
                   <input
                     ref={usernameRef}
                     type="text"
+                    aria-label="Username"
                     required
                     minLength={3}
                     maxLength={30}
@@ -458,6 +459,7 @@ export default function ProfileSettingsDialog({
                   <span className="field-label">Display name</span>
                   <input
                     type="text"
+                    aria-label="Display name"
                     maxLength={INPUT_LIMITS.displayName}
                     autoComplete="name"
                     value={displayName}
@@ -473,6 +475,7 @@ export default function ProfileSettingsDialog({
                   <span className="field-label">Email</span>
                   <input
                     type="email"
+                    aria-label="Email address"
                     value={user.email ?? ""}
                     readOnly
                     disabled
@@ -494,6 +497,7 @@ export default function ProfileSettingsDialog({
                 )}
                 <button
                   type="submit"
+                  aria-label="Save profile"
                   disabled={savingProfile}
                   className="btn-primary w-full disabled:cursor-wait disabled:opacity-70"
                 >
@@ -522,6 +526,7 @@ export default function ProfileSettingsDialog({
                   </label>
                   <PasswordInput
                     id="settings-new-password"
+                    ariaLabel="New password"
                     inputRef={newPasswordRef}
                     required
                     minLength={6}
@@ -542,6 +547,7 @@ export default function ProfileSettingsDialog({
                   </label>
                   <PasswordInput
                     id="settings-confirm-password"
+                    ariaLabel="Confirm new password"
                     required
                     minLength={6}
                     maxLength={INPUT_LIMITS.passwordMax}
@@ -562,6 +568,7 @@ export default function ProfileSettingsDialog({
                 )}
                 <button
                   type="submit"
+                  aria-label="Update password"
                   disabled={savingPassword}
                   className="btn-secondary w-full disabled:cursor-wait disabled:opacity-70"
                 >
@@ -572,7 +579,12 @@ export default function ProfileSettingsDialog({
           </div>
 
           <div className="mt-5 flex justify-end">
-            <button type="button" onClick={onClose} className="btn-secondary">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close profile settings"
+              className="btn-secondary"
+            >
               Done
             </button>
           </div>

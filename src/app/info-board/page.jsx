@@ -155,6 +155,7 @@ function TextField({
       <span className="field-label">{label}</span>
       <input
         type={type}
+        aria-label={label}
         step={type === "number" ? "any" : undefined}
         maxLength={maxLength}
         value={value}
@@ -190,6 +191,7 @@ function TextAreaField({ label, value, onChange, rows = 3, maxLength }) {
       <span className="field-label">{label}</span>
       <textarea
         rows={rows}
+        aria-label={label}
         maxLength={maxLength}
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -1006,6 +1008,7 @@ export default function InfoBoard() {
                           ) : (
                             <select
                               id="contribution-institute"
+                              aria-label="Select institute for contribution"
                               value={form.institute_id}
                               onChange={(event) =>
                                 setField("institute_id", event.target.value)
@@ -1036,6 +1039,7 @@ export default function InfoBoard() {
                         <label className="block">
                           <span className="field-label">Category</span>
                           <select
+                            aria-label="Select category for contribution"
                             value={form.category}
                             onChange={(event) =>
                               setField("category", event.target.value)

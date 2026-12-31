@@ -347,6 +347,7 @@ export default function HomeDashboard() {
               <div className="min-w-0 flex-1 sm:max-w-[260px]">
                 <select
                   id="home-college-sort"
+                  aria-label="Sort predicted colleges by"
                   value={effectiveCardSort}
                   onChange={(event) => setCardSort(event.target.value)}
                   className="field"

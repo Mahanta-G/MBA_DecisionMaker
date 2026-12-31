@@ -481,7 +481,7 @@ export default function Login() {
                 <span className="brand-logo brand-logo--on-dark" aria-hidden="true">
                   <Image
                     src="/Logo.png"
-                    alt=""
+                    alt="CAT Helper logo"
                     width={512}
                     height={512}
                     priority
@@ -538,6 +538,7 @@ export default function Login() {
             <div className="mt-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1">
               <button
                 type="button"
+                aria-label="Switch to sign in"
                 aria-pressed={mode === "signin"}
                 onClick={() => {
                   setMode("signin");
@@ -557,6 +558,7 @@ export default function Login() {
               </button>
               <button
                 type="button"
+                aria-label="Switch to sign up"
                 aria-pressed={mode === "signup"}
                 onClick={() => {
                   setMode("signup");
@@ -580,6 +582,7 @@ export default function Login() {
               <button
                 type="button"
                 onClick={startGoogleAuth}
+                aria-label="Continue with Google"
                 disabled={googleLoading || submitting}
                 className="btn-secondary w-full disabled:cursor-wait disabled:opacity-60"
               >
@@ -612,6 +615,7 @@ export default function Login() {
                     <input
                       required
                       type="text"
+                      aria-label="Create a username"
                       minLength={3}
                       maxLength={30}
                       autoComplete="username"
@@ -671,6 +675,7 @@ export default function Login() {
                 <input
                   required
                   type={mode === "signin" ? "text" : "email"}
+                  aria-label={mode === "signin" ? "Email or username" : "Email address"}
                   autoComplete={mode === "signin" ? "username" : "email"}
                   autoCapitalize="none"
                   autoCorrect="off"
@@ -688,6 +693,7 @@ export default function Login() {
                 </label>
                 <PasswordInput
                   id="login-password"
+                  ariaLabel="Password"
                   required
                   minLength={mode === "signup" ? 6 : undefined}
                   maxLength={72}
@@ -707,6 +713,7 @@ export default function Login() {
 
               <button
                 type="submit"
+                aria-label={mode === "signup" ? "Create account" : "Sign in"}
                 disabled={submitting || (mode === "signup" && checkingUsername)}
                 className="btn-primary w-full py-3"
               >

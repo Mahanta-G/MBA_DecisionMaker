@@ -245,7 +245,7 @@ export default function Navbar() {
             <span className="brand-logo" aria-hidden="true">
               <Image
                 src="/Logo.png"
-                alt=""
+                alt="CAT Helper logo"
                 width={512}
                 height={512}
                 priority

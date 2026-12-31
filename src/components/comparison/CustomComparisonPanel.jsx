@@ -514,6 +514,7 @@ export default function CustomComparisonPanel({
                         >
                           <input
                             type="radio"
+                            aria-label={`Show ${label} on the chart`}
                             name={`${attributeMenuId}-chart-attribute`}
                             value={key}
                             checked={activeChartMetricKey === key}
@@ -544,6 +545,7 @@ export default function CustomComparisonPanel({
                       >
                         <input
                           type="checkbox"
+                          aria-label={`Show ${label}`}
                           checked={active}
                           disabled={isLastSelected}
                           onChange={() => toggleMetric(key)}

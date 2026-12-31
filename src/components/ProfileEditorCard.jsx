@@ -4,23 +4,23 @@ import { ArrowRightIcon } from "@/components/icons";
 import { toFiniteNumber } from "@/utils/format";
 
 const percentileFields = [
-  ["cat_overall", "Overall percentile"],
-  ["varc_percentile", "VARC percentile"],
-  ["dilr_percentile", "DILR percentile"],
-  ["qa_percentile", "QA percentile"],
+  ["cat_overall", "Overall percentile", "Enter CAT Overall Percentile"],
+  ["varc_percentile", "VARC percentile", "Enter CAT VARC Percentile"],
+  ["dilr_percentile", "DILR percentile", "Enter CAT DILR Percentile"],
+  ["qa_percentile", "QA percentile", "Enter CAT QA Percentile"],
 ];
 
 const markFields = [
-  ["overall_marks", "Overall marks"],
-  ["varc_marks", "VARC marks"],
-  ["dilr_marks", "DILR marks"],
-  ["qa_marks", "QA marks"],
+  ["overall_marks", "Overall marks", "Enter CAT Overall Marks"],
+  ["varc_marks", "VARC marks", "Enter CAT VARC Marks"],
+  ["dilr_marks", "DILR marks", "Enter CAT DILR Marks"],
+  ["qa_marks", "QA marks", "Enter CAT QA Marks"],
 ];
 
 const academicFields = [
-  ["class_10_percentage", "Class 10 %"],
-  ["class_12_percentage", "Class 12 %"],
-  ["graduation_percentage", "Graduation %"],
+  ["class_10_percentage", "Class 10 %", "Enter Class 10 Percentage"],
+  ["class_12_percentage", "Class 12 %", "Enter Class 12 Percentage"],
+  ["graduation_percentage", "Graduation %", "Enter Graduation Percentage"],
 ];
 
 const flagFields = [
@@ -40,6 +40,7 @@ function InputField({
   type = "number",
   min = "0",
   step = "any",
+  ariaLabel,
 }) {
   return (
     <label className="block">
@@ -49,6 +50,7 @@ function InputField({
         min={min}
         step={step}
         data-profile-field={field}
+        aria-label={ariaLabel ?? `Enter ${label}`}
         value={value === null || value === undefined ? "" : String(value)}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
@@ -64,6 +66,7 @@ function SelectField({ field, label, value, options, onChange }) {
       <span className="field-label">{label}</span>
       <select
         data-profile-field={field}
+        aria-label={`Select ${label}`}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className="field mt-1.5"
@@ -92,6 +95,7 @@ function FlagPills({ label, active, onChange }) {
         <button
           type="button"
           aria-pressed={active}
+          aria-label={`${label}: Yes`}
           onClick={() => onChange(1)}
           className={`inline-flex min-h-8 min-w-11 items-center justify-center rounded-md px-3 py-1.5 text-[10px] font-bold ${
             active
@@ -104,6 +108,7 @@ function FlagPills({ label, active, onChange }) {
         <button
           type="button"
           aria-pressed={!active}
+          aria-label={`${label}: No`}
           onClick={() => onChange(0)}
           className={`inline-flex min-h-8 min-w-11 items-center justify-center rounded-md px-3 py-1.5 text-[10px] font-bold ${
             !active
@@ -216,11 +221,12 @@ export default function ProfileEditorCard({
                 </span>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-3">
-                {percentileFields.map(([field, label]) => (
+                {percentileFields.map(([field, label, ariaLabel]) => (
                   <InputField
                     key={field}
                     field={field}
                     label={label}
+                    ariaLabel={ariaLabel}
                     value={profile[field]}
                     onChange={(value) => updateNumber(field, value)}
                   />
@@ -238,11 +244,12 @@ export default function ProfileEditorCard({
                 </span>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-3">
-                {markFields.map(([field, label]) => (
+                {markFields.map(([field, label, ariaLabel]) => (
                   <InputField
                     key={field}
                     field={field}
                     label={label}
+                    ariaLabel={ariaLabel}
                     value={profile[field]}
                     onChange={(value) => updateNumber(field, value)}
                   />
@@ -262,11 +269,12 @@ export default function ProfileEditorCard({
             School &amp; college marks
           </h3>
           <div className="mt-3 grid grid-cols-3 gap-2">
-            {academicFields.map(([field, label]) => (
+            {academicFields.map(([field, label, ariaLabel]) => (
               <InputField
                 key={field}
                 field={field}
                 label={label}
+                ariaLabel={ariaLabel}
                 value={profile[field]}
                 onChange={(value) => updateNumber(field, value)}
               />
@@ -282,6 +290,7 @@ export default function ProfileEditorCard({
             <InputField
               field="work_ex_months"
               label="Months completed"
+              ariaLabel="Enter Months of Work Experience"
               value={profile.work_ex_months}
               onChange={(value) => updateNumber("work_ex_months", value)}
               placeholder="0"
@@ -336,6 +345,7 @@ export default function ProfileEditorCard({
           type="button"
           onClick={onSubmit}
           disabled={submitDisabled}
+          aria-label={submitLabel ?? defaultSubmitLabel}
           className="btn-primary w-full py-3.5 text-sm"
         >
           {submitLabel ?? defaultSubmitLabel}

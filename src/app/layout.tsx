@@ -8,6 +8,12 @@ import CursorTrail from "@/components/CursorTrail";
 import RouteTransition from "@/components/RouteTransition";
 import { SiteStatsProvider } from "@/components/SiteStatsProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import {
+  FAQ_JSON_LD,
+  SITE_URL,
+  WEB_APPLICATION_JSON_LD,
+  serializeJsonLd,
+} from "@/utils/seo";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -20,6 +26,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "CAT Helper: Free CAT call calculator & B-school guide",
     template: "%s · CAT Helper",
@@ -49,6 +56,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           dangerouslySetInnerHTML={{
             __html:
               "try{if(localStorage.getItem('cat_helper_theme')==='dark'){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}}catch(e){}",
+          }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: serializeJsonLd(WEB_APPLICATION_JSON_LD),
+          }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: serializeJsonLd(FAQ_JSON_LD),
           }}
         />
       </head>
