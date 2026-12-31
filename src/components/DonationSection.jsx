@@ -159,11 +159,8 @@ export default function DonationSection() {
             Keep CAT Helper free (and the chai flowing)
           </h2>
           <p className="mt-3 text-sm leading-6 text-slate-300">
-            All donations go toward hosting, keeping the lights on, and funding my
-            chai breaks :p If there&apos;s anything left over, it&apos;s definitely
-            getting pumped into upgrading this website XD. Scan the QR to
-            contribute, and add a message if you like — donations and messages are
-            checked before they appear on the support board.
+            I need to clear out my chai tapri ka khaata 😭 and future chai breaks....
+            Thore paise de do, bhagwaan aapka bhala karega 🥀🥀
           </p>
 
           <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-center">
