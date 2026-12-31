@@ -635,7 +635,7 @@ export default function CustomComparisonPanel({
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <p className="text-[10px] text-slate-500">
             {effectiveChart === "table"
-              ? "Colleges are rows and attributes are columns — scroll sideways to see every attribute."
+              ? "Colleges are rows and attributes are columns. Scroll sideways to see every attribute."
               : effectiveChart === "pie"
                 ? "Diverse / non-male seats vs the rest of the intake, with exact numbers and shares."
                 : effectiveMetrics.length > 1

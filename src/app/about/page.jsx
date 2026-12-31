@@ -19,17 +19,17 @@ const PRINCIPLES = [
   {
     Icon: ChartIcon,
     title: "Free for everyone",
-    copy: "Call prediction, college comparisons, preparation and interview help — all in one place, free and without paywalls, so aspirants can keep more of their hard-earned money.",
+    copy: "Call prediction, college comparisons, preparation and interview help, all in one place, free and without paywalls, so aspirants can keep more of their hard-earned money.",
   },
   {
     Icon: SlidersIcon,
     title: "Your data stays yours",
-    copy: "No ads and no selling your details. Your profile is only used to make the tools work for you — nothing else.",
+    copy: "No ads and no selling your details. Your profile is only used to make the tools work for you. Nothing else.",
   },
   {
     Icon: CompassIcon,
     title: "Better together",
-    copy: "A community-run college database that grows with every verified submission and correction. With enough aspirants helping, we can make this one of the best free CAT helpers — with nearly 100% accurate estimates and far more complete data than any single person could manage alone.",
+    copy: "A community-run college database that grows with every verified submission and correction. With enough aspirants helping, we can make this one of the best free CAT helpers, with nearly 100% accurate estimates and far more complete data than any single person could manage alone.",
   },
 ];
 
@@ -38,7 +38,7 @@ export default function About() {
     <main className="min-h-screen pb-16">
       <PageHeader
         title="Built by an aspirant, for aspirants"
-        description="CAT Helper is a free, independent project by Gaurab — one place to check your chances, compare colleges, prepare, and help build a college database that belongs to the community."
+        description="CAT Helper is a free, independent project by Gaurab: one place to check your chances, compare colleges, prepare, and help build a college database that belongs to the community."
       />
 
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
@@ -58,7 +58,7 @@ export default function About() {
                 and college marks, work experience, category, and other profile details
                 can change your chances completely. Even a very high percentile does not
                 guarantee a call or a seat. And before you even get there, CAT and the
-                admission journey already ask so much from aspirants — exam fees,
+                admission journey already ask so much from aspirants: exam fees,
                 coaching, mock tests, GD/PI and interview preparation, and travel for
                 interviews. Many online CAT helpers that are genuinely helpful also keep
                 their best tools behind paywalls.
@@ -72,21 +72,21 @@ export default function About() {
                 may not be 100% accurate yet and there may be some discrepancies. Please
                 use it as a guide to plan your preparation. And if the predictor says you
                 are short by some points for an institution, do not take that as a no
-                directly — it is a predictor, not a final decision. Take it as how much
+                directly. It is a predictor, not a final decision. Take it as how much
                 tougher it may be and how much more hard work it could take.
               </p>
               <p>
                 But this is not meant to stay a one-person project. I hope that with
                 verified data, corrections, and interview experiences shared by the
                 community, CAT Helper keeps improving until it becomes one of the best
-                CAT helpers with near-100% accuracy — a free place that helps with
+                CAT helpers with near-100% accuracy, a free place that helps with
                 preparation, mocks, interviews, and college decisions alike.
               </p>
               <p>
                 I cannot remove the CAT form fee or the cost of travelling to interviews,
                 but if this can cut down what we spend on coaching centres, paid CAT
-                helpers, mock tests, and interview prep — and save us aspirants some of
-                our hard-earned money — it will be worth it. And if you are an aspirant
+                helpers, mock tests, and interview prep (and save us aspirants some of
+                our hard-earned money), it will be worth it. And if you are an aspirant
                 too, you can help by sharing what you know, pointing out mistakes, and
                 making the path a little fairer for the next batch.
               </p>
@@ -143,7 +143,7 @@ export default function About() {
               Your data, your choice
             </h2>
             <p className="mt-3 text-sm leading-7 text-slate-600">
-              Your details should stay private — forever. This site does not run ads or
+              Your details should stay private, always. This site does not run ads or
               sell your information to anyone, so you do not have to worry about spam
               calls or your profile being passed around.
             </p>
@@ -171,7 +171,7 @@ export default function About() {
               <p>
                 CAT Helper aims to bring together an easy calculator, a call predictor, a
                 free preparation guide using the best resources already online, and
-                simple college comparisons — all in one free website.
+                simple college comparisons, all in one free website.
               </p>
               <p>
                 The community database is the part I am most excited about. As more
@@ -179,7 +179,7 @@ export default function About() {
                 interview experiences, the estimates can become more accurate over time.
               </p>
               <p>
-                This is meant to be an ecosystem built and looked after by aspirants —
+                This is meant to be an ecosystem built and looked after by aspirants,
                 not a money-first business or a website that profits from selling your
                 details. And it is not only a predictor: the preparation guide and
                 college comparison tools are meant to grow alongside it.
@@ -187,7 +187,7 @@ export default function About() {
               <p>
                 If I find likeminded people who want to build with me, I would love to
                 create helpers for more exams too. The bigger dream is a safe home for
-                peers from different exams and backgrounds — one single place where they
+                peers from different exams and backgrounds: one single place where they
                 can connect with their community, get help with their exams and
                 preparation, and find what they need without needing to pay for anything.
               </p>

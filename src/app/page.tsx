@@ -240,7 +240,7 @@ function CollegeResultCard({
         href={breakdownHref}
         aria-label={`${index + 1}. ${displayText(
           result.institute.institute_name,
-        )} — view full breakdown`}
+        )}: view full breakdown`}
         className="absolute inset-0 z-10 rounded-[22px]"
       />
       <div className="flex items-start justify-between gap-3">
@@ -585,7 +585,7 @@ export default function Home() {
             </h1>
             <p className="mt-5 max-w-[65ch] text-base leading-7 text-slate-600">
               Check your chances of getting a college call, find the CAT score you need,
-              and compare B-schools that actually fit your profile — all in one free place.
+              and compare B-schools that actually fit your profile, all in one free place.
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
               <StatusPill tone="indigo">37 B-schools</StatusPill>

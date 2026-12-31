@@ -90,7 +90,7 @@ const DATA_FIELDS = [
 const CONTRIBUTION_GUIDE_STEPS = [
   {
     title: "Correct or add details for a listed college",
-    body: "Choose the college from the Institute dropdown, then fill in only the boxes you want to correct or add — fees, seats, placements, stipends, cutoffs, or notes. If you just want to explain a correction, write it in Message / notes.",
+    body: "Choose the college from the Institute dropdown, then fill in only the boxes you want to correct or add: fees, seats, placements, stipends, cutoffs, or notes. If you just want to explain a correction, write it in Message / notes.",
   },
   {
     title: "Add a college that is not listed yet",
@@ -103,7 +103,7 @@ const CONTRIBUTION_GUIDE_STEPS = [
 ];
 
 const CONTRIBUTION_GUIDE_TIPS = [
-  "Leave anything you are unsure about blank — even one detail or a note helps.",
+  "Leave anything you are unsure about blank. Even one detail or a note helps.",
   "Short on time? Put the correction or extra details in Message / notes instead of filling the number boxes.",
   "You need to be signed in so we can verify and credit your contribution.",
 ];
@@ -929,7 +929,7 @@ export default function InfoBoard() {
                       <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">
                         Submit a correction, fill in a missing detail, or add a college
                         that is not listed yet. Fill in only what you know and leave the
-                        rest blank — you need to be signed in so we can check and credit
+                        rest blank. You need to be signed in so we can check and credit
                         your contribution.
                       </p>
                     </div>

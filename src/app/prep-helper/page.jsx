@@ -4,7 +4,7 @@ import { Card, PageHeader, StatusPill } from "@/components/ui";
 export const metadata = {
   title: "Free Preparation Guide",
   description:
-    "A simple, free CAT, GD/PI, and interview preparation guide using the best resources already available online — being built for aspirants.",
+    "A simple, free CAT, GD/PI, and interview preparation guide using the best resources already available online, currently being built for aspirants.",
 };
 
 const COMING_PIECES = [
@@ -19,7 +19,7 @@ export default function PrepHelper() {
     <main className="min-h-screen pb-16">
       <PageHeader
         title="A free preparation guide is on the way"
-        description="One simple place to prepare for CAT, GD/PI, and interviews using the best free resources already online — no paid groups and no scattered PDFs."
+        description="One simple place to prepare for CAT, GD/PI, and interviews using the best free resources already online, with no paid groups and no scattered PDFs."
         actions={
           <Link href="/home" className="btn-primary">
             My dashboard
@@ -47,7 +47,7 @@ export default function PrepHelper() {
               </h2>
               <p className="mt-4 max-w-xl text-sm leading-7 text-slate-600 sm:text-base">
                 I am putting together a simple prep guide that brings the best free
-                resources into one place — from CAT section strategy to GD/PI and
+                resources into one place, from CAT section strategy to GD/PI and
                 interviews. No paid groups, no random PDFs, just a clear path you can
                 follow at your own pace.
               </p>

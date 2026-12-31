@@ -4,11 +4,11 @@ import { ArrowRightIcon, InfoIcon } from "@/components/icons";
 const COPY = {
   predictor: {
     title: "Using the previous-year calculation method",
-    body: "We are still using the previous-year method for these estimates. The new 2026 methods use revised weights, but their newer cutoffs are not available yet — so those methods cannot be applied until the new cutoffs are published.",
+    body: "We are still using the previous-year method for these estimates. The new 2026 methods use revised weights, but their newer cutoffs are not available yet, so those methods cannot be applied until the new cutoffs are published.",
   },
   cutoff: {
     title: "These cutoffs use the previous-year method",
-    body: "The new 2026 methods use revised weights, but their newer cutoffs are not available yet — so these cutoffs and trends still follow the previous-year method.",
+    body: "The new 2026 methods use revised weights, but their newer cutoffs are not available yet, so these cutoffs and trends still follow the previous-year method.",
   },
 };
 

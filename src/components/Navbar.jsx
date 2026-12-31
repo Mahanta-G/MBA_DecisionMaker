@@ -298,7 +298,7 @@ export default function Navbar() {
                 </span>
               </span>
               <span className="sr-only min-[360px]:hidden">
-                Chai fund — any treat is appreciated!
+                Chai fund: any treat is appreciated!
               </span>
             </Link>
 
@@ -484,8 +484,8 @@ export default function Navbar() {
                     <span className="block">Dark mode</span>
                     <span className="mt-0.5 block text-[10px] font-semibold text-slate-400">
                       {isDark
-                        ? "On — tap to switch to light"
-                        : "Off — tap to switch to dark"}
+                        ? "On. Tap to switch to light"
+                        : "Off. Tap to switch to dark"}
                     </span>
                   </span>
                 </span>

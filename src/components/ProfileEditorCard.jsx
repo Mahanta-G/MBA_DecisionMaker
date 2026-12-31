@@ -36,7 +36,7 @@ function InputField({
   label,
   value,
   onChange,
-  placeholder = "—",
+  placeholder = "-",
   type = "number",
   min = "0",
   step = "any",
@@ -343,7 +343,7 @@ export default function ProfileEditorCard({
         </button>
         <p className="-mt-2 text-center text-[10px] leading-4 text-slate-400">
           For guidance only. This is an early calculator and may not be 100%
-          accurate — always check the latest official rules.
+          accurate, so always check the latest official rules.
         </p>
       </div>
     </Card>

@@ -177,7 +177,7 @@ export default function DonationSection() {
             All donations go toward hosting, keeping the lights on, and funding my
             chai breaks :p If there&apos;s anything left over, it&apos;s definitely
             getting pumped into upgrading this website XD. Scan the QR to
-            contribute, and add a message if you like — donations and messages are
+            contribute, and add a message if you like. Donations and messages are
             checked before they appear on the support board.
           </p>
 
@@ -220,7 +220,7 @@ export default function DonationSection() {
             ) : isSignedIn ? (
               <StatusPill tone="emerald">Signed in</StatusPill>
             ) : (
-              <StatusPill tone="amber">Guest — name required</StatusPill>
+              <StatusPill tone="amber">Guest: name required</StatusPill>
             )}
           </div>
 

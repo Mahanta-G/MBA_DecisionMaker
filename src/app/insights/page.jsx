@@ -70,7 +70,7 @@ export default function InsightsPage() {
     <main className="min-h-screen pb-16">
       <PageHeader
         title="What changed for CAT 2026"
-        description="Key weight and stage changes at five top B-schools for the 2026 cycle — collected in one place before the new cutoffs are published."
+        description="Key weight and stage changes at five top B-schools for the 2026 cycle, collected in one place before the new cutoffs are published."
         actions={
           <Link href="/college-prediction" className="btn-primary">
             Open College Predictor

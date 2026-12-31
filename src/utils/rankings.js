@@ -127,7 +127,7 @@ export function buildDonationRankings(rows) {
   return [...map.values()]
     .map((entry) => ({
       ...entry,
-      message: entry.message || "—",
+      message: entry.message || "No message",
     }))
     .sort(
       (left, right) =>

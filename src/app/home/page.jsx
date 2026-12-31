@@ -209,11 +209,11 @@ export default function HomeDashboard() {
 
           <aside className="rounded-2xl border border-white/10 bg-white/[0.06] p-6">
             <blockquote className="text-xl font-bold leading-8 tracking-[-0.02em] text-white">
-              “Every aspirant deserves to see why a college says yes — or no.”
+              “Every aspirant deserves to see why a college says yes, or why it says no.”
             </blockquote>
             <p className="mt-4 text-sm leading-6 text-slate-300">
               Built by an aspirant, for aspirants. No ads, no selling your details, and no
-              paid rankings — just a clear look at the numbers behind each call.
+              paid rankings, just a clear look at the numbers behind each call.
             </p>
             <div className="mt-6 grid grid-cols-2 gap-3 border-t border-white/10 pt-5">
               <div>
@@ -304,7 +304,7 @@ export default function HomeDashboard() {
             }
             description={
               isTarget
-                ? "We use your academics, work experience, category, and other details to work out the CAT percentile or score each college would need — and how hard each target is."
+                ? "We use your academics, work experience, category, and other details to work out the CAT percentile or score each college would need, and how hard each target is."
                 : "Enter your CAT percentile or marks plus your academic details on the calculator. We'll rank the colleges where you have a realistic chance of a call and show the GD/PI score needed."
             }
             action={

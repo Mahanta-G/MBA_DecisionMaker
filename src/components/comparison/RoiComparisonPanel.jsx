@@ -172,7 +172,7 @@ export default function RoiComparisonPanel({
             </button>
           ) : (
             <p className="mt-2 text-[11px]">
-              You already have the maximum of four comparison panels — remove or
+              You already have the maximum of four comparison panels. Remove or
               reuse one to split these colleges.
             </p>
           )}

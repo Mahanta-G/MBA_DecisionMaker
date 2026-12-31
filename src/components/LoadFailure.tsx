@@ -128,7 +128,7 @@ export default function LoadFailure({
         <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-600">
           {isLoading
             ? "Hang tight while this page loads. If it takes longer than a chai break, give it another try."
-            : "One of them is definitely having a moment. Take a sip of chai, then give it another shot — or head back home while the internet sorts itself out."}
+            : "One of them is definitely having a moment. Take a sip of chai, then give it another shot, or head back home while the internet sorts itself out."}
         </p>
 
         {isLoading ? (

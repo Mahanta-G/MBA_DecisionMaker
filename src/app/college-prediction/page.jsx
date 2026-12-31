@@ -973,11 +973,11 @@ export default function CollegePrediction() {
   const tableFooterNote = isTarget ? (
     <>
       This works backwards from each college&apos;s call cutoff using your profile
-      details. It assumes similar performance across all sections — minimum
+      details. It assumes similar performance across all sections; minimum
       sectional and academic requirements still apply separately. The actual-score
       view uses the latest published cutoff. If the predictor says you are short by
-      some points or a college looks out of reach, do not take it as a no directly —
-      it is a predictor, not a final decision. Take it as how much tougher it may be
+      some points or a college looks out of reach, do not take it as a no directly.
+      It is a predictor, not a final decision. Take it as how much tougher it may be
       and how much more hard work it could take.
     </>
   ) : (
@@ -986,7 +986,7 @@ export default function CollegePrediction() {
       comparison. Fees are in INR and placement uses the latest average stipend on
       record. Waitlist context is available inside each detailed breakdown. If a
       college looks out of reach or your profile is short by some points, do not take
-      it as a no directly — it is a predictor, not a final decision. Take it as how
+      it as a no directly. It is a predictor, not a final decision. Take it as how
       much tougher it may be and how much more hard work it could take.
     </>
   );
@@ -1005,7 +1005,7 @@ export default function CollegePrediction() {
         title={isTarget ? "Find the CAT score you need" : "Compare every B-school in one place"}
         description={
           isTarget
-            ? "See the CAT percentile or score each college would need from your profile — no CAT score required. Filter by target band or search for a college."
+            ? "See the CAT percentile or score each college would need from your profile, with no CAT score required. Filter by target band or search for a college."
             : "Search every college, filter by eligibility or chance of a call, and open any row to see how its estimate is worked out."
         }
         descriptionFooter={

@@ -89,9 +89,13 @@ export function DonationLeaderboard({ rows = [], scrollable = false }) {
               <td className="max-w-[320px] px-4 py-3 text-slate-600">
                 <p
                   className="line-clamp-2"
-                  title={row.message && row.message !== "—" ? row.message : undefined}
+                  title={
+                    row.message && row.message !== "No message"
+                      ? row.message
+                      : undefined
+                  }
                 >
-                  {row.message || "—"}
+                  {row.message || "No message"}
                 </p>
               </td>
               <td className="px-4 py-3 text-right font-bold tabular-nums text-slate-800">

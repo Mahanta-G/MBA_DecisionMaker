@@ -1,12 +1,12 @@
 # CAT Helper
 
-### MBA admission intelligence — no black boxes, no paid rankings
+### MBA admission intelligence: no black boxes, no paid rankings
 
 [![Live website](https://img.shields.io/badge/Live%20website-cat--helper.kaitoo.workers.dev-0c6b63?style=for-the-badge&logo=cloudflare&logoColor=white)](https://cat-helper.kaitoo.workers.dev)
 
 **Try it live → [cat-helper.kaitoo.workers.dev](https://cat-helper.kaitoo.workers.dev)**
 
-A profile-first analytics app for Indian MBA aspirants — predict B-school calls, understand the exact composite-score math, compare programmes side by side, and prepare for GD/PI with a community-built interview archive.
+A profile-first analytics app for Indian MBA aspirants. Predict B-school calls, understand the exact composite-score math, compare programmes side by side, and prepare for GD/PI with a community-built interview archive.
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-087EA4?logo=react&logoColor=white)
@@ -51,8 +51,8 @@ Every prediction exposes the weights, slabs, diversity points, and cutoff year b
 
 ### Profile-first prediction
 - **Two prediction modes:**
-  - **Have Given CAT** — evaluate an existing percentile/scaled score for calls and conversion.
-  - **Planning to Take CAT** — solve backward for the CAT percentile or scaled score needed for a call, using your non-CAT profile.
+  - **Have Given CAT**: evaluate an existing percentile/scaled score for calls and conversion.
+  - **Planning to Take CAT**: solve backward for the CAT percentile or scaled score needed for a call, using your non-CAT profile.
 - CAT percentile / marks, sectionals, academics, work experience, category, gender, stream, and diversity inputs.
 - Ranked institute list with **call chance**, **eligibility**, **PI score vs cutoff**, **required GD/PI**, **difficulty**, fees, and placement data.
 - Expand any prediction to inspect the full weighted breakdown.
@@ -62,7 +62,7 @@ Every prediction exposes the weights, slabs, diversity points, and cutoff year b
 - Collapsible search and filter panel (collapsed by default, with mode and active-filter summary) covering search suggestions plus target band (planning mode) or eligibility and chance (score mode).
 - Click anywhere on a row to open its breakdown; the expanded row stays pinned under the table header while you scroll, and the section/academic minimums appear alongside the key cutoffs.
 - Sort any visible column ascending or descending.
-- Customisable table columns — Institute stays pinned, and at least one data column remains visible.
+- Customisable table columns: Institute stays pinned, and at least one data column remains visible.
 - Compact breakdown cards with latest cutoff year and GD/PI target.
 
 ### College comparison
@@ -146,7 +146,7 @@ CAT Helper is a live hosted app. The Supabase database, credentials, and dataset
 
 ## Contributing
 
-Contributions are welcome — especially:
+Contributions are welcome, especially:
 
 - Verified cutoff, placement, fee, and intake data with a public source.
 - Institute weightage, academic slab, and diversity rule corrections.
@@ -154,7 +154,7 @@ Contributions are welcome — especially:
 - Prediction-engine edge cases and tests.
 - Accessibility, responsive UI, and documentation improvements.
 
-You can also send corrections and notes directly through the [Community board](https://cat-helper.kaitoo.workers.dev/info-board). For code or data fixes, open an issue or pull request and keep data claims traceable — include the source and year with every cutoff or placement correction.
+You can also send corrections and notes directly through the [Community board](https://cat-helper.kaitoo.workers.dev/info-board). For code or data fixes, open an issue or pull request and keep data claims traceable. Include the source and year with every cutoff or placement correction.
 
 ---
 

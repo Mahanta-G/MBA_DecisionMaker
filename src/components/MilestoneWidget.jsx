@@ -69,7 +69,7 @@ export default function MilestoneWidget() {
                   ? "Every community goal is unlocked"
                   : `${formatCount(view.users)} of ${formatCount(
                       view.nextTarget,
-                    )} members — next unlock`}
+                    )} members: next unlock`}
               </h2>
             </div>
             <button

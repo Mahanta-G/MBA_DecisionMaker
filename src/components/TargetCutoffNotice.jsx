@@ -11,7 +11,7 @@ export default function TargetCutoffNotice({ className = "" }) {
       PI-shortlist cutoff (composite score or percentile). For those colleges, the
       target shown here uses their consideration / gate cutoff instead of the
       PI-shortlist cutoff. Please read those targets as a guide, not an official
-      cutoff — and if you have a verified source, share it on the Community page.
+      cutoff. If you have a verified source, share it on the Community page.
     </InlineAlert>
   );
 }

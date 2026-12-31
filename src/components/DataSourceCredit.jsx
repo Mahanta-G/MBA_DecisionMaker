@@ -8,7 +8,7 @@ export default function DataSourceCredit({
   return (
     <p className={`text-xs leading-5 ${className}`}>
       Most of our data comes from this blog, which publishes admission statistics
-      obtained through RTI —{" "}
+      obtained through RTI:{" "}
       <a
         href={DATA_SOURCE_URL}
         target="_blank"

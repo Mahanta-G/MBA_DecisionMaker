@@ -21,11 +21,11 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "CAT Helper — Free CAT call calculator & B-school guide",
+    default: "CAT Helper: Free CAT call calculator & B-school guide",
     template: "%s · CAT Helper",
   },
   description:
-    "A free, private place to check your chances of a B-school call, compare colleges, understand cutoffs, and plan your CAT and GD/PI preparation — built by an aspirant, for aspirants.",
+    "A free, private place to check your chances of a B-school call, compare colleges, understand cutoffs, and plan your CAT and GD/PI preparation, built by an aspirant, for aspirants.",
 };
 
 export const viewport: Viewport = {
