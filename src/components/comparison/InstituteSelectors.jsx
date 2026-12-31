@@ -63,13 +63,35 @@ export default function InstituteSelectors({
     onChange(selectedIds.filter((selectedId) => selectedId !== id));
   };
 
+  const clearAll = () => {
+    if (atMin) return;
+    onChange([]);
+  };
+
   return (
     <div className="min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="field-label">{label}</p>
-        <span className="text-[10px] font-semibold text-slate-400">
-          {selectedIds.length} selected
-        </span>
+        <div className="flex items-center gap-2">
+          {selectedIds.length > 0 && (
+            <button
+              type="button"
+              onClick={clearAll}
+              disabled={atMin}
+              title={
+                atMin
+                  ? `Keep at least ${min} ${min === 1 ? "college" : "colleges"} selected`
+                  : "Clear all selected colleges"
+              }
+              className="rounded-lg px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 transition hover:bg-indigo-50 hover:text-indigo-900 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Clear all
+            </button>
+          )}
+          <span className="text-[10px] font-semibold text-slate-400">
+            {selectedIds.length} selected
+          </span>
+        </div>
       </div>
 
       {selectedInstitutes.length > 0 && (

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Card, InlineAlert, StatusPill } from "@/components/ui";
+import { Card, EmptyState, InlineAlert, StatusPill } from "@/components/ui";
 import InstituteSelectors from "@/components/comparison/InstituteSelectors";
 import ComparisonDataTable from "@/components/comparison/ComparisonDataTable";
 import ComparisonChart from "@/components/comparison/ComparisonChart";
@@ -395,28 +395,40 @@ export default function CustomComparisonPanel({
           selected={ids}
           onChange={updateSelection}
           label="Colleges to compare"
-          min={1}
         />
       </div>
 
+      {colleges.length === 0 ? (
+        <EmptyState
+          className="mt-3"
+          title="Select colleges to compare"
+          description="Search or pick at least one college above to start comparing attributes, fees, placements, and more."
+          action={
+            <button
+              type="button"
+              onClick={shuffle}
+              className="btn-secondary min-h-9"
+            >
+              Try other colleges
+            </button>
+          }
+        />
+      ) : (
+        <>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <StatusPill tone={singleInstitute ? "indigo" : "slate"}>
-          {colleges.length === 0
-            ? "No college selected"
-            : singleInstitute
-              ? "One college selected"
-              : `${colleges.length} colleges selected`}
+          {singleInstitute
+            ? "One college selected"
+            : `${colleges.length} colleges selected`}
         </StatusPill>
         <p className="text-[10px] leading-4 text-slate-500">
-          {colleges.length === 0
-            ? "Choose at least one college."
-            : isTable
-              ? colleges.length >= 3
-                ? "Table view is shown automatically for three or more colleges so every attribute stays easy to read."
-                : "Every selected attribute is shown side by side for each college."
-              : singleInstitute
-                ? "Choose several attributes to plot them together on a common 0–100 scale."
-                : "Compare one attribute at a time for two colleges. Choose a single college to combine attributes."}
+          {isTable
+            ? colleges.length >= 3
+              ? "Table view is shown automatically for three or more colleges so every attribute stays easy to read."
+              : "Every selected attribute is shown side by side for each college."
+            : singleInstitute
+              ? "Choose several attributes to plot them together on a common 0–100 scale."
+              : "Compare one attribute at a time for two colleges. Choose a single college to combine attributes."}
         </p>
       </div>
 
@@ -659,6 +671,8 @@ export default function CustomComparisonPanel({
         )}
         {renderChart()}
       </div>
+        </>
+      )}
     </Card>
   );
 }

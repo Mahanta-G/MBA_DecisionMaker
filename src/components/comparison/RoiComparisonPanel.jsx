@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Card, InlineAlert, StatusPill } from "@/components/ui";
+import { Card, EmptyState, InlineAlert, StatusPill } from "@/components/ui";
 import InstituteSelectors from "@/components/comparison/InstituteSelectors";
 import ComparisonChart from "@/components/comparison/ComparisonChart";
 import MultiAttributeChart from "@/components/comparison/MultiAttributeChart";
@@ -46,13 +46,13 @@ export default function RoiComparisonPanel({
   onAddComparison = null,
 }) {
   const [seedState, setSeedState] = useState(seed);
-  const [selection, setSelection] = useState([]);
+  const [selection, setSelection] = useState(null);
   const [metrics, setMetrics] = useState(["placement_trend"]);
   const [chart, setChart] = useState("bar");
 
   const ids = useMemo(
     () =>
-      selection.length
+      selection !== null
         ? selection
         : randomInstituteIds(institutes, 3, seedState),
     [selection, institutes, seedState],
@@ -73,7 +73,7 @@ export default function RoiComparisonPanel({
   const metricConfig = metricConfigs[0];
 
   const shuffle = () => {
-    setSelection([]);
+    setSelection(null);
     setSeedState((value) => value + 1);
     setMetrics((current) => current.slice(0, 1));
   };
@@ -134,20 +134,34 @@ export default function RoiComparisonPanel({
           selected={ids}
           onChange={updateSelection}
           label="Colleges to compare"
-          min={1}
         />
       </div>
 
+      {colleges.length === 0 ? (
+        <EmptyState
+          className="mt-3"
+          title="Select colleges to compare"
+          description="Search or pick at least one college above to start comparing placement and stipend trends."
+          action={
+            <button
+              type="button"
+              onClick={shuffle}
+              className="btn-secondary min-h-9"
+            >
+              Try other colleges
+            </button>
+          }
+        />
+      ) : (
+        <>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <StatusPill tone={singleInstitute ? "indigo" : "slate"}>
           {singleInstitute ? "One college selected" : "Several colleges selected"}
         </StatusPill>
         <p className="text-[10px] leading-4 text-slate-500">
-          {colleges.length === 0
-            ? "Choose at least one college."
-            : singleInstitute
-              ? "You can combine several metrics here. When units differ, they are shown on a common 0–100 scale."
-              : "Compare one metric at a time for two or more colleges. Choose a single college to combine metrics."}
+          {singleInstitute
+            ? "You can combine several metrics here. When units differ, they are shown on a common 0–100 scale."
+            : "Compare one metric at a time for two or more colleges. Choose a single college to combine metrics."}
         </p>
       </div>
 
@@ -256,6 +270,8 @@ export default function RoiComparisonPanel({
           />
         )}
       </div>
+        </>
+      )}
     </Card>
   );
 }
