@@ -14,7 +14,7 @@ const UPI_APPS = [
   },
   { id: "phonepe", label: "PhonePe", scheme: "phonepe://pay" },
   { id: "paytm", label: "Paytm", scheme: "paytmmp://pay" },
-  { id: "upi", label: "Other UPI app", scheme: null },
+  { id: "upi", label: "Other UPI app", scheme: "upi://pay" },
 ];
 const TOAST_DURATION_MS = 5000;
 const COPIED_BADGE_DURATION_MS = 1600;
