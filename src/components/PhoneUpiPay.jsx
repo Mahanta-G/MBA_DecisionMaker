@@ -163,7 +163,7 @@ export default function PhoneUpiPay() {
         </p>
         <p className="mt-1 text-[10px] leading-4 text-slate-300">
           Select an account and tap an app below. We&apos;ll copy the UPI ID and
-          open the app so you can paste and pay.
+          open the app for you.
         </p>
 
         <div className="mt-3 space-y-2">
@@ -259,9 +259,11 @@ export default function PhoneUpiPay() {
           })}
         </div>
 
-        <p className="mt-2 text-[9px] leading-4 text-slate-400">
-          Enter the amount inside your UPI app. If an app does not open, try another
-          option or scan the QR above.
+        <p className="mt-3 rounded-lg border border-white/10 bg-white/[0.05] px-2.5 py-2 text-[10px] leading-4 text-slate-300">
+          <span className="font-bold text-white">How it works:</span> Tap a UPI app
+          above to open it and copy the selected UPI ID. In the app, choose Pay to
+          Anyone or Pay UPI ID, paste the copied ID, enter the donation amount, and
+          pay. If the app does not open, try another option or scan the QR above.
         </p>
       </div>
 
