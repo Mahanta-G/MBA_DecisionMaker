@@ -1204,6 +1204,30 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
         ? "Reach"
         : "Moderate";
 
+  // Conversion chance is about clearing the final composite cutoff after the
+  // call. It uses the GD/PI score needed for that cutoff: needing 0% means a
+  // near-certain conversion, while needing 100% or more leaves no room.
+  let conversionChancePercentage = null;
+  if (!eligibleForCall || unreachable) {
+    conversionChancePercentage = 0;
+  } else if (requiredGdPiPercentage !== null) {
+    conversionChancePercentage = clamp(
+      Math.round(100 - requiredGdPiPercentage),
+      0,
+      100,
+    );
+  }
+  const conversionChanceTier =
+    conversionChancePercentage === null
+      ? null
+      : !eligibleForCall || conversionChancePercentage === 0
+        ? "Ineligible"
+        : conversionChancePercentage >= 75
+          ? "High"
+          : conversionChancePercentage >= 45
+            ? "Moderate"
+            : "Reach";
+
   const unmetReasons = [...unmetCriteria];
   if (!meetsPiCutoff && piCutoffNormalized !== null) {
     const safeCallScore = Number.isFinite(Number(piScoreForCutoff))
@@ -1292,6 +1316,8 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
     csHasProjectedCutoff: csCutoffProjection.method !== "Latest Cutoff",
     chanceTier,
     chancePercentage: finalChance,
+    conversionChanceTier,
+    conversionChancePercentage,
     requiredGdPiPoints,
     requiredGdPiPercentage,
     difficultyTier,

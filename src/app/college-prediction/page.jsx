@@ -61,7 +61,8 @@ import {
 } from "@/utils/format";
 
 const ACTUAL_COLUMN_OPTIONS = [
-  { key: "chance", label: "Chance" },
+  { key: "chance", label: "Call chance" },
+  { key: "conversionChance", label: "Conversion chance" },
   { key: "sectionals", label: "Sectional cutoffs" },
   { key: "piCall", label: "CAT score vs cutoff" },
   { key: "gdpi", label: "GD/PI score needed" },
@@ -493,7 +494,6 @@ export default function CollegePrediction() {
     const ineligible = [];
 
     ranked.forEach((item) => {
-      const requiredGdpi = toFiniteNumber(item?.requiredGdPiPercentage);
       const chanceIneligible =
         item?.chanceTier === "Ineligible" ||
         item?.eligibleForCall === false ||
@@ -501,13 +501,7 @@ export default function CollegePrediction() {
       const isIneligible =
         mode === "target"
           ? item?.target?.feasible === false || item?.targetFlag === "Impossible"
-          : Boolean(
-              item?.unreachable ||
-                item?.gdpiStatus === "Unreachable" ||
-                item?.difficultyTier === "Unreachable" ||
-                chanceIneligible ||
-                (requiredGdpi !== null && requiredGdpi > 100),
-            );
+          : chanceIneligible;
       if (isIneligible) ineligible.push(item);
       else eligible.push(item);
     });
@@ -522,6 +516,8 @@ export default function CollegePrediction() {
         eligibleForCall: false,
         chanceTier: "Ineligible",
         chancePercentage: 0,
+        conversionChanceTier: "Ineligible",
+        conversionChancePercentage: 0,
       })),
     [ineligibleResults],
   );
@@ -773,7 +769,7 @@ export default function CollegePrediction() {
 
   const actualColumnConfigs = {
     chance: {
-      label: "Chance",
+      label: "Call chance",
       sortKey: "chance",
       render: (item) => (
         <>
@@ -790,6 +786,39 @@ export default function CollegePrediction() {
           </p>
         </>
       ),
+    },
+    conversionChance: {
+      label: "Conversion chance",
+      sortKey: "conversionChance",
+      render: (item) => {
+        const conversion = toFiniteNumber(item.conversionChancePercentage);
+        const conversionTone =
+          !item.eligibleForCall || conversion === 0
+            ? "text-rose-600"
+            : conversion !== null && conversion >= 45
+              ? "text-emerald-700"
+              : "text-amber-700";
+        const detail = !item.eligibleForCall
+          ? "No call"
+          : item.unreachable
+            ? "Out of reach"
+            : conversion === null
+              ? "Final cutoff unavailable"
+              : item.requiredGdPiPercentage <= 0
+                ? "Already above cutoff"
+                : `Needs ${formatPercent(item.requiredGdPiPercentage, 1)} GD/PI`;
+        return (
+          <>
+            <ChanceBadge
+              tier={item.conversionChanceTier}
+              percentage={item.conversionChancePercentage}
+            />
+            <p className={`mt-1.5 text-[11px] font-semibold ${conversionTone}`}>
+              {detail}
+            </p>
+          </>
+        );
+      },
     },
     sectionals: {
       label: "Sectional cutoffs",
@@ -1140,7 +1169,7 @@ export default function CollegePrediction() {
                       onChange={setEligibility}
                     />
                     <Filter
-                      label="Chance"
+                      label="Call chance"
                       value={chance}
                       options={["All", "High", "Moderate", "Reach", "Ineligible"]}
                       onChange={setChance}
@@ -1304,7 +1333,7 @@ export default function CollegePrediction() {
                     description={
                       isTarget
                         ? "Colleges where this target is possible for your profile. Minimum sectional requirements are still shown in each row."
-                        : "Colleges with a realistic chance of a call and a GD/PI requirement of 100% or less."
+                        : "Colleges where you meet the call criteria. Call chance and conversion chance are shown separately."
                     }
                     badgeText={`${filtered.length} of ${results.length} shown`}
                     open={eligibleTableOpen}

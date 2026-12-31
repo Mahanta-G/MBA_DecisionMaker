@@ -187,7 +187,7 @@ export function ChanceBadge({ tier = null, percentage = null, className = "" }) 
   const amount = toFiniteNumber(percentage);
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${tone} ${className}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-bold ${tone} ${className}`}
     >
       {tier || "N/A"}
       {amount !== null && <span>· {Math.round(amount)}%</span>}

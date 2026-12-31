@@ -124,6 +124,10 @@ const SORT_ACCESSORS = {
     type: "number",
     get: (item) => item?.chancePercentage,
   },
+  conversionChance: {
+    type: "number",
+    get: (item) => item?.conversionChancePercentage,
+  },
   sectionals: {
     type: "number",
     get: (item) => (item?.clearedSectionals ? 1 : 0),
