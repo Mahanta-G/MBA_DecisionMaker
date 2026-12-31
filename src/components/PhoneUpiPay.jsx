@@ -18,7 +18,7 @@ const UPI_APPS = [
 ];
 const TOAST_DURATION_MS = 5000;
 const COPIED_BADGE_DURATION_MS = 1600;
-const APP_OPEN_CLIPBOARD_DELAY_MS = 1500;
+const APP_OPEN_CLIPBOARD_DELAY_MS = 2000;
 
 function isIOSDevice() {
   if (typeof navigator === "undefined") return false;
@@ -94,6 +94,32 @@ function CopyIcon({ className = "h-3.5 w-3.5" }) {
   );
 }
 
+function blankClipboardSynchronously() {
+  if (typeof document === "undefined") return false;
+  try {
+    const textarea = document.createElement("textarea");
+    textarea.value = " ";
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.top = "-9999px";
+    textarea.style.left = "-9999px";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.focus({ preventScroll: true });
+    textarea.select();
+    textarea.setSelectionRange(0, textarea.value.length);
+    let copied = false;
+    try {
+      copied = document.execCommand("copy");
+    } finally {
+      document.body.removeChild(textarea);
+    }
+    return copied;
+  } catch {
+    return false;
+  }
+}
+
 function copyTextAfterAppLaunch(text) {
   if (
     typeof window === "undefined" ||
@@ -155,9 +181,12 @@ function copyTextAfterAppLaunch(text) {
       }, 5000);
     }
 
-    // Clear any previous UPI ID before the chooser/app opens so an app that
-    // reads the clipboard on launch cannot prefill the personal UPI ID.
-    navigator.clipboard.writeText?.("").catch(() => {});
+    // Synchronously replace any previous UPI ID before the chooser/app opens
+    // so an app that reads the clipboard on launch cannot prefill it. This has
+    // to happen inside the tap handler, before the browser loses focus.
+    if (!blankClipboardSynchronously()) {
+      navigator.clipboard.writeText?.("").catch(() => {});
+    }
 
     const writePromise = navigator.clipboard
       .write([new ClipboardItem({ "text/plain": blobPromise })])
