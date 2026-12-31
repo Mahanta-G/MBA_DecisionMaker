@@ -18,6 +18,7 @@ const UPI_APPS = [
 ];
 const TOAST_DURATION_MS = 5000;
 const COPIED_BADGE_DURATION_MS = 1600;
+const APP_OPEN_CLIPBOARD_DELAY_MS = 1500;
 
 function isIOSDevice() {
   if (typeof navigator === "undefined") return false;
@@ -93,6 +94,94 @@ function CopyIcon({ className = "h-3.5 w-3.5" }) {
   );
 }
 
+function copyTextAfterAppLaunch(text) {
+  if (
+    typeof window === "undefined" ||
+    typeof document === "undefined" ||
+    typeof ClipboardItem === "undefined" ||
+    !navigator.clipboard?.write
+  ) {
+    return { promise: copyTextToClipboard(text), cancel: () => {} };
+  }
+
+  try {
+    let cancelled = false;
+    let hiddenTimer = null;
+    let fallbackTimer = null;
+    let onVisibilityChange = null;
+    let resolveBlob;
+    let rejectBlob;
+
+    const blobPromise = new Promise((resolve, reject) => {
+      resolveBlob = resolve;
+      rejectBlob = reject;
+    });
+
+    const cleanup = () => {
+      if (hiddenTimer !== null) window.clearTimeout(hiddenTimer);
+      if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
+      if (onVisibilityChange) {
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+      }
+      hiddenTimer = null;
+      fallbackTimer = null;
+      onVisibilityChange = null;
+    };
+
+    const resolveAfterAppOpens = () => {
+      cleanup();
+      if (cancelled) return;
+      hiddenTimer = window.setTimeout(() => {
+        hiddenTimer = null;
+        if (!cancelled) {
+          resolveBlob(new Blob([text], { type: "text/plain" }));
+        }
+      }, APP_OPEN_CLIPBOARD_DELAY_MS);
+    };
+
+    if (document.visibilityState === "hidden") {
+      resolveAfterAppOpens();
+    } else {
+      onVisibilityChange = () => {
+        if (document.visibilityState === "hidden") resolveAfterAppOpens();
+      };
+      document.addEventListener("visibilitychange", onVisibilityChange);
+      fallbackTimer = window.setTimeout(() => {
+        fallbackTimer = null;
+        cleanup();
+        if (!cancelled) {
+          resolveBlob(new Blob([text], { type: "text/plain" }));
+        }
+      }, 5000);
+    }
+
+    // Clear any previous UPI ID before the chooser/app opens so an app that
+    // reads the clipboard on launch cannot prefill the personal UPI ID.
+    navigator.clipboard.writeText?.("").catch(() => {});
+
+    const writePromise = navigator.clipboard
+      .write([new ClipboardItem({ "text/plain": blobPromise })])
+      .then(() => true)
+      .catch(() => {
+        cleanup();
+        if (cancelled) return false;
+        return copyTextToClipboard(text);
+      });
+
+    return {
+      promise: writePromise,
+      cancel: () => {
+        if (cancelled) return;
+        cancelled = true;
+        cleanup();
+        rejectBlob(new DOMException("Clipboard copy cancelled", "AbortError"));
+      },
+    };
+  } catch {
+    return { promise: copyTextToClipboard(text), cancel: () => {} };
+  }
+}
+
 export default function PhoneUpiPay({
   selectedUpiId = DEFAULT_UPI_ID,
   onSelectUpiId = null,
@@ -106,11 +195,14 @@ export default function PhoneUpiPay({
   );
   const toastTimerRef = useRef(null);
   const copiedTimerRef = useRef(null);
+  const pendingCopyCancelRef = useRef(null);
 
   useEffect(() => {
     return () => {
       window.clearTimeout(toastTimerRef.current);
       window.clearTimeout(copiedTimerRef.current);
+      pendingCopyCancelRef.current?.();
+      pendingCopyCancelRef.current = null;
     };
   }, []);
 
@@ -143,6 +235,30 @@ export default function PhoneUpiPay({
 
   const handleUpiAppClick = (app) => {
     const upiId = selectedUpiId;
+    pendingCopyCancelRef.current?.();
+    pendingCopyCancelRef.current = null;
+
+    if (app.id === "upi") {
+      // Wait for the app chooser to open the selected UPI app before writing
+      // the ID to the clipboard. Otherwise apps that auto-read the clipboard
+      // on launch prefill a personal UPI ID and trigger the intent-payment
+      // limit error. The write is initiated during the tap so the browser
+      // still accepts the delayed clipboard update.
+      const pendingCopy = copyTextAfterAppLaunch(upiId);
+      pendingCopyCancelRef.current = pendingCopy.cancel;
+      showToast(
+        `UPI ID (${upiId}) copied to clipboard! Paste it in ${app.label} to pay.`,
+      );
+      pendingCopy.promise.then((copied) => {
+        if (pendingCopyCancelRef.current !== pendingCopy.cancel) return;
+        pendingCopyCancelRef.current = null;
+        if (!copied) {
+          showToast("Could not copy the UPI ID. Please copy it manually.");
+        }
+      });
+      return;
+    }
+
     const copyResult = copyTextToClipboard(upiId);
     showToast(
       `UPI ID (${upiId}) copied to clipboard! Paste it in ${app.label} to pay.`,
