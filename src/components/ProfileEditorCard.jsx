@@ -192,16 +192,32 @@ export default function ProfileEditorCard({
             />
             <SelectField
               field="academic_stream"
-              label="Academic stream"
+              label="Graduation degree"
               value={String(profile.academic_stream ?? "Engineering")}
-              options={["Engineering", "Commerce", "Arts", "Science", "Other"]}
+              options={[
+                "Engineering",
+                "MBBS",
+                "Design/Architecture",
+                "Commerce",
+                "Arts",
+                "Science",
+                "Other",
+              ]}
               onChange={(value) => updateProfile({ academic_stream: value })}
             />
             <SelectField
               field="professional_qualification"
               label="Professional qualification"
               value={String(profile.professional_qualification ?? "None")}
-              options={["None", "CA", "CFA", "CS", "ICWA", "Other"]}
+              options={[
+                "None",
+                "CA",
+                "CFA",
+                "CS",
+                "ICWA",
+                "Professional Certificate",
+                "Other",
+              ]}
               onChange={(value) =>
                 updateProfile({ professional_qualification: value })
               }

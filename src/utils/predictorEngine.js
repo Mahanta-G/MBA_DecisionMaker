@@ -283,7 +283,9 @@ const nearestSlab = (levelSlabs, percentage) => {
   // specific, progressive award at an exact boundary.
   if (matches.length) return matches[matches.length - 1];
 
-  if (percentage < number(sorted[0]?.min_percentage)) return sorted[0];
+  // A slab's min_percentage is only the start of that points band, not an
+  // eligibility cutoff. Below the lowest band, no slab points are awarded.
+  if (percentage < number(sorted[0]?.min_percentage)) return null;
   const last = sorted[sorted.length - 1];
   if (percentage > number(last?.max_percentage, number(last?.min_percentage))) {
     return last;
@@ -429,6 +431,21 @@ const hasNonEngineeringBackground = (profile) => {
   return stream !== "" && stream !== "engineering" && stream !== "engg";
 };
 
+const hasTrailblazerProfile = (profile) => {
+  const stream = normalizeText(profile?.academic_stream);
+  const isEngineering =
+    stream.includes("engineering") || stream === "engg" || stream.includes("btech");
+  const isMbbs = stream.includes("mbbs");
+  const isDesignOrArchitecture =
+    stream.includes("design") || stream.includes("architecture");
+  return (
+    isEngineering ||
+    isMbbs ||
+    isDesignOrArchitecture ||
+    hasProfessionalQualification(profile)
+  );
+};
+
 const diversityFlags = (profile) => ({
   gender: isNonMale(profile?.gender),
   nonEngg: hasNonEngineeringBackground(profile),
@@ -436,6 +453,7 @@ const diversityFlags = (profile) => ({
   masters: hasFlag(profile?.has_masters),
   ini: hasFlag(profile?.is_ini),
   leadership: hasFlag(profile?.has_diversity_leadership),
+  trailblazer: hasTrailblazerProfile(profile),
 });
 
 const classifyDiversityRow = (row) => {
@@ -464,6 +482,7 @@ const classifyDiversityRow = (row) => {
       text.includes("instituteofnationalimportance") ||
       text.includes("isnational"),
     leadership: text.includes("leadership") || text.includes("diversitylead"),
+    trailblazer: text.includes("trailblazer"),
   };
 
   const matches = Object.entries(flags).filter(([, value]) => value);
