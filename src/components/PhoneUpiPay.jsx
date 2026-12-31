@@ -132,9 +132,12 @@ function copyTextAfterAppLaunch(text) {
 
   try {
     let cancelled = false;
+    let hiddenSeen = false;
+    let blurred = false;
     let hiddenTimer = null;
-    let fallbackTimer = null;
     let onVisibilityChange = null;
+    let onBlur = null;
+    let onFocus = null;
     let resolveBlob;
     let rejectBlob;
 
@@ -145,13 +148,22 @@ function copyTextAfterAppLaunch(text) {
 
     const cleanup = () => {
       if (hiddenTimer !== null) window.clearTimeout(hiddenTimer);
-      if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
       if (onVisibilityChange) {
         document.removeEventListener("visibilitychange", onVisibilityChange);
       }
+      if (onBlur) window.removeEventListener("blur", onBlur);
+      if (onFocus) window.removeEventListener("focus", onFocus);
       hiddenTimer = null;
-      fallbackTimer = null;
       onVisibilityChange = null;
+      onBlur = null;
+      onFocus = null;
+    };
+
+    const cancel = () => {
+      if (cancelled) return;
+      cancelled = true;
+      cleanup();
+      rejectBlob(new DOMException("Clipboard copy cancelled", "AbortError"));
     };
 
     const resolveAfterAppOpens = () => {
@@ -166,26 +178,42 @@ function copyTextAfterAppLaunch(text) {
     };
 
     if (document.visibilityState === "hidden") {
+      hiddenSeen = true;
       resolveAfterAppOpens();
     } else {
       onVisibilityChange = () => {
-        if (document.visibilityState === "hidden") resolveAfterAppOpens();
+        if (document.visibilityState === "hidden" && !hiddenSeen) {
+          hiddenSeen = true;
+          resolveAfterAppOpens();
+        }
       };
       document.addEventListener("visibilitychange", onVisibilityChange);
-      fallbackTimer = window.setTimeout(() => {
-        fallbackTimer = null;
-        cleanup();
-        if (!cancelled) {
-          resolveBlob(new Blob([text], { type: "text/plain" }));
+
+      // The system app chooser only pauses Chrome, so the page stays visible.
+      // If the user dismisses the chooser without opening an app, cancel the
+      // pending copy instead of writing it later when the page hides for some
+      // other reason.
+      onBlur = () => {
+        blurred = true;
+      };
+      onFocus = () => {
+        if (
+          blurred &&
+          !hiddenSeen &&
+          document.visibilityState === "visible"
+        ) {
+          cancel();
         }
-      }, 5000);
+      };
+      window.addEventListener("blur", onBlur);
+      window.addEventListener("focus", onFocus);
     }
 
     // Synchronously replace any previous UPI ID before the chooser/app opens
     // so an app that reads the clipboard on launch cannot prefill it. This has
     // to happen inside the tap handler, before the browser loses focus.
     if (!blankClipboardSynchronously()) {
-      navigator.clipboard.writeText?.("").catch(() => {});
+      navigator.clipboard.writeText?.(" ").catch(() => {});
     }
 
     const writePromise = navigator.clipboard
@@ -193,18 +221,13 @@ function copyTextAfterAppLaunch(text) {
       .then(() => true)
       .catch(() => {
         cleanup();
-        if (cancelled) return false;
+        if (cancelled) return null;
         return copyTextToClipboard(text);
       });
 
     return {
       promise: writePromise,
-      cancel: () => {
-        if (cancelled) return;
-        cancelled = true;
-        cleanup();
-        rejectBlob(new DOMException("Clipboard copy cancelled", "AbortError"));
-      },
+      cancel,
     };
   } catch {
     return { promise: copyTextToClipboard(text), cancel: () => {} };
@@ -268,22 +291,27 @@ export default function PhoneUpiPay({
     pendingCopyCancelRef.current = null;
 
     if (app.id === "upi") {
-      // Wait for the app chooser to open the selected UPI app before writing
-      // the ID to the clipboard. Otherwise apps that auto-read the clipboard
-      // on launch prefill a personal UPI ID and trigger the intent-payment
-      // limit error. The write is initiated during the tap so the browser
-      // still accepts the delayed clipboard update.
+      // Wait for the app chooser to launch the selected UPI app before writing
+      // the ID to the clipboard. Writing it earlier lets apps that read the
+      // clipboard on launch prefill a personal UPI ID, and UPI apps reject
+      // personal VPAs in app-initiated payment intents. The write is initiated
+      // during the tap so the browser still accepts the delayed clipboard
+      // update, but the blob is only resolved once the page is hidden by the
+      // launched app.
       const pendingCopy = copyTextAfterAppLaunch(upiId);
       pendingCopyCancelRef.current = pendingCopy.cancel;
-      showToast(
-        `UPI ID (${upiId}) copied to clipboard! Paste it in ${app.label} to pay.`,
-      );
+      showToast("Choose an app. Your UPI ID will be copied when it opens.");
       pendingCopy.promise.then((copied) => {
         if (pendingCopyCancelRef.current !== pendingCopy.cancel) return;
         pendingCopyCancelRef.current = null;
-        if (!copied) {
-          showToast("Could not copy the UPI ID. Please copy it manually.");
+        if (copied === null) return;
+        if (copied) {
+          showToast(
+            `UPI ID (${upiId}) copied to clipboard! Paste it in ${app.label} to pay.`,
+          );
+          return;
         }
+        showToast("Could not copy the UPI ID. Please copy it manually.");
       });
       return;
     }
@@ -405,9 +433,11 @@ export default function PhoneUpiPay({
 
         <p className="mt-3 rounded-lg border border-white/10 bg-white/[0.05] px-2.5 py-2 text-[10px] leading-4 text-slate-300">
           <span className="font-bold text-white">How it works:</span> Tap a UPI app
-          above to open it and copy the selected UPI ID. In the app, choose Pay to
-          Anyone or Pay UPI ID, paste the copied ID, enter the donation amount, and
-          pay. If the app does not open, try another option or scan the QR above.
+          above to open it and copy the selected UPI ID. For Other UPI app, pick
+          your app in the chooser and let it open so the UPI ID gets copied. In
+          the app, choose Pay to Anyone or Pay UPI ID, paste the copied ID, enter
+          the donation amount, and pay. If the app does not open, try another
+          option or scan the QR above.
         </p>
       </div>
 
