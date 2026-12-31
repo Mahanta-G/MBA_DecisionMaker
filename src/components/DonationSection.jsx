@@ -157,8 +157,15 @@ export default function DonationSection() {
           </p>
           <h2 className="mt-2 text-2xl font-black tracking-[-0.03em]">
             Support{" "}
-            <span className="line-through decoration-indigo-300 decoration-2">
+            <span className="relative inline-block">
               the project
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-x-1 inset-y-0"
+              >
+                <span className="absolute left-0 top-1/2 h-[2.5px] w-full -translate-y-1/2 -rotate-12 rounded-full bg-red-500" />
+                <span className="absolute left-0 top-1/2 h-[2.5px] w-full -translate-y-1/2 rotate-12 rounded-full bg-red-500" />
+              </span>
             </span>{" "}
             Me
           </h2>
