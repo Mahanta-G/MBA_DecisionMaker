@@ -19,7 +19,6 @@ const UPI_APPS = [
   { id: "paytm", label: "Paytm", scheme: "paytmmp://" },
   { id: "upi", label: "Other UPI app", scheme: null },
 ];
-const LAUNCH_DELAY_MS = 700;
 const TOAST_DURATION_MS = 5000;
 const COPIED_BADGE_DURATION_MS = 1600;
 
@@ -37,6 +36,11 @@ function getLaunchScheme(app) {
     return isIOSDevice() ? app.iosScheme : app.androidScheme;
   }
   return app.scheme;
+}
+
+function openAppScheme(scheme) {
+  if (typeof window === "undefined" || !scheme) return;
+  window.location.href = scheme;
 }
 
 async function copyTextToClipboard(text) {
@@ -98,13 +102,11 @@ export default function PhoneUpiPay() {
   const [toastMessage, setToastMessage] = useState("");
   const [copiedAccountId, setCopiedAccountId] = useState(null);
   const toastTimerRef = useRef(null);
-  const launchTimerRef = useRef(null);
   const copiedTimerRef = useRef(null);
 
   useEffect(() => {
     return () => {
       window.clearTimeout(toastTimerRef.current);
-      window.clearTimeout(launchTimerRef.current);
       window.clearTimeout(copiedTimerRef.current);
     };
   }, []);
@@ -136,22 +138,22 @@ export default function PhoneUpiPay() {
     showToast(`UPI ID (${account.id}) copied to clipboard!`);
   };
 
-  const openUpiApp = async (app) => {
+  const openUpiApp = (app) => {
     const upiId = selectedUpiId;
-    window.clearTimeout(launchTimerRef.current);
-    const copied = await copyTextToClipboard(upiId);
-    if (!copied) {
-      showToast("Could not copy the UPI ID. Please copy it manually.");
-      return;
-    }
+    const scheme = getLaunchScheme(app);
+    // Start the clipboard write first, then open the app synchronously while
+    // the browser still has the user's tap activation. Mobile browsers block
+    // custom-scheme launches that happen inside timers or after an await.
+    const copyResult = copyTextToClipboard(upiId);
     showToast(
       `UPI ID (${upiId}) copied to clipboard! Paste it in ${app.label} to pay.`,
     );
-    const scheme = getLaunchScheme(app);
-    if (!scheme) return;
-    launchTimerRef.current = window.setTimeout(() => {
-      window.location.href = scheme;
-    }, LAUNCH_DELAY_MS);
+    copyResult.then((copied) => {
+      if (!copied) {
+        showToast("Could not copy the UPI ID. Please copy it manually.");
+      }
+    });
+    openAppScheme(scheme);
   };
 
   return (
