@@ -3,11 +3,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { CheckIcon } from "@/components/icons";
+import { DEFAULT_UPI_ID, UPI_ACCOUNTS } from "@/utils/upiAccounts";
 
-const UPI_ACCOUNTS = [
-  { id: "gaurabm789@oksbi", label: "SBI" },
-  { id: "kaito@jupiteraxis", label: "Jupiter Axis" },
-];
 const UPI_APPS = [
   {
     id: "gpay",
@@ -96,8 +93,10 @@ function CopyIcon({ className = "h-3.5 w-3.5" }) {
   );
 }
 
-export default function PhoneUpiPay() {
-  const [selectedUpiId, setSelectedUpiId] = useState(UPI_ACCOUNTS[0].id);
+export default function PhoneUpiPay({
+  selectedUpiId = DEFAULT_UPI_ID,
+  onSelectUpiId = null,
+}) {
   const [toastMessage, setToastMessage] = useState("");
   const [copiedAccountId, setCopiedAccountId] = useState(null);
   const isIOS = useSyncExternalStore(
@@ -182,7 +181,7 @@ export default function PhoneUpiPay() {
                 <button
                   type="button"
                   aria-pressed={selected}
-                  onClick={() => setSelectedUpiId(account.id)}
+                  onClick={() => onSelectUpiId?.(account.id)}
                   className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left transition active:scale-[0.99]"
                 >
                   <span className="min-w-0">

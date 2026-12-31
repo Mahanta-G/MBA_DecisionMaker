@@ -6,6 +6,7 @@ import { useStudentProfile } from "@/hooks/useStudentProfile";
 import { Card, InlineAlert, StatusPill } from "@/components/ui";
 import PhoneUpiPay from "@/components/PhoneUpiPay";
 import { toFiniteNumber } from "@/utils/format";
+import { DEFAULT_UPI_ID, UPI_ACCOUNTS } from "@/utils/upiAccounts";
 import { INPUT_LIMITS, validateMaxLength, validateRange } from "@/utils/validation";
 
 function nameFromUser(user) {
@@ -34,6 +35,14 @@ export default function DonationSection() {
   const [message, setMessage] = useState("");
   const [status, setStatus] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [selectedUpiId, setSelectedUpiId] = useState(DEFAULT_UPI_ID);
+
+  const selectedUpiAccount = useMemo(
+    () =>
+      UPI_ACCOUNTS.find((account) => account.id === selectedUpiId) ??
+      UPI_ACCOUNTS[0],
+    [selectedUpiId],
+  );
 
   const autoName = useMemo(
     () => profile?.username?.trim() || nameFromUser(user),
@@ -184,10 +193,11 @@ export default function DonationSection() {
           <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-center">
             <div className="mx-auto w-fit max-w-full overflow-hidden rounded-2xl bg-[#ffffff] p-2.5 shadow-[0_18px_45px_-25px_rgba(0,0,0,0.8)]">
               <Image
-                src="/QR_Payment_new.png"
-                alt="Payment QR code for CAT Helper donations"
-                width={661}
-                height={665}
+                key={selectedUpiAccount.id}
+                src={selectedUpiAccount.qrSrc}
+                alt={selectedUpiAccount.qrAlt}
+                width={selectedUpiAccount.qrWidth}
+                height={selectedUpiAccount.qrHeight}
                 sizes="(max-width: 640px) 190px, 210px"
                 className="h-auto w-[190px] max-w-full rounded-xl"
               />
@@ -195,7 +205,10 @@ export default function DonationSection() {
             <p className="mt-3 text-[11px] leading-5 text-slate-300">
               Scan with any UPI app to pay any amount.
             </p>
-            <PhoneUpiPay />
+            <PhoneUpiPay
+              selectedUpiId={selectedUpiId}
+              onSelectUpiId={setSelectedUpiId}
+            />
           </div>
 
           <div className="mt-5 flex flex-wrap justify-center gap-2">
