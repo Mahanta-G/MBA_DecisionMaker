@@ -804,7 +804,7 @@ export default function CollegePrediction() {
           >
             {item.eligibleForCall
               ? "Meets criteria"
-              : "Needs luck and much more hard work"}
+              : "Needs a lil bit of good luck maybe"}
           </p>
         </>
       ),

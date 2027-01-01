@@ -383,7 +383,7 @@ export default function ScoreBreakdown({ result }) {
               >
                 {result.eligibleForCall
                   ? "Meets call criteria"
-                  : "Needs luck and much more hard work"}
+                  : "Needs a lil bit of good luck maybe"}
               </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-3">
