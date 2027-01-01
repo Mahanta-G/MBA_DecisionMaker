@@ -1,4 +1,6 @@
+import { useState } from "react";
 import {
+  ChanceBadge,
   DifficultyBadge,
   ProgressBar,
   StatusPill,
@@ -81,6 +83,71 @@ function buildDiversityItems(piDiversity, csDiversity) {
   add(piDiversity?.breakdown, "pi");
   add(csDiversity?.breakdown, "cs");
   return [...items.values()].filter((item) => item.pi > 0 || item.cs > 0);
+}
+
+function conversionChanceDetail(result) {
+  if (!result?.eligibleForCall) return "No call";
+  if (result.unreachable) return "Out of reach";
+  const conversion = toFiniteNumber(result.conversionChancePercentage);
+  if (conversion === null) return "Final cutoff unavailable";
+  const requiredGdpi = toFiniteNumber(result.requiredGdPiPercentage);
+  if (requiredGdpi === null) return "Final cutoff unavailable";
+  if (requiredGdpi <= 0) return "Already above cutoff";
+  return `Needs ${formatPercent(requiredGdpi, 1)} GD/PI`;
+}
+
+function DiversityCard({ items, total, stage }) {
+  const isCallStage = stage === "pi";
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
+            Diversity score
+          </p>
+          <h4 className="mt-1 text-sm font-bold text-slate-900">
+            Diversity points added
+          </h4>
+          <p className="mt-1 text-xs leading-5 text-slate-500">
+            These factors matched your profile and add points at this stage.
+          </p>
+        </div>
+        <StatusPill tone={isCallStage ? "indigo" : "emerald"}>
+          {isCallStage ? "Before PI" : "Final score"}: +{formatNumber(total, 2)} pts
+        </StatusPill>
+      </div>
+      {items.length === 0 ? (
+        <p className="mt-3 rounded-lg border border-dashed border-slate-200 px-3 py-4 text-xs text-slate-500">
+          No diversity points were added at this stage for your profile.
+        </p>
+      ) : (
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {items.map((item) => {
+            const info = diversityFactorInfo(item);
+            const points = isCallStage ? item.pi : item.cs;
+            return (
+              <li
+                key={`${item.type}-${item.condition}`}
+                className="flex items-start justify-between gap-3 rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2.5"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-800">
+                    {info.label}
+                  </p>
+                  <p className="mt-0.5 text-[10px] leading-4 text-slate-500">
+                    {info.detail}
+                  </p>
+                </div>
+                <StatusPill tone={isCallStage ? "indigo" : "emerald"}>
+                  +{formatNumber(points, 2)} {isCallStage ? "PI" : "final"}
+                </StatusPill>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 function BreakdownList({ title, subtitle, items, totalWeight, accent = "indigo" }) {
@@ -184,6 +251,7 @@ function BreakdownList({ title, subtitle, items, totalWeight, accent = "indigo" 
 }
 
 export default function ScoreBreakdown({ result }) {
+  const [activeScreen, setActiveScreen] = useState("call");
   if (!result) return null;
 
   const piItems = Array.isArray(result.piBreakdown) ? result.piBreakdown : [];
@@ -196,6 +264,9 @@ export default function ScoreBreakdown({ result }) {
   );
   const piDiversityTotal = toFiniteNumber(result.piDiversity?.bonus) ?? 0;
   const csDiversityTotal = toFiniteNumber(result.csDiversity?.bonus) ?? 0;
+  const piDiversityItems = diversityItems.filter((item) => item.pi > 0);
+  const csDiversityItems = diversityItems.filter((item) => item.cs > 0);
+  const conversionDetail = conversionChanceDetail(result);
   const postPi = result.postPi ?? {};
   const targetFinalScore = toFiniteNumber(postPi.targetFinalCompositeScore);
   const preGdpiScore = toFiniteNumber(postPi.preGdpiCompositeScore);
@@ -223,268 +294,358 @@ export default function ScoreBreakdown({ result }) {
 
   return (
     <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Breakdown view"
+          className="inline-flex rounded-xl border border-slate-200 bg-white p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            id="breakdown-call-tab"
+            aria-selected={activeScreen === "call"}
+            aria-controls="breakdown-call-panel"
+            onClick={() => setActiveScreen("call")}
+            className={`rounded-lg px-3.5 py-2 text-[11px] font-bold transition ${
+              activeScreen === "call"
+                ? "bg-indigo-600 text-white shadow-sm"
+                : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            }`}
+          >
+            Call chance
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="breakdown-conversion-tab"
+            aria-selected={activeScreen === "conversion"}
+            aria-controls="breakdown-conversion-panel"
+            onClick={() => setActiveScreen("conversion")}
+            className={`rounded-lg px-3.5 py-2 text-[11px] font-bold transition ${
+              activeScreen === "conversion"
+                ? "bg-indigo-600 text-white shadow-sm"
+                : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            }`}
+          >
+            Conversion chance
+          </button>
+        </div>
+        <StatusPill tone={activeScreen === "call" ? "indigo" : "emerald"}>
+          {activeScreen === "call" ? "Getting the call" : "After the call"}
+        </StatusPill>
+      </div>
+
       <MethodologyNotice compact variant="cutoff" />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-3">
-          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
-            {piCallLabel(result)}
-          </p>
-          <p className="mt-1 text-lg font-black text-slate-900">
-            {formatNumber(piCallScore(result), 2)}
-          </p>
-          <p className="text-[11px] text-slate-500">
-            Cutoff {formatNumber(result.targetPiCutoff, 2)}
-          </p>
-          <p className="text-[10px] text-slate-400">
-            {result.piCutoffYear ? `Latest ${result.piCutoffYear}` : "Latest available"}
-          </p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-3">
-          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
-            Score before GD/PI
-          </p>
-          <p className="mt-1 text-lg font-black text-slate-900">
-            {formatNumber(result.calculatedCsScore, 2)}
-          </p>
-          <p className="text-[11px] text-slate-500">
-            Target {formatNumber(result.targetCsCutoff, 2)}
-          </p>
-          <p className="text-[10px] text-slate-400">
-            {result.csCutoffYear ? `Latest ${result.csCutoffYear}` : "Latest available"}
-          </p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-3">
-          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
-            GD/PI needed
-          </p>
-          <p className="mt-1 text-lg font-black text-slate-900">
-            {result.requiredGdPiPercentage === null
-              ? "N/A"
-              : formatPercent(result.requiredGdPiPercentage, 1)}
-          </p>
-          <p className="text-[11px] text-slate-500">{result.gdpiStatus || "Unavailable"}</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-3">
-          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
-            Difficulty
-          </p>
-          <div className="mt-2">
-            <DifficultyBadge
-              tier={result.difficultyTier}
-              status={result.gdpiStatus}
-              percentage={result.requiredGdPiPercentage}
-            />
+
+      {activeScreen === "call" ? (
+        <div
+          id="breakdown-call-panel"
+          role="tabpanel"
+          aria-labelledby="breakdown-call-tab"
+          className="space-y-5"
+        >
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="rounded-xl border border-slate-200 bg-white p-3">
+              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                Current score vs cutoff
+              </p>
+              <p className="mt-1 text-lg font-black text-slate-900">
+                {formatNumber(piCallScore(result), 2)}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {piCallLabel(result)}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                Cutoff {formatNumber(result.targetPiCutoff, 2)}
+              </p>
+              <p className="text-[10px] text-slate-400">
+                {result.piCutoffYear
+                  ? `Latest ${result.piCutoffYear}`
+                  : "Latest available"}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-3">
+              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                Call chance
+              </p>
+              <div className="mt-2">
+                <ChanceBadge
+                  tier={result.chanceTier}
+                  percentage={result.chancePercentage}
+                />
+              </div>
+              <p
+                className={`mt-1.5 text-[11px] font-semibold ${
+                  result.eligibleForCall ? "text-emerald-700" : "text-rose-600"
+                }`}
+              >
+                {result.eligibleForCall
+                  ? "Meets call criteria"
+                  : "Does not meet call criteria"}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-3">
+              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                Sectional and academic minimums
+              </p>
+              <div className="mt-2">
+                <StatusPill
+                  tone={result.clearedSectionals ? "emerald" : "rose"}
+                >
+                  {result.clearedSectionals ? "Met" : "Not met"}
+                </StatusPill>
+              </div>
+              <p className="mt-1.5 text-[11px] text-slate-500">
+                {result.clearedSectionals
+                  ? "All minimum criteria met"
+                  : `${result.unmetCriteria?.length ?? 0} unmet ${
+                      (result.unmetCriteria?.length ?? 0) === 1
+                        ? "criterion"
+                        : "criteria"
+                    }`}
+              </p>
+            </div>
           </div>
-          {result.unreachable && (
-            <p className="mt-1 text-[10px] font-semibold text-rose-600">Out of reach</p>
+
+          <BreakdownList
+            title="What counts before the PI"
+            subtitle="How the college uses your CAT score and other details at this stage."
+            items={piItems}
+            totalWeight={piTotal}
+            accent="indigo"
+          />
+
+          <DiversityCard
+            items={piDiversityItems}
+            total={piDiversityTotal}
+            stage="pi"
+          />
+
+          <div className="flex flex-wrap gap-2">
+            {piTotal > 100 && (
+              <StatusPill tone="amber">
+                PI weightings above 100% were scaled to 100%
+              </StatusPill>
+            )}
+            {piTotal > 0 && piTotal <= 100 && (
+              <StatusPill tone="slate">
+                PI weight total {formatNumber(piTotal, 2)}% · kept as published
+              </StatusPill>
+            )}
+          </div>
+
+          {result.unmetReasons?.length > 0 && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3">
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-rose-700">
+                Eligibility notes
+              </p>
+              <ul className="mt-2 space-y-1 text-xs leading-5 text-rose-700">
+                {result.unmetReasons.map((reason) => (
+                  <li key={reason}>• {reason}</li>
+                ))}
+              </ul>
+            </div>
           )}
         </div>
-      </div>
+      ) : (
+        <div
+          id="breakdown-conversion-panel"
+          role="tabpanel"
+          aria-labelledby="breakdown-conversion-tab"
+          className="space-y-5"
+        >
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-xl border border-slate-200 bg-white p-3">
+              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                Conversion chance
+              </p>
+              <div className="mt-2">
+                <ChanceBadge
+                  tier={result.conversionChanceTier}
+                  percentage={result.conversionChancePercentage}
+                />
+              </div>
+              <p className="mt-1.5 text-[11px] text-slate-500">
+                {conversionDetail}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-3">
+              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                Score before GD/PI
+              </p>
+              <p className="mt-1 text-lg font-black text-slate-900">
+                {formatNumber(result.calculatedCsScore, 2)}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                Target {formatNumber(result.targetCsCutoff, 2)}
+              </p>
+              <p className="text-[10px] text-slate-400">
+                {result.csCutoffYear
+                  ? `Latest ${result.csCutoffYear}`
+                  : "Latest available"}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-3">
+              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                GD/PI needed
+              </p>
+              <p className="mt-1 text-lg font-black text-slate-900">
+                {result.requiredGdPiPercentage === null
+                  ? "N/A"
+                  : formatPercent(result.requiredGdPiPercentage, 1)}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {result.gdpiStatus || "Unavailable"}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-3">
+              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                Difficulty
+              </p>
+              <div className="mt-2">
+                <DifficultyBadge
+                  tier={result.difficultyTier}
+                  status={result.gdpiStatus}
+                  percentage={result.requiredGdPiPercentage}
+                />
+              </div>
+              {result.unreachable && (
+                <p className="mt-1 text-[10px] font-semibold text-rose-600">
+                  Out of reach
+                </p>
+              )}
+            </div>
+          </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
-              After the PI stage
-            </p>
-            <h4 className="mt-1 text-sm font-bold text-slate-900">
-              What you need to convert the call
-            </h4>
+          <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
+                  After the PI stage
+                </p>
+                <h4 className="mt-1 text-sm font-bold text-slate-900">
+                  What you need to convert the call
+                </h4>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <StatusPill tone="indigo">
+                  CAT score for PI:{" "}
+                  {result.piCatOption === "percentile"
+                    ? "Percentile"
+                    : "Scaled marks"}
+                </StatusPill>
+                <StatusPill tone="emerald">
+                  CAT score for final score:{" "}
+                  {result.csCatOption === "percentile"
+                    ? "Percentile"
+                    : "Scaled marks"}
+                </StatusPill>
+              </div>
+            </div>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2">
+                <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                  Final cutoff score
+                </p>
+                <p className="mt-0.5 text-xs font-bold text-slate-800">
+                  {formatNumber(postPi.targetFinalCompositeScore, 2)}
+                </p>
+                <p className="text-[10px] text-slate-400">
+                  {postPi.targetYear
+                    ? `Latest ${postPi.targetYear}`
+                    : "Latest available"}
+                </p>
+              </div>
+              <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2">
+                <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                  Score before GD/PI contribution
+                </p>
+                <p className="mt-0.5 text-xs font-bold text-slate-800">
+                  {formatNumber(postPi.preGdpiCompositeScore, 2)}
+                </p>
+                <p className="text-[10px] text-slate-400">
+                  Gap to cutoff {formatNumber(preGdpiGap, 2)}
+                </p>
+              </div>
+              <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2">
+                <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                  GD/PI score needed
+                </p>
+                <p className="mt-0.5 text-xs font-bold text-slate-800">
+                  {postPi.requiredGdPiPercentage === null
+                    ? "N/A"
+                    : formatPercent(postPi.requiredGdPiPercentage, 1)}
+                </p>
+                <p className="text-[10px] text-slate-400">
+                  {formatNumber(postPi.requiredGdPiPoints, 2)} composite pts ·{" "}
+                  {formatNumber(postPi.maxGdpiContribution, 2)} max
+                </p>
+              </div>
+              <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2">
+                <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                  Best case if you score 100% in GD/PI
+                </p>
+                <p className="mt-0.5 text-xs font-bold text-slate-800">
+                  {formatNumber(postPi.bestCaseCompositeScore, 2)}
+                </p>
+                <p className="text-[10px] text-slate-400">
+                  {postPi.bestCaseGap === null
+                    ? "N/A"
+                    : postPi.bestCaseGap > 0
+                      ? `${formatNumber(postPi.bestCaseGap, 2)} pts short`
+                      : `${formatNumber(
+                          Math.abs(postPi.bestCaseGap),
+                          2,
+                        )} pts above`}
+                </p>
+              </div>
+            </div>
+            <WaitlistInsight waitlist={result.waitlist} className="mt-3" />
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            <StatusPill tone="indigo">
-              CAT score for PI: {result.piCatOption === "percentile" ? "Percentile" : "Scaled marks"}
-            </StatusPill>
-            <StatusPill tone="emerald">
-              CAT score for final score: {result.csCatOption === "percentile" ? "Percentile" : "Scaled marks"}
-            </StatusPill>
-          </div>
-        </div>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2">
-            <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
-              Final cutoff score
-            </p>
-            <p className="mt-0.5 text-xs font-bold text-slate-800">
-              {formatNumber(postPi.targetFinalCompositeScore, 2)}
-            </p>
-            <p className="text-[10px] text-slate-400">
-              {postPi.targetYear ? `Latest ${postPi.targetYear}` : "Latest available"}
-            </p>
-          </div>
-          <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2">
-            <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
-              Score before GD/PI contribution
-            </p>
-            <p className="mt-0.5 text-xs font-bold text-slate-800">
-              {formatNumber(postPi.preGdpiCompositeScore, 2)}
-            </p>
-            <p className="text-[10px] text-slate-400">
-              Gap to cutoff {formatNumber(preGdpiGap, 2)}
-            </p>
-          </div>
-          <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2">
-            <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
-              GD/PI score needed
-            </p>
-            <p className="mt-0.5 text-xs font-bold text-slate-800">
-              {postPi.requiredGdPiPercentage === null
-                ? "N/A"
-                : formatPercent(postPi.requiredGdPiPercentage, 1)}
-            </p>
-            <p className="text-[10px] text-slate-400">
-              {formatNumber(postPi.requiredGdPiPoints, 2)} composite pts ·{" "}
-              {formatNumber(postPi.maxGdpiContribution, 2)} max
-            </p>
-          </div>
-          <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2">
-            <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
-              Best case if you score 100% in GD/PI
-            </p>
-            <p className="mt-0.5 text-xs font-bold text-slate-800">
-              {formatNumber(postPi.bestCaseCompositeScore, 2)}
-            </p>
-            <p className="text-[10px] text-slate-400">
-              {postPi.bestCaseGap === null
-                ? "N/A"
-                : postPi.bestCaseGap > 0
-                  ? `${formatNumber(postPi.bestCaseGap, 2)} pts short`
-                  : `${formatNumber(Math.abs(postPi.bestCaseGap), 2)} pts above`}
-            </p>
-          </div>
-        </div>
-        <WaitlistInsight waitlist={result.waitlist} className="mt-3" />
-      </div>
 
-      <CutoffTrendChart
-        history={csChartHistory}
-        projectedValue={csProjectedCutoff}
-        projectedYear={result.csCutoffProjectedYear}
-        hasProjection={Boolean(result.csHasProjectedCutoff)}
-        cutoffType="composite"
-        cutoffMethod={result.csCutoffProjectionMethod}
-        eyebrow="Final cutoff trend"
-        title="How the final cutoff has moved over the years"
-        historicalLabel="Past cutoff"
-        projectionLabel="Projected cutoff"
-        cutoffLabel="Final cutoff score"
-        usageNote="The actual-score view uses the latest published cutoff directly. The dashed point shows a simple trend estimate for the next year."
-      />
+          <CutoffTrendChart
+            history={csChartHistory}
+            projectedValue={csProjectedCutoff}
+            projectedYear={result.csCutoffProjectedYear}
+            hasProjection={Boolean(result.csHasProjectedCutoff)}
+            cutoffType="composite"
+            cutoffMethod={result.csCutoffProjectionMethod}
+            eyebrow="Final cutoff trend"
+            title="How the final cutoff has moved over the years"
+            historicalLabel="Past cutoff"
+            projectionLabel="Projected cutoff"
+            cutoffLabel="Final cutoff score"
+            usageNote="The actual-score view uses the latest published cutoff directly. The dashed point shows a simple trend estimate for the next year."
+          />
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <BreakdownList
-          title="What counts before the PI"
-          subtitle="How the college uses your CAT score and other details at this stage."
-          items={piItems}
-          totalWeight={piTotal}
-          accent="indigo"
-        />
-        <BreakdownList
-          title="What counts in the final score"
-          subtitle="How the college uses your CAT score and other details for the final cutoff. GD/PI points are added after this stage."
-          items={csItems}
-          totalWeight={csTotal}
-          accent="emerald"
-        />
-      </div>
+          <BreakdownList
+            title="What counts in the final score"
+            subtitle="How the college uses your CAT score and other details for the final cutoff. GD/PI points are added after this stage."
+            items={csItems}
+            totalWeight={csTotal}
+            accent="emerald"
+          />
 
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
-              Diversity score
-            </p>
-            <h4 className="mt-1 text-sm font-bold text-slate-900">
-              Diversity points added
-            </h4>
-            <p className="mt-1 text-xs leading-5 text-slate-500">
-              These factors matched your profile. Points are added to the stage
-              where the institute awards them.
-            </p>
+          <DiversityCard
+            items={csDiversityItems}
+            total={csDiversityTotal}
+            stage="cs"
+          />
+
+          <div className="flex flex-wrap gap-2">
+            {csTotal > 100 && (
+              <StatusPill tone="amber">
+                Final-score weightings above 100% were scaled to 100%
+              </StatusPill>
+            )}
+            {csTotal > 0 && csTotal <= 100 && (
+              <StatusPill tone="slate">
+                Final-score weight total {formatNumber(csTotal, 2)}% · kept as
+                published
+              </StatusPill>
+            )}
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            <StatusPill tone="indigo">
-              Before PI: +{formatNumber(piDiversityTotal, 2)} pts
-            </StatusPill>
-            <StatusPill tone="emerald">
-              Final score: +{formatNumber(csDiversityTotal, 2)} pts
-            </StatusPill>
-          </div>
-        </div>
-        {diversityItems.length === 0 ? (
-          <p className="mt-3 rounded-lg border border-dashed border-slate-200 px-3 py-4 text-xs text-slate-500">
-            No diversity points were added for your profile at this college.
-          </p>
-        ) : (
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-            {diversityItems.map((item) => {
-              const info = diversityFactorInfo(item);
-              const factorKey = `${item.type}-${item.condition}`;
-              return (
-                <li
-                  key={factorKey}
-                  className="flex items-start justify-between gap-3 rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2.5"
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-slate-800">
-                      {info.label}
-                    </p>
-                    <p className="mt-0.5 text-[10px] leading-4 text-slate-500">
-                      {info.detail}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1">
-                    {item.cs > 0 && (
-                      <StatusPill tone="emerald">
-                        +{formatNumber(item.cs, 2)} final
-                      </StatusPill>
-                    )}
-                    {item.pi > 0 && (
-                      <StatusPill tone="indigo">
-                        +{formatNumber(item.pi, 2)} PI
-                      </StatusPill>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        {piTotal > 100 && (
-          <StatusPill tone="amber">
-            PI weightings above 100% were scaled to 100%
-          </StatusPill>
-        )}
-        {piTotal > 0 && piTotal <= 100 && (
-          <StatusPill tone="slate">
-            PI weight total {formatNumber(piTotal, 2)}% · kept as published
-          </StatusPill>
-        )}
-        {csTotal > 100 && (
-          <StatusPill tone="amber">
-            Final-score weightings above 100% were scaled to 100%
-          </StatusPill>
-        )}
-        {csTotal > 0 && csTotal <= 100 && (
-          <StatusPill tone="slate">
-            Final-score weight total {formatNumber(csTotal, 2)}% · kept as published
-          </StatusPill>
-        )}
-      </div>
-
-      {result.unmetReasons?.length > 0 && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-rose-700">
-            Eligibility notes
-          </p>
-          <ul className="mt-2 space-y-1 text-xs leading-5 text-rose-700">
-            {result.unmetReasons.map((reason) => (
-              <li key={reason}>• {reason}</li>
-            ))}
-          </ul>
         </div>
       )}
     </div>

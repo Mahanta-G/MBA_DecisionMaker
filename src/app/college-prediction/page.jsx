@@ -64,7 +64,7 @@ const ACTUAL_COLUMN_OPTIONS = [
   { key: "chance", label: "Call chance" },
   { key: "conversionChance", label: "Conversion chance" },
   { key: "sectionals", label: "Sectional cutoffs" },
-  { key: "piCall", label: "CAT score vs cutoff" },
+  { key: "piCall", label: "Current score vs cutoff" },
   { key: "gdpi", label: "GD/PI score needed" },
   { key: "csCutoff", label: "Final cutoff score" },
   { key: "difficulty", label: "Difficulty level" },
@@ -837,7 +837,7 @@ export default function CollegePrediction() {
       ),
     },
     piCall: {
-      label: "CAT score vs cutoff",
+      label: "Current score vs cutoff",
       sortKey: "piCall",
       render: (item) => (
         <>
