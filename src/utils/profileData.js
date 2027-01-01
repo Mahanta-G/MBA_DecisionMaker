@@ -24,6 +24,7 @@ const PROFILE_FLAG_FIELDS = [
   "has_diversity_leadership",
   "has_prof_qualification",
   "is_non_engg",
+  "is_pwd",
 ];
 
 export const PROFILE_DETAIL_COLUMNS = [

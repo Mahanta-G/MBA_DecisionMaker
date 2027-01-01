@@ -88,6 +88,11 @@ export default function TargetScoreBreakdown({ result }) {
   return (
     <div className="space-y-4">
       <MethodologyNotice compact variant="cutoff" />
+      {result.pwdCutoffNote && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs leading-5 text-amber-900">
+          {result.pwdCutoffNote}
+        </div>
+      )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Metric
           label="CAT score you need"

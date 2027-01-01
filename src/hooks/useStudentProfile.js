@@ -8,7 +8,7 @@ import { hasUserProfileDetails } from "@/utils/profileData";
 
 const PROFILE_STORAGE_KEY = "cat_helper_guest_profile";
 const ACCOUNT_PROFILE_STORAGE_PREFIX = "cat_helper_account_profile:";
-const CATEGORIES = ["GEN", "OBC", "EWS", "SC", "ST", "PWD"];
+const CATEGORIES = ["GEN", "OBC", "EWS", "SC", "ST"];
 const NUMERIC_FIELDS = [
   "cat_overall",
   "cat_percentile",
@@ -32,6 +32,7 @@ const DIVERSITY_FIELDS = [
   "has_diversity_leadership",
   "has_prof_qualification",
   "is_non_engg",
+  "is_pwd",
 ];
 const USER_PROFILE_COLUMNS = [
   "username",
@@ -85,6 +86,7 @@ export const EMPTY_PROFILE = {
   has_diversity_leadership: 0,
   has_prof_qualification: 0,
   is_non_engg: 0,
+  is_pwd: 0,
 };
 
 const toNumberOrNull = (value, fallback = null) => {
@@ -148,11 +150,13 @@ function normalizeStudentProfile(profile) {
     source.full_name ?? source.display_name ?? source.name,
   );
 
-  normalized.category = CATEGORIES.includes(
-    String(source.category ?? "").toUpperCase(),
-  )
-    ? String(source.category).toUpperCase()
-    : EMPTY_PROFILE.category;
+  const rawCategory = String(source.category ?? "").trim().toUpperCase();
+  const legacyPwdCategory = rawCategory === "PWD";
+  normalized.category =
+    !legacyPwdCategory && CATEGORIES.includes(rawCategory)
+      ? rawCategory
+      : EMPTY_PROFILE.category;
+  if (legacyPwdCategory) normalized.is_pwd = 1;
   normalized.gender = normalizeGender(source.gender);
   normalized.academic_stream =
     typeof source.academic_stream === "string" && source.academic_stream.trim()
@@ -317,6 +321,11 @@ async function upsertUserProfileForUser(userId, profile) {
       isMissingProfileColumnError(error, ["masters_percentage"])
     ) {
       delete payload.masters_percentage;
+    } else if (
+      "is_pwd" in payload &&
+      isMissingProfileColumnError(error, ["is_pwd"])
+    ) {
+      delete payload.is_pwd;
     } else {
       break;
     }
@@ -356,6 +365,11 @@ export async function updateUserProfileFields(userId, fields = {}) {
       isMissingProfileColumnError(error, ["masters_percentage"])
     ) {
       delete payload.masters_percentage;
+    } else if (
+      "is_pwd" in payload &&
+      isMissingProfileColumnError(error, ["is_pwd"])
+    ) {
+      delete payload.is_pwd;
     } else {
       break;
     }

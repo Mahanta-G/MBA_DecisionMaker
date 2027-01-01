@@ -30,6 +30,7 @@ const flagFields = [
   ["has_diversity_leadership", "Diversity leadership"],
   ["has_prof_qualification", "Professional qualification"],
   ["is_non_engg", "Non-engineering background"],
+  ["is_pwd", "PWD category"],
 ];
 
 function inputTextFromValue(value) {
@@ -204,7 +205,7 @@ export default function ProfileEditorCard({
               field="category"
               label="Category"
               value={String(profile.category ?? "GEN")}
-              options={["GEN", "OBC", "EWS", "SC", "ST", "PWD"]}
+              options={["GEN", "OBC", "EWS", "SC", "ST"]}
               onChange={(value) => updateProfile({ category: value })}
             />
             <SelectField

@@ -94,7 +94,9 @@ function conversionChanceDetail(result) {
   const conversion = toFiniteNumber(result.conversionChancePercentage);
   if (conversion === null) return "Final cutoff unavailable";
   if (requiredGdpi === null) return "Final cutoff unavailable";
-  if (requiredGdpi <= 0) return "Already above cutoff";
+  if (requiredGdpi <= 0) {
+    return "Passing marks in GD/PI should be enough";
+  }
   return `Needs ${formatPercent(requiredGdpi, 1)} GD/PI`;
 }
 
@@ -339,6 +341,12 @@ export default function ScoreBreakdown({ result }) {
       </div>
 
       <MethodologyNotice compact variant="cutoff" />
+
+      {result.pwdCutoffNote && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs leading-5 text-amber-900">
+          {result.pwdCutoffNote}
+        </div>
+      )}
 
       {activeScreen === "call" ? (
         <div

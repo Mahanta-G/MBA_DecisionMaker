@@ -133,6 +133,76 @@ const matchingRows = (list, instituteId) =>
       )
     : [];
 
+const baseProfileCategory = (profile) => {
+  const category = normalizeCategory(profile?.category);
+  return category === "PWD" ? "GEN" : category;
+};
+
+const isPwdProfile = (profile) =>
+  hasFlag(profile?.is_pwd) || normalizeCategory(profile?.category) === "PWD";
+
+const SECTIONAL_KEYS = [
+  "min_varc",
+  "min_qa",
+  "min_dilr",
+  "min_10",
+  "min_12",
+  "min_grad",
+];
+
+const hasUsableCutoffRow = (list, instituteId, category, valueKey) =>
+  matchingRows(list, instituteId).some(
+    (row) =>
+      normalizeCategory(row?.category) === category &&
+      isPresent(row?.[valueKey]) &&
+      Number.isFinite(Number(row[valueKey])),
+  );
+
+const hasUsableSectionalRow = (list, instituteId, category) =>
+  matchingRows(list, instituteId).some(
+    (row) =>
+      normalizeCategory(row?.category) === category &&
+      SECTIONAL_KEYS.some(
+        (key) =>
+          isPresent(row?.[key]) && Number.isFinite(Number(row[key])),
+      ),
+  );
+
+const resolveCutoffCategory = (list, instituteId, profile, valueKey) => {
+  const category = baseProfileCategory(profile);
+  if (!isPwdProfile(profile)) {
+    return { category, pwdFallback: false };
+  }
+  if (hasUsableCutoffRow(list, instituteId, "PWD", valueKey)) {
+    return { category: "PWD", pwdFallback: false };
+  }
+  return { category, pwdFallback: true };
+};
+
+const resolveSectionalCategory = (list, instituteId, profile) => {
+  const category = baseProfileCategory(profile);
+  if (!isPwdProfile(profile)) {
+    return { category, pwdFallback: false };
+  }
+  if (hasUsableSectionalRow(list, instituteId, "PWD")) {
+    return { category: "PWD", pwdFallback: false };
+  }
+  return { category, pwdFallback: true };
+};
+
+const joinNoteLabels = (labels) => {
+  if (!labels.length) return "";
+  if (labels.length === 1) return labels[0];
+  return `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}`;
+};
+
+const buildPwdCutoffNote = (profile, fallbackStages) => {
+  if (!isPwdProfile(profile) || !fallbackStages.length) return "";
+  return `No PWD details were found in the available RTI data for ${joinNoteLabels(
+    fallbackStages,
+  )}. Using your ${baseProfileCategory(profile)} cutoff instead.`;
+};
+
 const findCategoryRow = (list, instituteId, category) => {
   const instituteRows = matchingRows(list, instituteId);
   const requestedCategory = normalizeCategory(category);
@@ -1138,7 +1208,7 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
     instituteBundle.institute ??
     (isPresent(instituteBundle.institute_id) ? instituteBundle : null);
   const instituteId = institute?.institute_id;
-  const category = normalizeCategory(profile.category);
+  const category = baseProfileCategory(profile);
 
   const slabs = matchingRows(
     rows(instituteBundle, "academicSlabs", "academic_slabs"),
@@ -1154,26 +1224,61 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
       rows(instituteBundle, "csWeightage", "cs_weightage"),
       instituteId,
     )[0] ?? null;
-  const sectional = findCategoryRow(
-    rows(instituteBundle, "sectionalCutoffs", "sectional_cutoffs"),
+  const sectionalRows = rows(
+    instituteBundle,
+    "sectionalCutoffs",
+    "sectional_cutoffs",
+  );
+  const sectionalResolution = resolveSectionalCategory(
+    sectionalRows,
     instituteId,
-    category,
+    profile,
+  );
+  const sectional = findCategoryRow(
+    sectionalRows,
+    instituteId,
+    sectionalResolution.category,
   );
   const unmetCriteria = sectionalsCheck(profile, sectional);
   const clearedSectionals = unmetCriteria.length === 0;
 
-  const piCutoff = latestCutoff(
-    rows(instituteBundle, "piCutoffs", "pi_cutoffs"),
+  const piCutoffRows = rows(instituteBundle, "piCutoffs", "pi_cutoffs");
+  const piCutoffResolution = resolveCutoffCategory(
+    piCutoffRows,
     instituteId,
-    category,
+    profile,
     "call_cutoff_score",
   );
-  const csCutoff = latestCutoff(
-    rows(instituteBundle, "csCutoffs", "cs_cutoffs"),
+  const piCutoff = latestCutoff(
+    piCutoffRows,
     instituteId,
-    category,
+    piCutoffResolution.category,
+    "call_cutoff_score",
+  );
+  const csCutoffRows = rows(instituteBundle, "csCutoffs", "cs_cutoffs");
+  const csCutoffResolution = resolveCutoffCategory(
+    csCutoffRows,
+    instituteId,
+    profile,
     "final_composite_score",
   );
+  const csCutoff = latestCutoff(
+    csCutoffRows,
+    instituteId,
+    csCutoffResolution.category,
+    "final_composite_score",
+  );
+  const pwdFallbackStages = [];
+  if (piCutoffResolution.pwdFallback) {
+    pwdFallbackStages.push("PI call cutoff");
+  }
+  if (sectionalResolution.pwdFallback) {
+    pwdFallbackStages.push("sectional cutoffs");
+  }
+  if (csCutoffResolution.pwdFallback) {
+    pwdFallbackStages.push("final cutoff");
+  }
+  const pwdCutoffNote = buildPwdCutoffNote(profile, pwdFallbackStages);
   const piCutoffType = normalizeCutoffType(piCutoff);
   const rawPiCutoff = isPresent(piCutoff?.call_cutoff_score)
     ? number(piCutoff.call_cutoff_score)
@@ -1243,9 +1348,9 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
     gdpiWeight > 0 ? gdpiWeight * csCalculation.factor : 0;
   const csAtFullGdpi = calculatedCsScore + gdpiContributionAtFull;
   const csCutoffHistory = cutoffHistory(
-    rows(instituteBundle, "csCutoffs", "cs_cutoffs"),
+    csCutoffRows,
     instituteId,
-    category,
+    csCutoffResolution.category,
     "final_composite_score",
   );
   const cutoffMovement = movementSummary(csCutoffHistory);
@@ -1538,6 +1643,7 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
     sectionalCutoff: sectional,
     piCutoff,
     csCutoff,
+    pwdCutoffNote,
     weightNormalization: {
       pi: {
         totalWeight: piCalculation.totalWeight,
@@ -1673,7 +1779,7 @@ function evaluateInstituteTarget(profile = {}, instituteBundle = {}) {
     instituteBundle.institute ??
     (isPresent(instituteBundle.institute_id) ? instituteBundle : null);
   const instituteId = institute?.institute_id;
-  const category = normalizeCategory(profile.category);
+  const category = baseProfileCategory(profile);
 
   const slabs = matchingRows(
     rows(instituteBundle, "academicSlabs", "academic_slabs"),
@@ -1684,17 +1790,46 @@ function evaluateInstituteTarget(profile = {}, instituteBundle = {}) {
       rows(instituteBundle, "piWeightage", "pi_weightage"),
       instituteId,
     )[0] ?? null;
-  const piCutoff = latestCutoff(
-    rows(instituteBundle, "piCutoffs", "pi_cutoffs"),
+  const piCutoffRows = rows(
+    instituteBundle,
+    "piCutoffs",
+    "pi_cutoffs",
+  );
+  const piCutoffResolution = resolveCutoffCategory(
+    piCutoffRows,
     instituteId,
-    category,
+    profile,
     "call_cutoff_score",
   );
-  const sectional = findCategoryRow(
-    rows(instituteBundle, "sectionalCutoffs", "sectional_cutoffs"),
+  const piCutoff = latestCutoff(
+    piCutoffRows,
     instituteId,
-    category,
+    piCutoffResolution.category,
+    "call_cutoff_score",
   );
+  const sectionalRows = rows(
+    instituteBundle,
+    "sectionalCutoffs",
+    "sectional_cutoffs",
+  );
+  const sectionalResolution = resolveSectionalCategory(
+    sectionalRows,
+    instituteId,
+    profile,
+  );
+  const sectional = findCategoryRow(
+    sectionalRows,
+    instituteId,
+    sectionalResolution.category,
+  );
+  const pwdFallbackStages = [];
+  if (piCutoffResolution.pwdFallback) {
+    pwdFallbackStages.push("PI call cutoff");
+  }
+  if (sectionalResolution.pwdFallback) {
+    pwdFallbackStages.push("sectional cutoffs");
+  }
+  const pwdCutoffNote = buildPwdCutoffNote(profile, pwdFallbackStages);
   const sectionals = sectionalTargets(sectional);
   const sectionalFloor = sectionalPercentileFloor(sectionals);
   const cutoffType = normalizeCutoffType(piCutoff);
@@ -1705,20 +1840,22 @@ function evaluateInstituteTarget(profile = {}, instituteBundle = {}) {
     rawCutoff === null ? null : toHundredScale(rawCutoff);
   const cutoffYear = isPresent(piCutoff?.year) ? number(piCutoff.year) : null;
   const cutoffCategory = normalizeCategory(piCutoff?.category ?? category);
-  const categoryFallback = Boolean(piCutoff) && cutoffCategory !== category;
+  const requestedCategory = piCutoffResolution.category;
+  const categoryFallback =
+    Boolean(piCutoff) && cutoffCategory !== requestedCategory;
 
-  const cutoffRows = rows(instituteBundle, "piCutoffs", "pi_cutoffs");
+  const cutoffRows = piCutoffRows;
   const history = cutoffHistory(
     cutoffRows,
     instituteId,
-    category,
+    requestedCategory,
     "call_cutoff_score",
     { cutoffType },
   );
   const allHistory = cutoffHistory(
     cutoffRows,
     instituteId,
-    category,
+    requestedCategory,
     "call_cutoff_score",
   );
   const projection = projectTargetCutoff(history, { cutoffType });
@@ -1740,6 +1877,7 @@ function evaluateInstituteTarget(profile = {}, instituteBundle = {}) {
     targetSectionalMax: sectionalFloor,
     targetFlag: null,
     targetNote: "",
+    pwdCutoffNote,
     target: {
       available: false,
       method: "N/A",
@@ -1758,7 +1896,7 @@ function evaluateInstituteTarget(profile = {}, instituteBundle = {}) {
       projectedCutoff: projection.value ?? latestCutoffValue,
       hasProjectedCutoff: projection.method !== "Latest Cutoff",
       category: cutoffCategory,
-      requestedCategory: category,
+      requestedCategory,
       categoryFallback,
       sectional: sectionals,
       sectionalFloor,

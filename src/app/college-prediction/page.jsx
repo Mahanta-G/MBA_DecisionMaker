@@ -829,7 +829,7 @@ export default function CollegePrediction() {
             : conversion === null
               ? "Final cutoff unavailable"
               : requiredGdpi !== null && requiredGdpi <= 0
-                ? "Already above cutoff"
+                ? "Passing marks in GD/PI should be enough"
                 : `Needs ${formatPercent(requiredGdpi, 1)} GD/PI`;
         return (
           <>
