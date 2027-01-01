@@ -30,7 +30,6 @@ const flagFields = [
   ["has_diversity_leadership", "Diversity leadership"],
   ["has_prof_qualification", "Professional qualification"],
   ["is_non_engg", "Non-engineering background"],
-  ["is_pwd", "PWD category"],
 ];
 
 function inputTextFromValue(value) {
@@ -209,6 +208,15 @@ export default function ProfileEditorCard({
               onChange={(value) => updateProfile({ category: value })}
             />
             <SelectField
+              field="is_pwd"
+              label="Specially abled"
+              value={profile.is_pwd === 1 ? "Yes" : "No"}
+              options={["No", "Yes"]}
+              onChange={(value) =>
+                updateProfile({ is_pwd: value === "Yes" ? 1 : 0 })
+              }
+            />
+            <SelectField
               field="gender"
               label="Gender"
               value={String(profile.gender ?? "Male")}
@@ -245,7 +253,10 @@ export default function ProfileEditorCard({
                 "Other",
               ]}
               onChange={(value) =>
-                updateProfile({ professional_qualification: value })
+                updateProfile({
+                  professional_qualification: value,
+                  has_prof_qualification: value === "None" ? 0 : 1,
+                })
               }
             />
           </div>

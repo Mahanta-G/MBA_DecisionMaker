@@ -12,7 +12,6 @@ const FLAG_FIELDS = [
   ["has_diversity_leadership", "Leadership experience"],
   ["has_prof_qualification", "Professional qualification (CA, CS, CFA, etc.)"],
   ["is_non_engg", "Non-engineering background"],
-  ["is_pwd", "PWD category"],
 ];
 
 function clamp(value, minimum, maximum) {
