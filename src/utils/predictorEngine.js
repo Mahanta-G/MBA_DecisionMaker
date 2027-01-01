@@ -1395,7 +1395,7 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
   const conversionChanceTier =
     conversionChancePercentage === null
       ? null
-      : !eligibleForCall || conversionChancePercentage === 0
+      : !eligibleForCall
         ? "Ineligible"
         : conversionChancePercentage >= 75
           ? "High"

@@ -35,6 +35,10 @@ const CHANCE_STYLES = {
   Ineligible: "border-rose-200 bg-rose-50 text-rose-700",
 };
 
+const CHANCE_LABELS = {
+  Ineligible: "Below previous cutoff",
+};
+
 const TONE_STYLES = {
   indigo: "bg-indigo-500",
   emerald: "bg-emerald-500",
@@ -185,12 +189,14 @@ export function WaitlistBadge({ waitlist = null, className = "" }) {
 export function ChanceBadge({ tier = null, percentage = null, className = "" }) {
   const tone = CHANCE_STYLES[tier] ?? "border-slate-200 bg-slate-50 text-slate-600";
   const amount = toFiniteNumber(percentage);
+  const label = CHANCE_LABELS[tier] ?? tier ?? "N/A";
+  const showAmount = amount !== null && tier !== "Ineligible";
   return (
     <span
       className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-bold ${tone} ${className}`}
     >
-      {tier || "N/A"}
-      {amount !== null && <span>· {Math.round(amount)}%</span>}
+      {label}
+      {showAmount && <span>· {Math.round(amount)}%</span>}
     </span>
   );
 }

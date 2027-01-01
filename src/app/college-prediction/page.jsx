@@ -803,7 +803,9 @@ export default function CollegePrediction() {
               item.eligibleForCall ? "text-emerald-700" : "text-rose-600"
             }`}
           >
-            {item.eligibleForCall ? "Meets criteria" : "Not eligible"}
+            {item.eligibleForCall
+              ? "Meets criteria"
+              : "Needs luck and much more hard work"}
           </p>
         </>
       ),
@@ -820,7 +822,7 @@ export default function CollegePrediction() {
               ? "text-emerald-700"
               : "text-amber-700";
         const detail = !item.eligibleForCall
-          ? "No call"
+          ? "Needs luck and much more hard work"
           : item.unreachable
             ? "Out of reach"
             : conversion === null
@@ -1195,7 +1197,13 @@ export default function CollegePrediction() {
                     <Filter
                       label="Call chance"
                       value={chance}
-                      options={["All", "High", "Moderate", "Low", "Ineligible"]}
+                      options={[
+                        "All",
+                        "High",
+                        "Moderate",
+                        "Low",
+                        { value: "Ineligible", label: "Below previous cutoff" },
+                      ]}
                       onChange={setChance}
                     />
                   </>
@@ -1401,7 +1409,7 @@ export default function CollegePrediction() {
                 <section aria-labelledby="ineligible-colleges-heading">
                   <PredictionResultsCard
                     id="ineligible-colleges"
-                    title="Colleges not eligible for a call"
+                    title="Colleges below the previous cutoff"
                     badgeText={`${displayedIneligibleResults.length} of ${ineligibleResults.length}`}
                     badgeTone="rose"
                     open={ineligibleTableOpen}

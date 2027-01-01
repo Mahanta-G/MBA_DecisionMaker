@@ -86,7 +86,7 @@ function buildDiversityItems(piDiversity, csDiversity) {
 }
 
 function conversionChanceDetail(result) {
-  if (!result?.eligibleForCall) return "No call";
+  if (!result?.eligibleForCall) return "Needs luck and much more hard work";
   if (result.unreachable) return "Out of reach";
   const conversion = toFiniteNumber(result.conversionChancePercentage);
   if (conversion === null) return "Final cutoff unavailable";
@@ -382,7 +382,7 @@ export default function ScoreBreakdown({ result }) {
               >
                 {result.eligibleForCall
                   ? "Meets call criteria"
-                  : "Does not meet call criteria"}
+                  : "Needs luck and much more hard work"}
               </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-3">
