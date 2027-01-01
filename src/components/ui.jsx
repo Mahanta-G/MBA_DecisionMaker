@@ -33,11 +33,23 @@ const CHANCE_STYLES = {
   Moderate: "border-sky-200 bg-sky-50 text-sky-700",
   Low: "border-amber-200 bg-amber-50 text-amber-700",
   Ineligible: "border-rose-200 bg-rose-50 text-rose-700",
+  Easy: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  Hard: "border-orange-200 bg-orange-50 text-orange-700",
+  "Very hard": "border-rose-200 bg-rose-50 text-rose-700",
+  "Need above max GD/PI": "border-rose-200 bg-rose-50 text-rose-700",
+  "No PI call": "border-rose-200 bg-rose-50 text-rose-700",
+  "Already above cutoff": "border-emerald-200 bg-emerald-50 text-emerald-700",
 };
 
 const CHANCE_LABELS = {
   Ineligible: "Below previous cutoff",
 };
+
+const CHANCE_WITHOUT_PERCENT = new Set([
+  "Ineligible",
+  "No PI call",
+  "Need above max GD/PI",
+]);
 
 const TONE_STYLES = {
   indigo: "bg-indigo-500",
@@ -190,7 +202,7 @@ export function ChanceBadge({ tier = null, percentage = null, className = "" }) 
   const tone = CHANCE_STYLES[tier] ?? "border-slate-200 bg-slate-50 text-slate-600";
   const amount = toFiniteNumber(percentage);
   const label = CHANCE_LABELS[tier] ?? tier ?? "N/A";
-  const showAmount = amount !== null && tier !== "Ineligible";
+  const showAmount = amount !== null && !CHANCE_WITHOUT_PERCENT.has(tier);
   return (
     <span
       className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-bold ${tone} ${className}`}

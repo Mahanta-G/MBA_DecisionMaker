@@ -537,7 +537,7 @@ export default function CollegePrediction() {
         eligibleForCall: false,
         chanceTier: "Ineligible",
         chancePercentage: 0,
-        conversionChanceTier: "Ineligible",
+        conversionChanceTier: "No PI call",
         conversionChancePercentage: 0,
       })),
     [ineligibleResults],
@@ -821,15 +821,16 @@ export default function CollegePrediction() {
             : conversion !== null && conversion >= 45
               ? "text-emerald-700"
               : "text-amber-700";
+        const requiredGdpi = toFiniteNumber(item.requiredGdPiPercentage);
         const detail = !item.eligibleForCall
-          ? "Needs luck and much more hard work"
-          : item.unreachable
-            ? "Out of reach"
+          ? "Needs a PI call first"
+          : item.unreachable || (requiredGdpi !== null && requiredGdpi > 100)
+            ? "Needs luck and much more hard work"
             : conversion === null
               ? "Final cutoff unavailable"
-              : item.requiredGdPiPercentage <= 0
+              : requiredGdpi !== null && requiredGdpi <= 0
                 ? "Already above cutoff"
-                : `Needs ${formatPercent(item.requiredGdPiPercentage, 1)} GD/PI`;
+                : `Needs ${formatPercent(requiredGdpi, 1)} GD/PI`;
         return (
           <>
             <ChanceBadge

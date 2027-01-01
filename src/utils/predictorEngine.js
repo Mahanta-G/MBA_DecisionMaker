@@ -1396,12 +1396,21 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
     conversionChancePercentage === null
       ? null
       : !eligibleForCall
-        ? "Ineligible"
-        : conversionChancePercentage >= 75
-          ? "High"
-          : conversionChancePercentage >= 45
-            ? "Moderate"
-            : "Low";
+        ? "No PI call"
+        : unreachable ||
+            (requiredGdPiPercentage !== null && requiredGdPiPercentage > 100)
+          ? "Need above max GD/PI"
+          : requiredGdPiPercentage === null
+            ? null
+            : requiredGdPiPercentage <= 0
+              ? "Already above cutoff"
+              : requiredGdPiPercentage <= 50
+                ? "Easy"
+                : requiredGdPiPercentage <= 75
+                  ? "Moderate"
+                  : requiredGdPiPercentage <= 95
+                    ? "Hard"
+                    : "Very hard";
 
   const unmetReasons = [...unmetCriteria];
   if (!meetsPiCutoff && piCutoffNormalized !== null) {

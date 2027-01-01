@@ -86,11 +86,13 @@ function buildDiversityItems(piDiversity, csDiversity) {
 }
 
 function conversionChanceDetail(result) {
-  if (!result?.eligibleForCall) return "Needs luck and much more hard work";
-  if (result.unreachable) return "Out of reach";
+  if (!result?.eligibleForCall) return "Needs a PI call first";
+  const requiredGdpi = toFiniteNumber(result.requiredGdPiPercentage);
+  if (result.unreachable || (requiredGdpi !== null && requiredGdpi > 100)) {
+    return "Needs luck and much more hard work";
+  }
   const conversion = toFiniteNumber(result.conversionChancePercentage);
   if (conversion === null) return "Final cutoff unavailable";
-  const requiredGdpi = toFiniteNumber(result.requiredGdPiPercentage);
   if (requiredGdpi === null) return "Final cutoff unavailable";
   if (requiredGdpi <= 0) return "Already above cutoff";
   return `Needs ${formatPercent(requiredGdpi, 1)} GD/PI`;
