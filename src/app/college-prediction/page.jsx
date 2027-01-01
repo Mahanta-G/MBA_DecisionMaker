@@ -13,6 +13,7 @@ import { useInstituteData } from "@/hooks/useInstituteData";
 import { usePredictionMode } from "@/hooks/usePredictionMode";
 import { hasProfileData, useStudentProfile } from "@/hooks/useStudentProfile";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useWhatIfProfile } from "@/hooks/useWhatIfProfile";
 import { useSiteStats } from "@/components/SiteStatsProvider";
 import { rankInstitutesForStudent } from "@/utils/predictorEngine";
 import {
@@ -35,6 +36,7 @@ import ProfileEditorCard from "@/components/ProfileEditorCard";
 import ProfileSummaryCard, {
   getProfileSummaryItems,
 } from "@/components/ProfileSummaryCard";
+import WhatIfPanel from "@/components/WhatIfPanel";
 import ContributionCallout from "@/components/ContributionCallout";
 import TargetCutoffNotice from "@/components/TargetCutoffNotice";
 import DataSourceCredit from "@/components/DataSourceCredit";
@@ -446,7 +448,9 @@ export default function CollegePrediction() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const deepLinkHandled = useRef(false);
   const hashScrollDone = useRef(false);
-  const debouncedProfile = useDebouncedValue(profile, 300);
+  const whatIf = useWhatIfProfile(profile);
+  const activeProfile = whatIf.dirty ? whatIf.simulatedProfile : profile;
+  const debouncedProfile = useDebouncedValue(activeProfile, 300);
   const deferredProfile = useDeferredValue(debouncedProfile);
   const deferredSearch = useDeferredValue(search);
   const summaryItems = useMemo(
@@ -472,6 +476,23 @@ export default function CollegePrediction() {
         block: "center",
       });
       target.focus({ preventScroll: true });
+    }, 120);
+  };
+  const focusProfileForm = () => {
+    setProfileEditorOpen(true);
+    window.setTimeout(() => {
+      const target = document.getElementById("profile-details");
+      if (!target) return;
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      target.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start",
+      });
+      target
+        .querySelector("select, input, textarea, button")
+        ?.focus({ preventScroll: true });
     }, 120);
   };
   const activeColumnOptions = isTarget
@@ -997,8 +1018,8 @@ export default function CollegePrediction() {
 
   const hasTargetProfileSignals =
     ["class_10_percentage", "class_12_percentage", "graduation_percentage"].some(
-      (field) => toFiniteNumber(profile?.[field]) !== null,
-    ) || (toFiniteNumber(profile?.work_ex_months) ?? 0) > 0;
+      (field) => toFiniteNumber(activeProfile?.[field]) !== null,
+    ) || (toFiniteNumber(activeProfile?.work_ex_months) ?? 0) > 0;
 
   const tableFooterNote = isTarget ? (
     <>
@@ -1058,7 +1079,7 @@ export default function CollegePrediction() {
 
       <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
         <MethodologyNotice className="mb-5" />
-        {!isTarget && !hasProfileData(profile) && (
+        {!isTarget && !hasProfileData(activeProfile) && (
           <InlineAlert tone="warning" title="Add your CAT scores to see a realistic result" className="mb-5">
             Call chances need at least your CAT percentile or marks. Update your
             details with the button above or open Change my details below.
@@ -1094,6 +1115,9 @@ export default function CollegePrediction() {
                   </StatusPill>
                 ) : (
                   <StatusPill>No filters applied</StatusPill>
+                )}
+                {whatIf.dirty && (
+                  <StatusPill tone="amber">Simulation active</StatusPill>
                 )}
               </div>
               <p className="mt-1 text-[11px] leading-4 text-slate-500">
@@ -1196,6 +1220,20 @@ export default function CollegePrediction() {
             </div>
           )}
         </Card>
+
+        <WhatIfPanel
+          simulatedProfile={whatIf.simulatedProfile}
+          dirty={whatIf.dirty}
+          onChange={whatIf.update}
+          onReset={whatIf.reset}
+          onApply={() => {
+            setProfile(whatIf.simulatedProfile);
+            whatIf.reset();
+          }}
+          onEditDetails={focusProfileForm}
+          mode={mode}
+          className="mt-4"
+        />
 
         <div id="profile-details" className="mt-4 scroll-mt-24 space-y-4">
           <ProfileSummaryCard
