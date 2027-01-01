@@ -1195,7 +1195,7 @@ export default function CollegePrediction() {
                     <Filter
                       label="Call chance"
                       value={chance}
-                      options={["All", "High", "Moderate", "Reach", "Ineligible"]}
+                      options={["All", "High", "Moderate", "Low", "Ineligible"]}
                       onChange={setChance}
                     />
                   </>

@@ -1220,7 +1220,7 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
     : finalChance >= 75
       ? "High"
       : finalChance < 45
-        ? "Reach"
+        ? "Low"
         : "Moderate";
 
   // Conversion chance is about clearing the final composite cutoff after the
@@ -1245,7 +1245,7 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
           ? "High"
           : conversionChancePercentage >= 45
             ? "Moderate"
-            : "Reach";
+            : "Low";
 
   const unmetReasons = [...unmetCriteria];
   if (!meetsPiCutoff && piCutoffNormalized !== null) {
