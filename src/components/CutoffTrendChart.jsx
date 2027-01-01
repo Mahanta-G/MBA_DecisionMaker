@@ -26,6 +26,12 @@ function formatCutoffType(type) {
   return "Cutoff";
 }
 
+function pointCutoffTypeLabel(type) {
+  if (type === "percentile") return "Percentile";
+  if (type === "composite") return "Composite";
+  return null;
+}
+
 export default function CutoffTrendChart({
   history = [],
   projectedValue = null,
@@ -48,11 +54,16 @@ export default function CutoffTrendChart({
     .map((row) => ({
       year: toFiniteNumber(row?.year),
       value: toFiniteNumber(row?.value),
+      cutoffType: row?.cutoffType ?? cutoffType ?? null,
       projected: false,
     }))
     .filter((row) => row.year !== null && row.value !== null)
     .sort((left, right) => left.year - right.year);
 
+  const historyCutoffTypes = new Set(
+    historyPoints.map((point) => point.cutoffType).filter(Boolean),
+  );
+  const hasMixedCutoffTypes = historyCutoffTypes.size > 1;
   const latestHistory = historyPoints[historyPoints.length - 1] ?? null;
   const projectedNumber = toFiniteNumber(projectedValue);
   const rawProjectedYear = toFiniteNumber(projectedYear);
@@ -77,6 +88,7 @@ export default function CutoffTrendChart({
         {
           year: resolvedProjectedYear,
           value: resolvedProjectedValue,
+          cutoffType: latestHistory?.cutoffType ?? cutoffType ?? null,
           projected: true,
         },
       ]
@@ -86,7 +98,9 @@ export default function CutoffTrendChart({
     activeIndex !== null && points[activeIndex] ? points[activeIndex] : null;
   const latestPoint = historyPoints[historyPoints.length - 1] ?? null;
   const projectedPoint = showProjectedPoint ? points[points.length - 1] : null;
-  const subjectLabel = cutoffLabel ?? formatCutoffType(cutoffType);
+  const subjectLabel = hasMixedCutoffTypes
+    ? "Cutoff"
+    : cutoffLabel ?? formatCutoffType(cutoffType);
   const isTrendProjection =
     Boolean(hasProjection) &&
     Boolean(cutoffMethod) &&
@@ -194,6 +208,9 @@ export default function CutoffTrendChart({
               : latestPoint
                 ? `; latest published value from ${latestPoint.year} is used directly.`
                 : "."}
+            {hasMixedCutoffTypes
+              ? " Historical points use different cutoff types, so each point is labeled Percentile or Composite."
+              : ""}
             {usageNote ? ` ${usageNote}` : ""}
           </p>
         </div>
@@ -231,9 +248,14 @@ export default function CutoffTrendChart({
         )}
         <span className="ml-auto text-[10px] font-semibold text-slate-400">
           {activePoint
-            ? `${activePoint.year}: ${formatNumber(activePoint.value, 2)} (${
-                activePoint.projected ? "Projected" : "Historical"
-              })`
+            ? `${activePoint.year}: ${formatNumber(
+                activePoint.value,
+                2,
+              )}${
+                pointCutoffTypeLabel(activePoint.cutoffType)
+                  ? ` (${pointCutoffTypeLabel(activePoint.cutoffType)})`
+                  : ""
+              } (${activePoint.projected ? "Projected" : "Historical"})`
             : "Hover or focus a point for its cutoff value."}
         </span>
       </div>
@@ -256,8 +278,10 @@ export default function CutoffTrendChart({
             .map(
               (point) =>
                 `${point.year}: ${formatNumber(point.value, 2)}${
-                  point.projected ? " (projected)" : ""
-                }`,
+                  pointCutoffTypeLabel(point.cutoffType)
+                    ? ` (${pointCutoffTypeLabel(point.cutoffType)})`
+                    : ""
+                }${point.projected ? " (projected)" : ""}`,
             )
             .join("; ")}
         </desc>
@@ -341,10 +365,13 @@ export default function CutoffTrendChart({
 
         {positionedPoints.map((point, index) => {
           const isActive = activeIndex === index;
+          const pointTypeLabel = pointCutoffTypeLabel(point.cutoffType);
           const pointLabel = `${point.year}: ${formatNumber(
             point.value,
             2,
-          )}${point.projected ? " (projected)" : ""}`;
+          )}${pointTypeLabel ? ` (${pointTypeLabel})` : ""}${
+            point.projected ? " (projected)" : ""
+          }`;
           return (
             <g key={`${point.year}-${point.projected ? "projected" : "history"}`}>
               {point.projected && (
@@ -382,6 +409,23 @@ export default function CutoffTrendChart({
               >
                 <title>{pointLabel}</title>
               </circle>
+              {hasMixedCutoffTypes && pointTypeLabel && (
+                <text
+                  x={point.x}
+                  y={point.y - 25}
+                  textAnchor="middle"
+                  fontSize="8"
+                  fontWeight="700"
+                  letterSpacing="0.04em"
+                  fill={
+                    point.projected
+                      ? "var(--chart-projection-line)"
+                      : "var(--chart-label)"
+                  }
+                >
+                  {pointTypeLabel}
+                </text>
+              )}
               <text
                 x={point.x}
                 y={point.y - 12}

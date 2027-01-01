@@ -1529,12 +1529,19 @@ function evaluateInstituteTarget(profile = {}, instituteBundle = {}) {
   const cutoffCategory = normalizeCategory(piCutoff?.category ?? category);
   const categoryFallback = Boolean(piCutoff) && cutoffCategory !== category;
 
+  const cutoffRows = rows(instituteBundle, "piCutoffs", "pi_cutoffs");
   const history = cutoffHistory(
-    rows(instituteBundle, "piCutoffs", "pi_cutoffs"),
+    cutoffRows,
     instituteId,
     category,
     "call_cutoff_score",
     { cutoffType },
+  );
+  const allHistory = cutoffHistory(
+    cutoffRows,
+    instituteId,
+    category,
+    "call_cutoff_score",
   );
   const projection = projectTargetCutoff(history, { cutoffType });
   const effectiveCutoff = projection.value ?? latestCutoffValue;
@@ -1565,9 +1572,10 @@ function evaluateInstituteTarget(profile = {}, instituteBundle = {}) {
       projectedYear: projection.projectedYear,
       cutoffMethod: projection.method,
       cutoffYears: projection.years,
-      cutoffHistory: history.map((row) => ({
+      cutoffHistory: allHistory.map((row) => ({
         year: row.year,
         value: row.value,
+        cutoffType: row.cutoffType,
       })),
       projectedCutoff: projection.value ?? latestCutoffValue,
       hasProjectedCutoff: projection.method !== "Latest Cutoff",

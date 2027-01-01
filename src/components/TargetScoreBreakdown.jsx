@@ -57,9 +57,19 @@ export default function TargetScoreBreakdown({ result }) {
   const cutoffYearNumber = toFiniteNumber(target.cutoffYear);
   const chartHistory =
     validCutoffHistory.length > 0
-      ? validCutoffHistory
+      ? validCutoffHistory.map((row) => ({
+          year: row.year,
+          value: row.value,
+          cutoffType: row.cutoffType ?? target.cutoffType ?? null,
+        }))
       : cutoffYearNumber !== null && cutoff !== null
-        ? [{ year: cutoffYearNumber, value: cutoff }]
+        ? [
+            {
+              year: cutoffYearNumber,
+              value: cutoff,
+              cutoffType: target.cutoffType ?? null,
+            },
+          ]
         : [];
   const chartProjectedValue =
     toFiniteNumber(target.projectedCutoff) ?? cutoff;
