@@ -509,7 +509,7 @@ export default function ScoreBreakdown({ result }) {
               </div>
               {result.unreachable && (
                 <p className="mt-1 text-[10px] font-semibold text-rose-600">
-                  Out of reach
+                  Slightly short of previous year cutoff at full GD/PI
                 </p>
               )}
             </div>

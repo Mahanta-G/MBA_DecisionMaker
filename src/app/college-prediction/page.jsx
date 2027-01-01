@@ -910,7 +910,9 @@ export default function CollegePrediction() {
             percentage={item.requiredGdPiPercentage}
           />
           <p className="mt-1.5 max-w-36 text-[10px] leading-4 text-slate-500">
-            {item.unreachable ? "Out of reach" : item.gdpiStatus}
+            {item.unreachable
+              ? "Slightly short of previous year cutoff at full GD/PI"
+              : item.gdpiStatus}
           </p>
         </>
       ),
