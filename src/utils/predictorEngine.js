@@ -269,8 +269,8 @@ const catOverallMarks = (profile) => {
  * expected percentile from the score-percentile table.
  */
 const resolvedCatPercentile = (profile) => {
-  if (isPresent(profile?.cat_percentile)) return number(profile.cat_percentile);
   if (isPresent(profile?.cat_overall)) return number(profile.cat_overall);
+  if (isPresent(profile?.cat_percentile)) return number(profile.cat_percentile);
   if (!hasRawCatMarks(profile)) return null;
   return catScoreToExpectedPercentile(catOverallMarks(profile));
 };

@@ -10,6 +10,7 @@ import {
 import { useInstituteData } from "@/hooks/useInstituteData";
 import { usePredictionMode } from "@/hooks/usePredictionMode";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useWhatIfProfile } from "@/hooks/useWhatIfProfile";
 import { useSiteStats } from "@/components/SiteStatsProvider";
 import { rankInstitutesForStudent } from "@/utils/predictorEngine";
 import {
@@ -28,6 +29,7 @@ import ProfileSummaryCard, {
 } from "@/components/ProfileSummaryCard";
 import MethodologyNotice from "@/components/MethodologyNotice";
 import TargetCutoffNotice from "@/components/TargetCutoffNotice";
+import WhatIfPanel from "@/components/WhatIfPanel";
 import DataSourceCredit from "@/components/DataSourceCredit";
 import { TargetFlagPill } from "@/components/TargetCatCell";
 import {
@@ -407,7 +409,9 @@ export default function Home() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [validation, setValidation] = useState("");
   const [cardSort, setCardSort] = useState("best");
-  const debouncedProfile = useDebouncedValue(profile, 300);
+  const whatIf = useWhatIfProfile(profile);
+  const activeProfile = whatIf.dirty ? whatIf.simulatedProfile : profile;
+  const debouncedProfile = useDebouncedValue(activeProfile, 300);
   const deferredProfile = useDeferredValue(debouncedProfile);
   const resultsActive = showResults;
   const liveResults = useMemo(() => {
@@ -481,14 +485,18 @@ export default function Home() {
   };
 
   const focusProfileForm = () => {
-    const target = document.getElementById("profile-details");
-    target?.scrollIntoView({
-      behavior: scrollBehavior(),
-      block: "start",
-    });
-    target
-      ?.querySelector<HTMLElement>("select, input, textarea, button")
-      ?.focus({ preventScroll: true });
+    setEditorOpen(true);
+    window.setTimeout(() => {
+      const target = document.getElementById("profile-details");
+      if (!target) return;
+      target.scrollIntoView({
+        behavior: scrollBehavior(),
+        block: "start",
+      });
+      target
+        .querySelector<HTMLElement>("select, input, textarea, button")
+        ?.focus({ preventScroll: true });
+    }, 120);
   };
 
   const focusProfileField = (field: string | null | undefined) => {
@@ -506,16 +514,6 @@ export default function Home() {
       target.focus({ preventScroll: true });
     }, 120);
   };
-
-  useEffect(() => {
-    if (!showResults) return;
-    window.requestAnimationFrame(() =>
-      document.getElementById("top-colleges")?.scrollIntoView({
-        behavior: scrollBehavior(),
-        block: "start",
-      }),
-    );
-  }, [showResults]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -546,11 +544,11 @@ export default function Home() {
     setValidation("");
     if (loading) {
       setValidation("Institute data is still loading. Please try again in a moment.");
-      return;
+      return false;
     }
-    if (!isTarget && !hasProfileData(profile)) {
+    if (!isTarget && !hasProfileData(activeProfile)) {
       setValidation("Enter at least your CAT overall percentile or overall marks to run the model.");
-      return;
+      return false;
     }
     const checks = isTarget
       ? percentChecks.filter(([field]) =>
@@ -560,16 +558,25 @@ export default function Home() {
         )
       : percentChecks;
     for (const [field, label] of checks) {
-      const value = toFiniteNumber(profile[field]);
+      const value = toFiniteNumber(activeProfile[field]);
       if (value !== null && (value < 0 || value > 100)) {
         setValidation(`${label} must be between 0 and 100.`);
-        return;
+        return false;
       }
     }
     setProfile(profile);
     setEditorOpen(false);
     setShowResults(true);
+    scrollAfterFrame("top-colleges");
     void recordPredictorRun();
+    return true;
+  };
+
+  const handleCheckMyChances = () => {
+    if (!getTopColleges()) {
+      setEditorOpen(true);
+      scrollAfterFrame("profile-details");
+    }
   };
 
   return (
@@ -594,14 +601,15 @@ export default function Home() {
               <StatusPill>Recent cutoff history</StatusPill>
             </div>
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <a
-                href="#profile-details"
+              <button
+                type="button"
+                onClick={handleCheckMyChances}
                 className="group btn-primary"
                 data-cursor-button="true"
               >
                 Check my chances
                 <ArrowDownIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-y-0.5" />
-              </a>
+              </button>
               <Link
                 href="/college-comparison"
                 className="btn-secondary"
@@ -731,6 +739,22 @@ export default function Home() {
           }`}
           aria-label="College matches"
         >
+          {resultsActive && !loading && (
+            <WhatIfPanel
+              simulatedProfile={whatIf.simulatedProfile}
+              dirty={whatIf.dirty}
+              onChange={whatIf.update}
+              onReset={whatIf.reset}
+              onApply={() => {
+                setProfile(whatIf.simulatedProfile);
+                whatIf.reset();
+              }}
+              onEditDetails={focusProfileForm}
+              mode={mode}
+              className="mb-4"
+            />
+          )}
+
           {error && (
             <InlineAlert tone="error" title="College data unavailable" className="mb-4">
               {error}

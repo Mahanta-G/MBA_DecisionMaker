@@ -86,6 +86,18 @@ function percentileDisplay(value) {
   return parsed === null ? "Not set" : formatNumber(parsed, 1);
 }
 
+/**
+ * @param {{
+ *   simulatedProfile: Record<string, any>,
+ *   dirty: boolean,
+ *   onChange: (patch: Record<string, any>) => void,
+ *   onReset: () => void,
+ *   onApply?: (() => void) | null,
+ *   onEditDetails?: (() => void) | null,
+ *   className?: string,
+ *   mode?: string,
+ * }} props
+ */
 export default function WhatIfPanel({
   simulatedProfile,
   dirty,

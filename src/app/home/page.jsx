@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useInstituteData } from "@/hooks/useInstituteData";
 import { usePredictionMode } from "@/hooks/usePredictionMode";
 import { hasProfileData, useStudentProfile } from "@/hooks/useStudentProfile";
+import { useWhatIfProfile } from "@/hooks/useWhatIfProfile";
 import { hasUserProfileDetails } from "@/utils/profileData";
 import { rankInstitutesForStudent } from "@/utils/predictorEngine";
 import {
@@ -37,6 +39,7 @@ import {
 } from "@/components/icons";
 import MethodologyNotice from "@/components/MethodologyNotice";
 import TargetCutoffNotice from "@/components/TargetCutoffNotice";
+import WhatIfPanel from "@/components/WhatIfPanel";
 
 const PLACEMENT_YEARS = [2025, 2024, 2023, 2022];
 const STIPEND_YEARS = [2022, 2023, 2024, 2025];
@@ -129,20 +132,28 @@ function difficultyForTarget(prediction) {
 }
 
 export default function HomeDashboard() {
+  const router = useRouter();
   const { data, loading, error } = useInstituteData();
-  const { profile, profileError, loading: profileLoading } = useStudentProfile();
+  const {
+    profile,
+    setProfile,
+    profileError,
+    loading: profileLoading,
+  } = useStudentProfile();
   const { mode } = usePredictionMode();
   const isTarget = mode === "target";
   const [cardSort, setCardSort] = useState("best");
+  const whatIf = useWhatIfProfile(profile);
+  const activeProfile = whatIf.dirty ? whatIf.simulatedProfile : profile;
 
   const profileReady = isTarget
-    ? hasUserProfileDetails(profile)
-    : hasProfileData(profile);
+    ? hasUserProfileDetails(activeProfile)
+    : hasProfileData(activeProfile);
   const showLoading = loading || (profileLoading && !profileReady);
 
   const results = useMemo(
-    () => rankInstitutesForStudent(profile, data, { mode }),
-    [profile, data, mode],
+    () => rankInstitutesForStudent(activeProfile, data, { mode }),
+    [activeProfile, data, mode],
   );
 
   const cards = useMemo(() => {
@@ -258,6 +269,22 @@ export default function HomeDashboard() {
         )}
 
         <MethodologyNotice compact className="mb-5" />
+
+        {!showLoading && profileReady && (
+          <WhatIfPanel
+            simulatedProfile={whatIf.simulatedProfile}
+            dirty={whatIf.dirty}
+            onChange={whatIf.update}
+            onReset={whatIf.reset}
+            onApply={() => {
+              setProfile(whatIf.simulatedProfile);
+              whatIf.reset();
+            }}
+            onEditDetails={() => router.push("/")}
+            mode={mode}
+            className="mb-6"
+          />
+        )}
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
