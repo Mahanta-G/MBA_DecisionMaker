@@ -286,6 +286,31 @@ export default function ScoreBreakdown({ result }) {
         : [];
   const csProjectedCutoff =
     toFiniteNumber(result.projectedCsCutoff) ?? targetFinalScore;
+  const rawPiCutoffHistory = Array.isArray(result.piCutoffHistory)
+    ? result.piCutoffHistory
+    : [];
+  const validPiCutoffHistory = rawPiCutoffHistory.filter(
+    (row) =>
+      toFiniteNumber(row?.year) !== null &&
+      toFiniteNumber(row?.value) !== null,
+  );
+  const piCutoffYearNumber = toFiniteNumber(result.piCutoffYear);
+  const piChartHistory =
+    validPiCutoffHistory.length > 0
+      ? validPiCutoffHistory
+      : piCutoffYearNumber !== null &&
+          toFiniteNumber(result.targetPiCutoff) !== null
+        ? [
+            {
+              year: piCutoffYearNumber,
+              value: toFiniteNumber(result.targetPiCutoff),
+              cutoffType: result.targetPiCutoffType ?? null,
+            },
+          ]
+        : [];
+  const piProjectedCutoff =
+    toFiniteNumber(result.projectedPiCutoff) ??
+    toFiniteNumber(result.targetPiCutoff);
 
   return (
     <div className="space-y-5">
@@ -415,6 +440,21 @@ export default function ScoreBreakdown({ result }) {
             items={piItems}
             totalWeight={piTotal}
             accent="indigo"
+          />
+
+          <CutoffTrendChart
+            history={piChartHistory}
+            projectedValue={piProjectedCutoff}
+            projectedYear={result.piCutoffProjectedYear}
+            hasProjection={Boolean(result.piCutoffHasProjection)}
+            cutoffType={result.targetPiCutoffType}
+            cutoffMethod={result.piCutoffProjectionMethod}
+            eyebrow="Call cutoff trend"
+            title="How the PI call cutoff has moved over the years"
+            historicalLabel="Past cutoff"
+            projectionLabel="Projected cutoff"
+            cutoffLabel="PI call cutoff"
+            usageNote="The actual-score view uses the latest published call cutoff directly. The dashed point shows a simple trend estimate for the next year."
           />
 
           <DiversityCard

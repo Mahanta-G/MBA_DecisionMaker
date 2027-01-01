@@ -1285,6 +1285,24 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
     : null;
   const piCutoffNormalized =
     piCutoffType === "composite" ? toHundredScale(rawPiCutoff) : rawPiCutoff;
+  const piCutoffHistory = cutoffHistory(
+    piCutoffRows,
+    instituteId,
+    piCutoffResolution.category,
+    "call_cutoff_score",
+  );
+  const piCutoffProjectionHistory = piCutoffType
+    ? cutoffHistory(
+        piCutoffRows,
+        instituteId,
+        piCutoffResolution.category,
+        "call_cutoff_score",
+        { cutoffType: piCutoffType },
+      )
+    : piCutoffHistory;
+  const piCutoffProjection = projectTargetCutoff(piCutoffProjectionHistory, {
+    cutoffType: piCutoffType,
+  });
 
   const diversityRows = rows(
     instituteBundle,
@@ -1588,6 +1606,11 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
     rawPiCutoff,
     targetPiCutoffType: piCutoffType,
     piCutoffYear: isPresent(piCutoff?.year) ? number(piCutoff.year) : null,
+    piCutoffHistory,
+    projectedPiCutoff: piCutoffProjection.value ?? piCutoffNormalized,
+    piCutoffProjectedYear: piCutoffProjection.projectedYear,
+    piCutoffProjectionMethod: piCutoffProjection.method,
+    piCutoffHasProjection: piCutoffProjection.method !== "Latest Cutoff",
     piScoreForCutoff,
     piCatOption,
     csCatOption,
