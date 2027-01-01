@@ -52,6 +52,7 @@ import {
   sortPredictionsByColumn,
 } from "@/utils/predictionTable";
 import {
+  conversionChanceDisplay,
   displayText,
   formatCurrency,
   formatLpa,
@@ -63,11 +64,11 @@ import {
 } from "@/utils/format";
 
 const ACTUAL_COLUMN_OPTIONS = [
-  { key: "chance", label: "Call chance" },
-  { key: "conversionChance", label: "Conversion chance" },
   { key: "sectionals", label: "Sectional cutoffs" },
-  { key: "piCall", label: "Current score vs cutoff" },
+  { key: "piCall", label: "Current score vs PI cutoff" },
+  { key: "chance", label: "Call chance" },
   { key: "gdpi", label: "GD/PI score needed" },
+  { key: "conversionChance", label: "Conversion chance" },
   { key: "csCutoff", label: "Final cutoff score" },
   { key: "difficulty", label: "Difficulty level" },
   { key: "roi", label: "Return on investment" },
@@ -537,8 +538,6 @@ export default function CollegePrediction() {
         eligibleForCall: false,
         chanceTier: "Ineligible",
         chancePercentage: 0,
-        conversionChanceTier: "No PI call",
-        conversionChancePercentage: 0,
       })),
     [ineligibleResults],
   );
@@ -821,16 +820,7 @@ export default function CollegePrediction() {
             : conversion !== null && conversion >= 45
               ? "text-emerald-700"
               : "text-amber-700";
-        const requiredGdpi = toFiniteNumber(item.requiredGdPiPercentage);
-        const detail = !item.eligibleForCall
-          ? "Needs a PI call first"
-          : item.unreachable || (requiredGdpi !== null && requiredGdpi > 100)
-            ? "Needs luck and much more hard work"
-            : conversion === null
-              ? "Final cutoff unavailable"
-              : requiredGdpi !== null && requiredGdpi <= 0
-                ? "Passing marks in GD/PI should be enough"
-                : `Needs ${formatPercent(requiredGdpi, 1)} GD/PI`;
+        const conversionDisplay = conversionChanceDisplay(item);
         return (
           <>
             <ChanceBadge
@@ -838,8 +828,13 @@ export default function CollegePrediction() {
               percentage={item.conversionChancePercentage}
             />
             <p className={`mt-1.5 text-[11px] font-semibold ${conversionTone}`}>
-              {detail}
+              {conversionDisplay.primary}
             </p>
+            {conversionDisplay.secondary && (
+              <p className="mt-0.5 text-[10px] leading-4 text-slate-500">
+                {conversionDisplay.secondary}
+              </p>
+            )}
           </>
         );
       },
@@ -861,7 +856,7 @@ export default function CollegePrediction() {
       ),
     },
     piCall: {
-      label: "Current score vs cutoff",
+      label: "Current score vs PI cutoff",
       sortKey: "piCall",
       render: (item) => (
         <>
@@ -1011,6 +1006,15 @@ export default function CollegePrediction() {
   };
 
   const columnConfigs = isTarget ? targetColumnConfigs : actualColumnConfigs;
+  const ineligibleColumnConfigs = isTarget
+    ? targetColumnConfigs
+    : {
+        ...actualColumnConfigs,
+        conversionChance: {
+          ...actualColumnConfigs.conversionChance,
+          label: "Conversion chance if you get a PI call",
+        },
+      };
 
   const reset = () => {
     setSearch("");
@@ -1417,7 +1421,7 @@ export default function CollegePrediction() {
                     onToggle={() => setIneligibleTableOpen((value) => !value)}
                     rows={displayedIneligibleResults}
                     activeColumnKeys={activeColumnKeys}
-                    columnConfigs={columnConfigs}
+                    columnConfigs={ineligibleColumnConfigs}
                     sortConfig={sortConfig}
                     onSort={handleSort}
                     expandedId={expandedId}

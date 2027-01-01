@@ -1488,34 +1488,32 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
   // call. It uses the GD/PI score needed for that cutoff: needing 0% means a
   // near-certain conversion, while needing 100% or more leaves no room.
   let conversionChancePercentage = null;
-  if (!eligibleForCall || unreachable) {
-    conversionChancePercentage = 0;
-  } else if (requiredGdPiPercentage !== null) {
+  if (requiredGdPiPercentage !== null) {
     conversionChancePercentage = clamp(
       Math.round(100 - requiredGdPiPercentage),
       0,
       100,
     );
+  } else if (unreachable) {
+    conversionChancePercentage = 0;
   }
   const conversionChanceTier =
     conversionChancePercentage === null
       ? null
-      : !eligibleForCall
-        ? "No PI call"
-        : unreachable ||
-            (requiredGdPiPercentage !== null && requiredGdPiPercentage > 100)
-          ? "Need above max GD/PI"
-          : requiredGdPiPercentage === null
-            ? null
-            : requiredGdPiPercentage <= 0
-              ? "Already above cutoff"
-              : requiredGdPiPercentage <= 50
-                ? "Easy"
-                : requiredGdPiPercentage <= 75
-                  ? "Moderate"
-                  : requiredGdPiPercentage <= 95
-                    ? "Hard"
-                    : "Very hard";
+      : unreachable ||
+          (requiredGdPiPercentage !== null && requiredGdPiPercentage > 100)
+        ? "Need above max GD/PI"
+        : requiredGdPiPercentage === null
+          ? null
+          : requiredGdPiPercentage <= 0
+            ? "Already above cutoff"
+            : requiredGdPiPercentage <= 50
+              ? "Easy"
+              : requiredGdPiPercentage <= 75
+                ? "Moderate"
+                : requiredGdPiPercentage <= 95
+                  ? "Hard"
+                  : "Very hard";
 
   const unmetReasons = [...unmetCriteria];
   if (!meetsPiCutoff && piCutoffNormalized !== null) {

@@ -75,3 +75,38 @@ export function piCallScore(result) {
     ? result?.piScoreForCutoff
     : result?.calculatedPiScore;
 }
+
+export function conversionChanceDisplay(result) {
+  const requiredGdpi = toFiniteNumber(result?.requiredGdPiPercentage);
+  const requiredPoints = toFiniteNumber(result?.requiredGdPiPoints);
+  const totalPoints = toFiniteNumber(result?.gdpiContributionAtFull);
+  const scoreLine =
+    requiredPoints !== null && totalPoints !== null
+      ? `Score needed: ${formatNumber(requiredPoints, 2)} / ${formatNumber(
+          totalPoints,
+          2,
+        )} pts`
+      : "";
+  if (
+    result?.unreachable ||
+    (requiredGdpi !== null && requiredGdpi > 100)
+  ) {
+    return {
+      primary: scoreLine,
+      secondary: "Needs luck and much more hard work",
+    };
+  }
+  if (requiredGdpi === null) {
+    return { primary: "Final cutoff unavailable", secondary: "" };
+  }
+  if (requiredGdpi <= 0) {
+    return {
+      primary: "Passing marks in GD/PI should be enough",
+      secondary: "",
+    };
+  }
+  return {
+    primary: scoreLine || `Needs ${formatPercent(requiredGdpi, 1)} GD/PI`,
+    secondary: "",
+  };
+}

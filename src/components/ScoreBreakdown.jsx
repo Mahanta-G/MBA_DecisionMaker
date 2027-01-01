@@ -9,6 +9,7 @@ import WaitlistInsight from "@/components/WaitlistInsight";
 import CutoffTrendChart from "@/components/CutoffTrendChart";
 import MethodologyNotice from "@/components/MethodologyNotice";
 import {
+  conversionChanceDisplay,
   formatNumber,
   formatPercent,
   currentScoreLabel,
@@ -86,18 +87,8 @@ function buildDiversityItems(piDiversity, csDiversity) {
 }
 
 function conversionChanceDetail(result) {
-  if (!result?.eligibleForCall) return "Needs a PI call first";
-  const requiredGdpi = toFiniteNumber(result.requiredGdPiPercentage);
-  if (result.unreachable || (requiredGdpi !== null && requiredGdpi > 100)) {
-    return "Needs luck and much more hard work";
-  }
-  const conversion = toFiniteNumber(result.conversionChancePercentage);
-  if (conversion === null) return "Final cutoff unavailable";
-  if (requiredGdpi === null) return "Final cutoff unavailable";
-  if (requiredGdpi <= 0) {
-    return "Passing marks in GD/PI should be enough";
-  }
-  return `Needs ${formatPercent(requiredGdpi, 1)} GD/PI`;
+  const display = conversionChanceDisplay(result);
+  return [display.primary, display.secondary].filter(Boolean).join(". ");
 }
 
 function DiversityCard({ items, total, stage }) {
@@ -358,7 +349,7 @@ export default function ScoreBreakdown({ result }) {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div className="rounded-xl border border-slate-200 bg-white p-3">
               <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
-                Current score vs cutoff
+                Current score vs PI cutoff
               </p>
               <p className="mt-1 text-lg font-black text-slate-900">
                 {formatNumber(piCallScore(result), 2)}
@@ -464,6 +455,7 @@ export default function ScoreBreakdown({ result }) {
             <div className="rounded-xl border border-slate-200 bg-white p-3">
               <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
                 Conversion chance
+                {!result.eligibleForCall ? " if you get a PI call" : ""}
               </p>
               <div className="mt-2">
                 <ChanceBadge
