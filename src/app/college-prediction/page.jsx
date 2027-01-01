@@ -613,12 +613,17 @@ export default function CollegePrediction() {
 
   const ineligibleTableItems = useMemo(
     () =>
-      ineligibleResults.map((item) => ({
-        ...item,
-        eligibleForCall: false,
-        chanceTier: "Ineligible",
-        chancePercentage: 0,
-      })),
+      ineligibleResults.map((item) => {
+        const borderline = item?.chanceTier === "Borderline";
+        return {
+          ...item,
+          eligibleForCall: false,
+          chanceTier: borderline ? "Borderline" : "Ineligible",
+          chancePercentage: borderline
+            ? toFiniteNumber(item?.chancePercentage) ?? 0
+            : 0,
+        };
+      }),
     [ineligibleResults],
   );
   const changeMode = (nextMode) => {
@@ -871,23 +876,35 @@ export default function CollegePrediction() {
     chance: {
       label: "Call chance",
       sortKey: "chance",
-      render: (item) => (
-        <>
-          <ChanceBadge
-            tier={item.chanceTier}
-            percentage={item.chancePercentage}
-          />
-          <p
-            className={`mt-1.5 text-[11px] font-semibold ${
-              item.eligibleForCall ? "text-emerald-700" : "text-rose-600"
-            }`}
-          >
-            {item.eligibleForCall
-              ? "Meets criteria"
-              : "Needs a lil bit of good luck maybe"}
-          </p>
-        </>
-      ),
+      render: (item) => {
+        const isBorderline = item.chanceTier === "Borderline";
+        const detail = isBorderline
+          ? item.eligibleForCall
+            ? "Just above the predicted cutoff"
+            : "Needs a lil bit of good luck maybe"
+          : item.eligibleForCall
+            ? "Meets criteria"
+            : "Needs a lil bit of good luck maybe";
+        return (
+          <>
+            <ChanceBadge
+              tier={item.chanceTier}
+              percentage={item.chancePercentage}
+            />
+            <p
+              className={`mt-1.5 text-[11px] font-semibold ${
+                isBorderline
+                  ? "text-amber-700"
+                  : item.eligibleForCall
+                    ? "text-emerald-700"
+                    : "text-rose-600"
+              }`}
+            >
+              {detail}
+            </p>
+          </>
+        );
+      },
     },
     conversionChance: {
       label: "Conversion chance",
@@ -1298,8 +1315,9 @@ export default function CollegePrediction() {
                         "All",
                         "High",
                         "Moderate",
+                        "Borderline",
                         "Low",
-                        { value: "Ineligible", label: "Below previous cutoff" },
+                        { value: "Ineligible", label: "Below predicted cutoff" },
                       ]}
                       onChange={setChance}
                     />
@@ -1506,7 +1524,7 @@ export default function CollegePrediction() {
                 <section aria-labelledby="ineligible-colleges-heading">
                   <PredictionResultsCard
                     id="ineligible-colleges"
-                    title="Colleges below the previous cutoff"
+                    title="Colleges below the predicted cutoff"
                     badgeText={`${displayedIneligibleResults.length} of ${ineligibleResults.length}`}
                     badgeTone="rose"
                     open={ineligibleTableOpen}

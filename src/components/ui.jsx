@@ -31,6 +31,7 @@ const DIFFICULTY_STYLES = {
 const CHANCE_STYLES = {
   High: "border-emerald-200 bg-emerald-50 text-emerald-700",
   Moderate: "border-sky-200 bg-sky-50 text-sky-700",
+  Borderline: "border-amber-200 bg-amber-50 text-amber-700",
   Low: "border-amber-200 bg-amber-50 text-amber-700",
   Ineligible: "border-rose-200 bg-rose-50 text-rose-700",
   Easy: "border-emerald-200 bg-emerald-50 text-emerald-700",
@@ -42,7 +43,7 @@ const CHANCE_STYLES = {
 };
 
 const CHANCE_LABELS = {
-  Ineligible: "Below previous cutoff",
+  Ineligible: "Below predicted cutoff",
 };
 
 const CHANCE_WITHOUT_PERCENT = new Set([

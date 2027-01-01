@@ -407,12 +407,20 @@ export default function ScoreBreakdown({ result, activeScreen = "call" }) {
               </div>
               <p
                 className={`mt-1.5 text-[11px] font-semibold ${
-                  result.eligibleForCall ? "text-emerald-700" : "text-rose-600"
+                  result.chanceTier === "Borderline"
+                    ? "text-amber-700"
+                    : result.eligibleForCall
+                      ? "text-emerald-700"
+                      : "text-rose-600"
                 }`}
               >
-                {result.eligibleForCall
-                  ? "Meets call criteria"
-                  : "Needs a lil bit of good luck maybe"}
+                {result.chanceTier === "Borderline"
+                  ? result.eligibleForCall
+                    ? "Just above the predicted cutoff"
+                    : "Needs a lil bit of good luck maybe"
+                  : result.eligibleForCall
+                    ? "Meets call criteria"
+                    : "Needs a lil bit of good luck maybe"}
               </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-3">

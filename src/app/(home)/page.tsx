@@ -129,6 +129,7 @@ const percentChecks = [
 const CHANCE_CARD_STYLES: Record<string, { text: string; bar: string }> = {
   High: { text: "text-emerald-700", bar: "bg-emerald-500" },
   Moderate: { text: "text-sky-700", bar: "bg-sky-500" },
+  Borderline: { text: "text-amber-700", bar: "bg-amber-500" },
   Low: { text: "text-amber-700", bar: "bg-amber-500" },
   Ineligible: { text: "text-rose-700", bar: "bg-rose-400" },
 };

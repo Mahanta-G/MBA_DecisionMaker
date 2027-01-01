@@ -1,4 +1,5 @@
 ﻿const TOTAL_CAT_MAX_MARKS = 204;
+const BORDERLINE_CALL_CUTOFF_BAND = 3;
 
 const LEVELS = ["10th", "12th", "grad"];
 const LEVEL_LABELS = {
@@ -1544,6 +1545,14 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
     piCutoffType === "percentile"
       ? resolvedCatPercentile(profile)
       : calculatedPiScore;
+  const callCutoffGap =
+    piScoreForCutoff !== null && predictedPiCutoff !== null
+      ? piScoreForCutoff - predictedPiCutoff
+      : null;
+  const isBorderlineCall =
+    clearedSectionals &&
+    callCutoffGap !== null &&
+    Math.abs(callCutoffGap) <= BORDERLINE_CALL_CUTOFF_BAND + 0.000001;
   const meetsPiCutoff =
     predictedPiCutoff === null ||
     (piScoreForCutoff !== null && piScoreForCutoff >= predictedPiCutoff);
@@ -1686,14 +1695,16 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
       100,
     );
   }
-  const finalChance = eligibleForCall ? chancePercentage : 0;
-  const chanceTier = !eligibleForCall
-    ? "Ineligible"
-    : finalChance >= 75
-      ? "High"
-      : finalChance < 45
-        ? "Low"
-        : "Moderate";
+  const finalChance = eligibleForCall || isBorderlineCall ? chancePercentage : 0;
+  const chanceTier = isBorderlineCall
+    ? "Borderline"
+    : !eligibleForCall
+      ? "Ineligible"
+      : finalChance >= 75
+        ? "High"
+        : finalChance < 45
+          ? "Low"
+          : "Moderate";
 
   // Conversion chance is about clearing the final composite cutoff after the
   // call. It uses the GD/PI score needed for that cutoff: needing 0% means a
@@ -1821,6 +1832,8 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
     csHasProjectedCutoff: csCutoffProjection.method !== "Latest Cutoff",
     chanceTier,
     chancePercentage: finalChance,
+    isBorderlineCall,
+    callCutoffGap,
     conversionChanceTier,
     conversionChancePercentage,
     requiredGdPiPoints,
