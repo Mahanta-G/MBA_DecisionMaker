@@ -455,7 +455,7 @@ export default function CollegePrediction() {
   );
   const updateProfile = (patch) => setProfile(patch);
   const updateNumber = (field, value) =>
-    setProfile({ [field]: value === "" ? null : Number(value) });
+    setProfile({ [field]: toFiniteNumber(value) });
   const focusProfileField = (field) => {
     if (!field) return;
     setProfileEditorOpen(true);

@@ -539,7 +539,7 @@ export default function Home() {
   };
 
   const updateNumber = (field: string, value: string) => {
-    updateProfile({ [field]: value === "" ? null : Number(value) });
+    updateProfile({ [field]: toFiniteNumber(value) });
   };
 
   const getTopColleges = () => {

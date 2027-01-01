@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Card, InlineAlert } from "@/components/ui";
 import PredictionModeSelect from "@/components/PredictionModeSelect";
 import { ArrowRightIcon } from "@/components/icons";
@@ -31,6 +32,10 @@ const flagFields = [
   ["is_non_engg", "Non-engineering background"],
 ];
 
+function inputTextFromValue(value) {
+  return value === null || value === undefined || value === "" ? "" : String(value);
+}
+
 function InputField({
   field,
   label,
@@ -42,6 +47,13 @@ function InputField({
   step = "any",
   ariaLabel,
 }) {
+  const [draft, setDraft] = useState(() => inputTextFromValue(value));
+  const editingRef = useRef(false);
+
+  useEffect(() => {
+    if (!editingRef.current) setDraft(inputTextFromValue(value));
+  }, [value]);
+
   return (
     <label className="block">
       <span className="field-label">{label}</span>
@@ -51,8 +63,20 @@ function InputField({
         step={step}
         data-profile-field={field}
         aria-label={ariaLabel ?? `Enter ${label}`}
-        value={value === null || value === undefined ? "" : String(value)}
-        onChange={(event) => onChange(event.target.value)}
+        value={draft}
+        onFocus={() => {
+          editingRef.current = true;
+        }}
+        onChange={(event) => {
+          const next = event.target.value;
+          setDraft(next);
+          onChange(next);
+        }}
+        onBlur={(event) => {
+          editingRef.current = false;
+          const parsed = toFiniteNumber(event.target.value);
+          setDraft(parsed === null ? "" : String(parsed));
+        }}
         placeholder={placeholder}
         className="field mt-1.5"
       />
