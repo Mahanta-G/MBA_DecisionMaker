@@ -204,7 +204,7 @@ export default function ProfileEditorCard({
               field="category"
               label="Category"
               value={String(profile.category ?? "GEN")}
-              options={["GEN", "OBC", "EWS", "SC", "ST"]}
+              options={["GEN", "OBC", "EWS", "SC", "ST", "PWD"]}
               onChange={(value) => updateProfile({ category: value })}
             />
             <SelectField

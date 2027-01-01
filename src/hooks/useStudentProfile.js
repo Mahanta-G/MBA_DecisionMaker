@@ -8,7 +8,7 @@ import { hasUserProfileDetails } from "@/utils/profileData";
 
 const PROFILE_STORAGE_KEY = "cat_helper_guest_profile";
 const ACCOUNT_PROFILE_STORAGE_PREFIX = "cat_helper_account_profile:";
-const CATEGORIES = ["GEN", "OBC", "EWS", "SC", "ST"];
+const CATEGORIES = ["GEN", "OBC", "EWS", "SC", "ST", "PWD"];
 const NUMERIC_FIELDS = [
   "cat_overall",
   "cat_percentile",
