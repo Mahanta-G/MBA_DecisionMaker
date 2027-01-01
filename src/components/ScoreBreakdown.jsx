@@ -99,9 +99,9 @@ function DiversityCard({ items, total, stage }) {
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
             Diversity score
           </p>
-          <h4 className="mt-1 text-sm font-bold text-slate-900">
+          <h3 className="mt-1 text-sm font-bold text-slate-900">
             Diversity points added
-          </h4>
+          </h3>
           <p className="mt-1 text-xs leading-5 text-slate-500">
             These factors matched your profile and add points at this stage.
           </p>
@@ -150,9 +150,9 @@ function BreakdownList({ title, subtitle, items, totalWeight, accent = "indigo" 
     <div>
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
+          <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
             {title}
-          </h4>
+          </h3>
           {subtitle && <p className="mt-1 text-xs text-slate-400">{subtitle}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -573,9 +573,9 @@ export default function ScoreBreakdown({ result, activeScreen = "call" }) {
                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-600">
                   After the PI stage
                 </p>
-                <h4 className="mt-1 text-sm font-bold text-slate-900">
+                <h3 className="mt-1 text-sm font-bold text-slate-900">
                   What you need to convert the call
-                </h4>
+                </h3>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 <StatusPill tone="indigo">

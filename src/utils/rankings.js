@@ -174,9 +174,11 @@ export function buildContributionRankings(rows) {
   const map = new Map();
   (Array.isArray(rows) ? rows : []).forEach((row) => {
     const extra = parseExtraDetails(row);
+    const candidateName = firstText(extra.username, extra.display_name);
     const username =
-      firstText(extra.username, extra.display_name, row?.submitter_email) ||
-      "Contributor";
+      candidateName && !candidateName.includes("@")
+        ? candidateName
+        : "Contributor";
     const key = username.toLowerCase();
     const fallbackCount = countNonEmptyContributionFields(row, extra);
     const date = row?.updated_at ?? row?.created_at ?? null;

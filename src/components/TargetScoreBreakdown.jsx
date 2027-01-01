@@ -150,9 +150,9 @@ export default function TargetScoreBreakdown({ result }) {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <h4 className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+          <h3 className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
             Points from your profile (not CAT)
-          </h4>
+          </h3>
           {profileItems.length === 0 ? (
             <p className="mt-2 text-xs leading-5 text-slate-500">
               {target.method === "direct-percentile"
@@ -185,9 +185,9 @@ export default function TargetScoreBreakdown({ result }) {
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <h4 className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+          <h3 className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
             Section and academic minimums
-          </h4>
+          </h3>
           <div className="mt-3 grid grid-cols-3 gap-2">
             {[
               ["VARC", sectional.varc],

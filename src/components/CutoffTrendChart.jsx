@@ -12,7 +12,7 @@ function CutoffMethodNote() {
       weights, but their newer cutoffs are not published yet.{" "}
       <Link
         href="/insights"
-        className="font-bold text-indigo-700 hover:text-indigo-900"
+        className="-mx-1 inline-flex min-h-9 items-center px-1 font-bold text-indigo-700 hover:text-indigo-900"
       >
         See 2026 key changes
       </Link>
@@ -112,7 +112,7 @@ export default function CutoffTrendChart({
         <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-indigo-600">
           {eyebrow}
         </p>
-        <h4 className="mt-1 text-sm font-bold text-slate-900">{title}</h4>
+        <h3 className="mt-1 text-sm font-bold text-slate-900">{title}</h3>
         <p className="mt-2 text-xs leading-5 text-slate-500">
           Past cutoff values are not available for this category yet.
         </p>
@@ -198,7 +198,7 @@ export default function CutoffTrendChart({
           <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-indigo-600">
             {eyebrow}
           </p>
-          <h4 className="mt-1 text-sm font-bold text-slate-900">{title}</h4>
+          <h3 className="mt-1 text-sm font-bold text-slate-900">{title}</h3>
           <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-500">
             {subjectLabel} from the database
             {projectedPoint

@@ -548,7 +548,7 @@ export default function Login() {
                   usernameCheckId.current += 1;
                   setCheckingUsername(false);
                 }}
-                className={`rounded-lg py-2.5 text-xs font-bold transition ${
+                className={`min-h-11 rounded-lg py-2.5 text-xs font-bold transition ${
                   mode === "signin"
                     ? "bg-white text-slate-900 shadow-sm"
                     : "text-slate-500 hover:text-slate-800"
@@ -568,7 +568,7 @@ export default function Login() {
                   usernameCheckId.current += 1;
                   setCheckingUsername(false);
                 }}
-                className={`rounded-lg py-2.5 text-xs font-bold transition ${
+                className={`min-h-11 rounded-lg py-2.5 text-xs font-bold transition ${
                   mode === "signup"
                     ? "bg-white text-slate-900 shadow-sm"
                     : "text-slate-500 hover:text-slate-800"
@@ -713,7 +713,6 @@ export default function Login() {
 
               <button
                 type="submit"
-                aria-label={mode === "signup" ? "Create account" : "Sign in"}
                 disabled={submitting || (mode === "signup" && checkingUsername)}
                 className="btn-primary w-full py-3"
               >

@@ -31,5 +31,10 @@
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "wrangler": "^4.176.0"
+  },
+  "overrides": {
+    "glob": "15.0.21",
+    "terser": "5.51.4",
+    "ws": "8.23.4"
   }
 }

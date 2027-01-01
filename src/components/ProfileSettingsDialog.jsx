@@ -17,6 +17,7 @@ import {
   updateTestProfile,
 } from "@/utils/testAuth";
 import { INPUT_LIMITS } from "@/utils/validation";
+import { trapTabKey } from "@/utils/focusTrap";
 
 const USERNAME_TAKEN_MESSAGE =
   "This username is already taken. Please choose a different username.";
@@ -110,17 +111,32 @@ export default function ProfileSettingsDialog({
   const usernameRef = useRef(null);
   const newPasswordRef = useRef(null);
   const darkToggleRef = useRef(null);
+  const dialogRef = useRef(null);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
+    const previousFocus =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     document.body.style.overflow = "hidden";
     const onKeyDown = (event) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key === "Tab") {
+        trapTabKey(event, dialogRef.current);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
+      if (previousFocus?.isConnected) {
+        previousFocus.focus({ preventScroll: true });
+      }
     };
   }, [onClose]);
 
@@ -346,9 +362,11 @@ export default function ProfileSettingsDialog({
         }}
       >
         <div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="profile-settings-title"
+          tabIndex={-1}
           className="my-auto w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_30px_80px_-30px_rgba(36, 31, 24,0.65)] sm:p-6"
         >
           <div className="flex items-start justify-between gap-4">
@@ -370,7 +388,7 @@ export default function ProfileSettingsDialog({
               type="button"
               onClick={onClose}
               aria-label="Close profile settings"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 sm:h-8 sm:w-8"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 sm:h-9 sm:w-9"
             >
               <CloseIcon className="h-4 w-4" />
             </button>
@@ -404,17 +422,21 @@ export default function ProfileSettingsDialog({
                   aria-checked={isDark}
                   aria-label="Toggle dark mode"
                   onClick={toggleTheme}
-                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition ${
-                    isDark
-                      ? "border-indigo-600 bg-indigo-600"
-                      : "border-slate-300 bg-slate-200"
-                  }`}
+                  className="grid h-11 w-14 shrink-0 place-items-center rounded-xl"
                 >
                   <span
-                    className={`toggle-knob absolute left-0.5 top-0.5 h-4 w-4 rounded-full shadow-sm transition-transform ${
-                      isDark ? "translate-x-5" : ""
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full border transition ${
+                      isDark
+                        ? "border-indigo-600 bg-indigo-600"
+                        : "border-slate-300 bg-slate-200"
                     }`}
-                  />
+                  >
+                    <span
+                      className={`toggle-knob absolute left-0.5 top-0.5 h-4 w-4 rounded-full shadow-sm transition-transform ${
+                        isDark ? "translate-x-5" : ""
+                      }`}
+                    />
+                  </span>
                 </button>
               </div>
             </section>
@@ -497,7 +519,6 @@ export default function ProfileSettingsDialog({
                 )}
                 <button
                   type="submit"
-                  aria-label="Save profile"
                   disabled={savingProfile}
                   className="btn-primary w-full disabled:cursor-wait disabled:opacity-70"
                 >
@@ -568,7 +589,6 @@ export default function ProfileSettingsDialog({
                 )}
                 <button
                   type="submit"
-                  aria-label="Update password"
                   disabled={savingPassword}
                   className="btn-secondary w-full disabled:cursor-wait disabled:opacity-70"
                 >
@@ -582,7 +602,6 @@ export default function ProfileSettingsDialog({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close profile settings"
               className="btn-secondary"
             >
               Done

@@ -46,6 +46,7 @@ import TableScrollHint, {
 import MethodologyNotice from "@/components/MethodologyNotice";
 import SortableHeader from "@/components/SortableHeader";
 import { ChevronDownIcon, SearchIcon } from "@/components/icons";
+import { trapTabKey } from "@/utils/focusTrap";
 import {
   latestAvgStipend,
   roiRatioForInstitute,
@@ -303,7 +304,7 @@ function PredictionResultsCard({
                                 ? "Unpin the college column so it scrolls with the table"
                                 : "Pin the college column to the left edge"
                             }
-                            className="inline-flex min-h-8 items-center justify-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold normal-case tracking-normal text-slate-600 transition hover:border-indigo-200 hover:text-indigo-700"
+                            className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold normal-case tracking-normal text-slate-600 transition hover:border-indigo-200 hover:text-indigo-700 sm:min-h-8"
                           >
                             {pinCollegeColumn ? "Unpin column" : "Pin column"}
                           </button>
@@ -329,17 +330,7 @@ function PredictionResultsCard({
                     return (
                       <tbody key={rowId} className="divide-y divide-slate-100">
                         <tr
-                          tabIndex={authLoading ? -1 : 0}
                           onClick={() => onBreakdownToggle(item)}
-                          onKeyDown={(event) => {
-                            if (event.target !== event.currentTarget) return;
-                            if (event.key === "Enter" || event.key === " ") {
-                              event.preventDefault();
-                              onBreakdownToggle(item);
-                            }
-                          }}
-                          aria-expanded={isOpen}
-                          aria-controls={`breakdown-${rowId}`}
                           style={
                             isOpen
                               ? { top: `${theadHeight || 45}px` }
@@ -354,14 +345,14 @@ function PredictionResultsCard({
                                   ? "Hide details"
                                   : "See full details"
                           }
-                          className={`group align-top outline-none transition ${
+                          className={`group align-top transition ${
                             authLoading
                               ? "cursor-wait opacity-70"
                               : "cursor-pointer"
                           } ${
                             isOpen
                               ? "sticky z-20 bg-white shadow-[0_1px_0_0_rgba(12,107,99,0.12),0_14px_28px_-26px_rgba(12,107,99,0.55)]"
-                              : "hover:bg-slate-50/70 focus-visible:bg-slate-50/70"
+                              : "hover:bg-slate-50/70"
                           }`}
                         >
                           <td
@@ -370,7 +361,7 @@ function PredictionResultsCard({
                                 ? `sticky left-0 z-10 bg-white ${
                                     isOpen
                                       ? ""
-                                      : "group-hover:bg-slate-50/70 group-focus-visible:bg-slate-50/70"
+                                      : "group-hover:bg-slate-50/70 group-focus-within:bg-slate-50/70"
                                   }`
                                 : ""
                             }`}
@@ -389,7 +380,18 @@ function PredictionResultsCard({
                             </td>
                           ))}
                           <td className="px-4 py-4">
-                            <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold text-indigo-700">
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                onBreakdownToggle(item);
+                              }}
+                              disabled={authLoading}
+                              aria-expanded={isOpen}
+                              aria-controls={`breakdown-${rowId}`}
+                              className="-mx-2 inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-[11px] font-bold text-indigo-700 transition hover:bg-indigo-50 disabled:cursor-wait disabled:opacity-70 sm:min-h-8"
+                            >
+                              <span className="sr-only">{rowLabel}: </span>
                               {authLoading
                                 ? "Checking…"
                                 : isOpen
@@ -400,7 +402,7 @@ function PredictionResultsCard({
                                   isOpen ? "rotate-180" : ""
                                 }`}
                               />
-                            </span>
+                            </button>
                           </td>
                         </tr>
                         {isOpen && (
@@ -445,7 +447,7 @@ function PredictionResultsCard({
                           aria-selected={breakdownScreen === "call"}
                           aria-controls="breakdown-call-panel"
                           onClick={() => changeBreakdownScreen("call")}
-                          className={`whitespace-nowrap rounded-full px-3.5 py-2 text-[11px] font-bold transition ${
+                          className={`min-h-11 whitespace-nowrap rounded-full px-3.5 py-2 text-[11px] font-bold transition sm:min-h-9 ${
                             breakdownScreen === "call"
                               ? "bg-indigo-600 text-white shadow-sm"
                               : "text-slate-600 hover:bg-white hover:text-slate-900"
@@ -460,7 +462,7 @@ function PredictionResultsCard({
                           aria-selected={breakdownScreen === "conversion"}
                           aria-controls="breakdown-conversion-panel"
                           onClick={() => changeBreakdownScreen("conversion")}
-                          className={`whitespace-nowrap rounded-full px-3.5 py-2 text-[11px] font-bold transition ${
+                          className={`min-h-11 whitespace-nowrap rounded-full px-3.5 py-2 text-[11px] font-bold transition sm:min-h-9 ${
                             breakdownScreen === "conversion"
                               ? "bg-indigo-600 text-white shadow-sm"
                               : "text-slate-600 hover:bg-white hover:text-slate-900"
@@ -529,6 +531,7 @@ export default function CollegePrediction() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const deepLinkHandled = useRef(false);
   const hashScrollDone = useRef(false);
+  const loginPromptDialogRef = useRef(null);
   const whatIf = useWhatIfProfile(profile);
   const activeProfile = whatIf.dirty ? whatIf.simulatedProfile : profile;
   const debouncedProfile = useDebouncedValue(activeProfile, 300);
@@ -754,18 +757,47 @@ export default function CollegePrediction() {
     const target = document.getElementById(`breakdown-${expandedId}`);
     if (!target) return;
     const timer = window.setTimeout(() => {
-      target.scrollIntoView({ behavior: "smooth", block: "center" });
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      target.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "center",
+      });
     }, 100);
     return () => window.clearTimeout(timer);
   }, [expandedId]);
 
   useEffect(() => {
-    if (!loginPrompt) return;
+    if (!loginPrompt) return undefined;
+    const previousFocus =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     const onKeyDown = (event) => {
-      if (event.key === "Escape") setLoginPrompt(null);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setLoginPrompt(null);
+        return;
+      }
+      if (event.key === "Tab") {
+        trapTabKey(event, loginPromptDialogRef.current);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    const frame = window.requestAnimationFrame(() => {
+      const dialog = loginPromptDialogRef.current;
+      if (!dialog) return;
+      const focusable = dialog.querySelector("a[href], button:not([disabled])");
+      (focusable ?? dialog).focus?.({ preventScroll: true });
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("keydown", onKeyDown);
+      if (previousFocus?.isConnected) {
+        previousFocus.focus({ preventScroll: true });
+      }
+    };
   }, [loginPrompt]);
 
   const handleBreakdownToggle = (item) => {
@@ -1551,10 +1583,12 @@ export default function CollegePrediction() {
 
       {loginPrompt && (
         <div
+          ref={loginPromptDialogRef}
           className="safe-overlay fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-slate-950/60"
           role="dialog"
           aria-modal="true"
           aria-labelledby="breakdown-login-title"
+          tabIndex={-1}
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setLoginPrompt(null);
           }}

@@ -84,11 +84,13 @@ export function DonationLeaderboard({ rows = [], scrollable = false }) {
           {rows.map((row, index) => (
             <tr key={`${row.name}-${index}`} className="align-top">
               <td className="px-4 py-3">
-                <p className="font-bold text-slate-800">{row.name || "Anonymous"}</p>
+                <p className="break-words font-bold text-slate-800 [overflow-wrap:anywhere]">
+                  {row.name || "Anonymous"}
+                </p>
               </td>
               <td className="max-w-[320px] px-4 py-3 text-slate-600">
                 <p
-                  className="line-clamp-2"
+                  className="line-clamp-2 break-words [overflow-wrap:anywhere]"
                   title={
                     row.message && row.message !== "No message"
                       ? row.message
@@ -156,7 +158,7 @@ export function ContributionLeaderboard({ rows = [], scrollable = false }) {
               </td>
               <td className="max-w-[360px] px-4 py-3 text-slate-600">
                 <p
-                  className="line-clamp-2"
+                  className="line-clamp-2 break-words [overflow-wrap:anywhere]"
                   title={row.contributions || undefined}
                 >
                   {row.contributions || "Community contribution"}
@@ -196,17 +198,21 @@ export function MessageLeaderboard({
       {rows.map((row, index) => (
         <article key={row.id ?? index} className="px-5 py-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="text-sm font-bold text-slate-900">{row.author}</p>
+            <div className="min-w-0">
+              <p className="break-words text-sm font-bold text-slate-900 [overflow-wrap:anywhere]">
+                {row.author}
+              </p>
               {row.username && row.username !== row.author && (
-                <p className="text-[10px] text-slate-400">@{row.username}</p>
+                <p className="break-words text-[10px] text-slate-400 [overflow-wrap:anywhere]">
+                  @{row.username}
+                </p>
               )}
             </div>
-            <p className="text-[10px] text-slate-400">
+            <p className="shrink-0 text-[10px] text-slate-400">
               {formatDateTime(row.createdAt)}
             </p>
           </div>
-          <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">
+          <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-600 [overflow-wrap:anywhere]">
             {row.message}
           </p>
         </article>

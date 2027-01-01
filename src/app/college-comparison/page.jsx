@@ -45,7 +45,7 @@ function TabButton({ id, controls, active, children, onClick }) {
       aria-selected={active}
       aria-controls={controls}
       onClick={onClick}
-      className={`shrink-0 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
+      className={`min-h-11 shrink-0 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
         active
           ? "bg-slate-900 text-white shadow-sm"
           : "border border-slate-200 bg-white text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
@@ -161,7 +161,7 @@ export default function CollegeComparison() {
               aria-label="How to compare colleges"
               title="How to compare colleges"
               aria-haspopup="dialog"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-indigo-200 bg-white text-base font-black text-indigo-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-indigo-200 bg-white text-base font-black text-indigo-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50"
             >
               ?
             </button>

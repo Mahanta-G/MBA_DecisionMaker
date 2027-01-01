@@ -241,7 +241,7 @@ export default function Navbar() {
 
       <header className="app-navbar sticky top-0 z-50 border-b border-slate-200/80 bg-white/90">
         <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
-          <Link href="/home" className="flex shrink-0 items-center gap-2.5" aria-label="CAT Helper home">
+          <Link href="/home" className="flex min-h-11 shrink-0 items-center gap-2.5">
             <span className="brand-logo" aria-hidden="true">
               <Image
                 src="/Logo.png"
@@ -329,7 +329,6 @@ export default function Navbar() {
                     onClick={() => setProfileMenuOpen((value) => !value)}
                     aria-expanded={profileMenuOpen}
                     aria-haspopup="menu"
-                    aria-label="Open profile settings menu"
                     className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-left transition hover:border-slate-300 hover:bg-slate-50"
                   >
                     <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-indigo-600 text-xs font-black text-white">
@@ -343,6 +342,7 @@ export default function Navbar() {
                         {displayIdentity}
                       </span>
                     </span>
+                    <span className="sr-only">Open profile settings menu</span>
                     <ChevronDownIcon
                       className={`h-3.5 w-3.5 text-slate-400 transition-transform ${profileMenuOpen ? "rotate-180" : ""}`}
                     />
@@ -543,14 +543,14 @@ export default function Navbar() {
                       <button
                         type="button"
                         onClick={() => openSettings("profile")}
-                        className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left text-xs font-bold text-slate-700 transition hover:bg-slate-50"
+                        className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left text-xs font-bold text-slate-700 transition hover:bg-slate-50"
                       >
                         Profile settings
                       </button>
                       <button
                         type="button"
                         onClick={() => openSettings("password")}
-                        className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left text-xs font-bold text-slate-700 transition hover:bg-slate-50"
+                        className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left text-xs font-bold text-slate-700 transition hover:bg-slate-50"
                       >
                         Change password
                       </button>
@@ -558,7 +558,7 @@ export default function Navbar() {
                     <button
                       type="button"
                       onClick={signOut}
-                      className="w-full rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-bold text-rose-700 transition hover:border-rose-300"
+                      className="min-h-11 w-full rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-bold text-rose-700 transition hover:border-rose-300"
                     >
                       Sign out
                     </button>
@@ -567,7 +567,7 @@ export default function Navbar() {
                   <Link
                     href="/login"
                     onClick={() => setOpen(false)}
-                    className="block rounded-xl bg-indigo-600 px-3 py-2.5 text-center text-sm font-bold text-white"
+                    className="flex min-h-11 items-center justify-center rounded-xl bg-indigo-600 px-3 py-2.5 text-center text-sm font-bold text-white"
                   >
                     Login / Sign up
                   </Link>

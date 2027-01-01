@@ -89,7 +89,7 @@ function SummaryItem({ label, value, field, className = "", onClick }) {
       <button
         type="button"
         onClick={() => onClick(field)}
-        className={`group min-w-0 rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--ring)] ${className}`}
+        className={`group min-h-11 min-w-0 rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--ring)] ${className}`}
       >
         <span className="block text-[11px] font-medium leading-4 text-slate-500">
           {label}

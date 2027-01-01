@@ -305,7 +305,6 @@ export default function DonationSection() {
             <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
               <button
                 type="submit"
-                aria-label={submitting ? "Saving support record" : "Save my support"}
                 disabled={submitting}
                 className="btn-primary"
               >

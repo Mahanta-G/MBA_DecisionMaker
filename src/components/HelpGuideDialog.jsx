@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { CloseIcon } from "@/components/icons";
+import { trapTabKey } from "@/utils/focusTrap";
 
 export default function HelpGuideDialog({
   open,
@@ -19,6 +20,7 @@ export default function HelpGuideDialog({
   closeLabel = "Close guide",
 }) {
   const closeButtonRef = useRef(null);
+  const dialogRef = useRef(null);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -27,7 +29,14 @@ export default function HelpGuideDialog({
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const handleKeyDown = (event) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key === "Tab") {
+        trapTabKey(event, dialogRef.current);
+      }
     };
     window.addEventListener("keydown", handleKeyDown);
     const frame = window.requestAnimationFrame(() =>
@@ -50,10 +59,12 @@ export default function HelpGuideDialog({
 
   return createPortal(
     <div
+      ref={dialogRef}
       className="safe-overlay fixed inset-0 z-[85] overflow-y-auto bg-slate-950/60 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby={dialogTitleId}
+      tabIndex={-1}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -82,7 +93,7 @@ export default function HelpGuideDialog({
               type="button"
               onClick={onClose}
               aria-label={closeLabel}
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-slate-200 text-slate-500 transition hover:border-indigo-200 hover:text-indigo-700"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-slate-200 text-slate-500 transition hover:border-indigo-200 hover:text-indigo-700"
             >
               <CloseIcon className="h-4 w-4" />
             </button>

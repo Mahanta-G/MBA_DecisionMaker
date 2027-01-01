@@ -19,7 +19,7 @@ import {
 const DONATION_SELECT =
   "id, donor_name, message, amount, show_on_website, submitted_at";
 const CONTRIBUTION_SELECT =
-  "user_id, submitter_email, institute_name, notes, source, review_flag, status, extra_details, created_at, updated_at";
+  "institute_name, notes, source, review_flag, status, extra_details, created_at, updated_at";
 
 function logSupabaseError(label, error) {
   const message = error?.message ?? "Unknown error";

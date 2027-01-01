@@ -152,7 +152,7 @@ export default function ComparisonDataTable({
                         ? "Unpin the college column so it scrolls with the table"
                         : "Pin the college column to the left edge"
                     }
-                    className="inline-flex min-h-8 items-center justify-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold normal-case tracking-normal text-slate-600 transition hover:border-indigo-200 hover:text-indigo-700"
+                    className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold normal-case tracking-normal text-slate-600 transition hover:border-indigo-200 hover:text-indigo-700 sm:min-h-8"
                   >
                     {pinCollegeColumn ? "Unpin column" : "Pin column"}
                   </button>

@@ -121,7 +121,7 @@ function FlagPills({ label, active, onChange }) {
           aria-pressed={active}
           aria-label={`${label}: Yes`}
           onClick={() => onChange(1)}
-          className={`inline-flex min-h-8 min-w-11 items-center justify-center rounded-md px-3 py-1.5 text-[10px] font-bold ${
+          className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 py-1.5 text-[10px] font-bold sm:min-h-8 ${
             active
               ? "bg-slate-900 text-white shadow-sm"
               : "text-slate-500 hover:text-slate-800"
@@ -134,7 +134,7 @@ function FlagPills({ label, active, onChange }) {
           aria-pressed={!active}
           aria-label={`${label}: No`}
           onClick={() => onChange(0)}
-          className={`inline-flex min-h-8 min-w-11 items-center justify-center rounded-md px-3 py-1.5 text-[10px] font-bold ${
+          className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 py-1.5 text-[10px] font-bold sm:min-h-8 ${
             !active
               ? "bg-white text-slate-900 shadow-sm"
               : "text-slate-500 hover:text-slate-800"
@@ -409,7 +409,6 @@ export default function ProfileEditorCard({
           type="button"
           onClick={onSubmit}
           disabled={submitDisabled}
-          aria-label={submitLabel ?? defaultSubmitLabel}
           className="btn-primary w-full py-3.5 text-sm"
         >
           {submitLabel ?? defaultSubmitLabel}

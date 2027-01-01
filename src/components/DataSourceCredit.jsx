@@ -14,7 +14,7 @@ export default function DataSourceCredit({
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Source: admission statistics blog (opens in a new tab)"
-        className={`font-bold underline underline-offset-4 transition ${linkClassName}`}
+        className={`-mx-1 inline-flex min-h-6 items-center rounded px-1 font-bold underline underline-offset-4 transition ${linkClassName}`}
       >
         Source
       </a>

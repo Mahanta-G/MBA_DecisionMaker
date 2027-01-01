@@ -355,7 +355,7 @@ export default function PhoneUpiPay({
                   type="button"
                   aria-pressed={selected}
                   onClick={() => onSelectUpiId?.(account.id)}
-                  className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left transition active:scale-[0.99]"
+                  className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 text-left transition active:scale-[0.99]"
                 >
                   <span className="min-w-0">
                     <span className="block truncate text-[11px] font-bold">
@@ -384,7 +384,7 @@ export default function PhoneUpiPay({
                       : `Copy ${account.id} to clipboard`
                   }
                   title={copied ? "Copied!" : `Copy ${account.id}`}
-                  className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border transition active:scale-95 ${
+                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg border transition active:scale-95 ${
                     copied
                       ? "border-emerald-300/60 bg-emerald-400/20 text-emerald-100"
                       : "border-white/15 bg-white/10 text-white hover:bg-white/15"
@@ -405,7 +405,7 @@ export default function PhoneUpiPay({
           {UPI_APPS.map((app) => {
             const launchScheme = getLaunchScheme(app, isIOS);
             const appButtonClass =
-              "flex items-center justify-center rounded-xl border border-white/15 bg-white/10 px-2.5 py-2.5 text-center text-[11px] font-bold text-white transition hover:bg-white/15 active:scale-[0.98]";
+              "flex min-h-11 items-center justify-center rounded-xl border border-white/15 bg-white/10 px-2.5 py-2.5 text-center text-[11px] font-bold text-white transition hover:bg-white/15 active:scale-[0.98]";
             if (!launchScheme) {
               return (
                 <button

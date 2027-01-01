@@ -28,10 +28,12 @@ export default function MilestoneProgressBar({ totalUsers = 0 }) {
             aria-valuenow={Math.round(tier.progress)}
           >
             <div
-              className={`h-full rounded-full transition-all ${
+              className={`h-full w-full origin-left rounded-full transition-transform ${
                 tier.unlocked ? "bg-emerald-500" : "bg-indigo-500"
               }`}
-              style={{ width: `${tier.progress}%` }}
+              style={{
+                transform: `scaleX(${Math.max(0, Math.min(100, tier.progress)) / 100})`,
+              }}
             />
           </div>
         </div>

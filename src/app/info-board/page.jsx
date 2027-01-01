@@ -13,7 +13,11 @@ import {
 } from "@/components/ui";
 import { displayText } from "@/utils/format";
 import { RANKING_ANNOUNCEMENT, buildCommunityMessages } from "@/utils/rankings";
-import { INPUT_LIMITS, validateMaxLength } from "@/utils/validation";
+import {
+  INPUT_LIMITS,
+  validateMaxLength,
+  validateOptionalHttpUrl,
+} from "@/utils/validation";
 import MilestoneSection from "@/components/MilestoneSection";
 import HelpGuideDialog from "@/components/HelpGuideDialog";
 import { MessageLeaderboard } from "@/components/RankingTables";
@@ -344,7 +348,13 @@ export default function InfoBoard() {
       const target =
         document.getElementById("submit-note-panel") ??
         document.getElementById("submit-data");
-      target?.scrollIntoView({ behavior: "smooth", block: "start" });
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      target?.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start",
+      });
     }, 120);
   };
 
@@ -370,6 +380,14 @@ export default function InfoBoard() {
       setSubmissionStatus({
         tone: "warning",
         message: "Please sign in before submitting community data.",
+      });
+      return;
+    }
+    if (user.isTestUser) {
+      setSubmissionStatus({
+        tone: "warning",
+        message:
+          "Community posts need a real account. The local demo account can browse but cannot submit.",
       });
       return;
     }
@@ -401,6 +419,11 @@ export default function InfoBoard() {
         return;
       }
     }
+    const sourceError = validateOptionalHttpUrl("Source link", form.source);
+    if (sourceError) {
+      setSubmissionStatus({ tone: "warning", message: sourceError });
+      return;
+    }
 
     const selectedInstitute = isOtherCollege
       ? null
@@ -409,8 +432,6 @@ export default function InfoBoard() {
         );
 
     const payload = {
-      user_id: user.id,
-      username: username || null,
       display_name: toTextOrNull(form.display_name),
       institute_id: selectedInstitute?.institute_id ?? null,
       institute_name: isOtherCollege
@@ -449,8 +470,6 @@ export default function InfoBoard() {
       interview_questions: toTextOrNull(form.interview_questions),
       notes: toTextOrNull(form.notes),
       source: toTextOrNull(form.source),
-      status: "pending",
-      review_flag: false,
     };
 
     const hasData = DATA_FIELDS.some((field) => isPresent(payload[field]));
@@ -465,10 +484,27 @@ export default function InfoBoard() {
 
     setSubmitting(true);
     try {
-      const { error } = await supabase
-        .from("community_submissions")
-        .insert(payload);
-      if (error) throw error;
+      const response = await fetch("/api/community/submissions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+      let result = null;
+      try {
+        result = await response.json();
+      } catch {
+        result = null;
+      }
+      if (!response.ok) {
+        const error = new Error(
+          result?.message || "The submission could not be saved. Please try again.",
+        );
+        error.userMessage = result?.message ?? "";
+        throw error;
+      }
 
       setSubmissionStatus({
         tone: "success",
@@ -480,7 +516,9 @@ export default function InfoBoard() {
       console.error("Submission could not be saved:", submitError?.message);
       setSubmissionStatus({
         tone: "error",
-        message: "The submission could not be saved. Please try again.",
+        message:
+          submitError?.userMessage ||
+          "The submission could not be saved. Please try again.",
       });
     } finally {
       setSubmitting(false);
@@ -503,6 +541,14 @@ export default function InfoBoard() {
       setMessageStatus({
         tone: "warning",
         message: "Please sign in before sending a community message.",
+      });
+      return;
+    }
+    if (user.isTestUser) {
+      setMessageStatus({
+        tone: "warning",
+        message:
+          "Community posts need a real account. The local demo account can browse but cannot submit.",
       });
       return;
     }
@@ -536,14 +582,30 @@ export default function InfoBoard() {
 
     setMessageSubmitting(true);
     try {
-      const { error } = await supabase.from("community_messages").insert({
-        user_id: user.id,
-        username: username || "Aspirant",
-        display_name: toTextOrNull(messageForm.display_name),
-        message,
-        show_on_website: false,
+      const response = await fetch("/api/community/messages", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          display_name: toTextOrNull(messageForm.display_name),
+          message,
+        }),
       });
-      if (error) throw error;
+      let result = null;
+      try {
+        result = await response.json();
+      } catch {
+        result = null;
+      }
+      if (!response.ok) {
+        const error = new Error(
+          result?.message || "Your note could not be saved. Please try again.",
+        );
+        error.userMessage = result?.message ?? "";
+        throw error;
+      }
 
       setMessageStatus({
         tone: "success",
@@ -555,7 +617,8 @@ export default function InfoBoard() {
       console.error("Message could not be saved:", submitError?.message);
       setMessageStatus({
         tone: "error",
-        message: "Your note could not be saved. Please try again.",
+        message:
+          submitError?.userMessage || "Your note could not be saved. Please try again.",
       });
     } finally {
       setMessageSubmitting(false);
@@ -587,7 +650,7 @@ export default function InfoBoard() {
               aria-selected={activeTab === tab.id}
               aria-controls={`community-panel-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
-              className={`shrink-0 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
+              className={`min-h-11 shrink-0 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
                 activeTab === tab.id
                   ? "bg-slate-900 text-white shadow-sm"
                   : "border border-slate-200 bg-white text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
