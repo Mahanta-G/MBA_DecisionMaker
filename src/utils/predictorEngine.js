@@ -15,6 +15,7 @@ const COMPONENT_LABELS = {
   "12th": "Class 12",
   grad: "Graduation",
   pgProf: "PG & professional",
+  prePi: "Pre-PI composite",
   workEx: "Work experience",
   gdpi: "GD/PI",
 };
@@ -793,6 +794,9 @@ const componentWeights = (weightRow) => {
   if (weightValue(weightRow, "work_ex_weight") > 0) {
     weights.workEx = weightValue(weightRow, "work_ex_weight");
   }
+  if (weightValue(weightRow, "pre_pi_composite") > 0) {
+    weights.prePi = weightValue(weightRow, "pre_pi_composite");
+  }
   if (weightValue(weightRow, "gdpi_weight") > 0) {
     weights.gdpi = weightValue(weightRow, "gdpi_weight");
   }
@@ -851,6 +855,7 @@ const scoreComponents = ({
   evaluation,
   catOption,
   gdpiScore = 0,
+  prePiScore = 0,
 }) => {
   const weights = componentWeights(weightRow);
   const usePercentiles =
@@ -888,6 +893,9 @@ const scoreComponents = ({
   }
   if (weights.pgProf) {
     components.pgProf = pgProfessionalScore(profile);
+  }
+  if (weights.prePi) {
+    components.prePi = clamp(prePiScore, 0, 100);
   }
   if (weights.gdpi) {
     components.gdpi = clamp(gdpiScore, 0, 100);
@@ -1309,8 +1317,26 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
     "diversityPoints",
     "diversity_points",
   );
-  const piDiversity = collectDiversity(profile, diversityRows, instituteId, "pi");
-  const csDiversity = collectDiversity(profile, diversityRows, instituteId, "cs");
+  const piDiversityRaw = collectDiversity(
+    profile,
+    diversityRows,
+    instituteId,
+    "pi",
+  );
+  const csDiversityRaw = collectDiversity(
+    profile,
+    diversityRows,
+    instituteId,
+    "cs",
+  );
+  const piDiversity =
+    weightValue(piWeight, "diversity_weight") > 0
+      ? piDiversityRaw
+      : { ...piDiversityRaw, bonus: 0, breakdown: [] };
+  const csDiversity =
+    weightValue(csWeight, "diversity_weight") > 0
+      ? csDiversityRaw
+      : { ...csDiversityRaw, bonus: 0, breakdown: [] };
 
   // `cat_option_pi` / `cat_option_final` are authoritative. If a source row is
   // blank, fall back to the call-cutoff type for PI and scaled marks for CS.
@@ -1330,18 +1356,18 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
     evaluation: "pi",
     catOption: piCatOption,
   });
+  const calculatedPiScore = Math.max(
+    0,
+    piCalculation.score + piDiversity.bonus * piCalculation.factor,
+  );
   const csCalculation = scoreComponents({
     profile,
     weightRow: csWeight,
     slabs,
     evaluation: "cs",
     catOption: csCatOption,
+    prePiScore: calculatedPiScore,
   });
-
-  const calculatedPiScore = Math.max(
-    0,
-    piCalculation.score + piDiversity.bonus * piCalculation.factor,
-  );
   const calculatedCsScore = Math.max(
     0,
     csCalculation.score + csDiversity.bonus * csCalculation.factor,
