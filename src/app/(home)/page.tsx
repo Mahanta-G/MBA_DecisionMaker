@@ -627,13 +627,13 @@ export default function Home() {
           </div>
 
           <div className="surface-dark rounded-2xl p-6 sm:p-7">
-            <div className="flex items-center gap-3.5">
-              <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-white/[0.06]">
+            <div className="flex items-center gap-3">
+              <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-white/[0.06]">
                 <Image
                   src="/Gaurab.jpg"
                   alt="Gaurab Mahanta, builder of CAT Helper"
                   fill
-                  sizes="80px"
+                  sizes="48px"
                   className="object-cover object-[48%_20%]"
                 />
               </div>
