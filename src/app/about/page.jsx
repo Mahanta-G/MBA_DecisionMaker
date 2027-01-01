@@ -1,8 +1,10 @@
+import Image from "next/image";
 import Link from "next/link";
 import { PageHeader, Card, StatusPill } from "@/components/ui";
 import DonationSection from "@/components/DonationSection";
 import AboutAccountCard from "@/components/AboutAccountCard";
 import DataSourceCredit from "@/components/DataSourceCredit";
+import ConnectWithMe from "@/components/ConnectWithMe";
 import {
   ChartIcon,
   CompassIcon,
@@ -107,17 +109,24 @@ export default function About() {
                 linkClassName="text-rose-200 hover:text-white"
               />
               <div className="mt-auto pt-8">
-                <div className="flex items-center gap-3 border-t border-white/10 pt-5">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.06] text-sm font-black text-white">
-                    G
-                  </span>
-                  <div>
-                    <p className="text-xs font-bold text-white">
+                <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04]">
+                  <div className="relative aspect-[5/4] w-full">
+                    <Image
+                      src="/Gaurab.jpg"
+                      alt="Gaurab Mahanta, builder of CAT Helper"
+                      fill
+                      sizes="(min-width: 1024px) 420px, 100vw"
+                      className="object-cover object-[48%_18%]"
+                    />
+                  </div>
+                  <div className="p-4 sm:p-5">
+                    <p className="text-sm font-black text-white">
                       Gaurab Mahanta (Kaito)
                     </p>
                     <p className="mt-0.5 text-[11px] text-slate-400">
                       Builder of CAT Helper
                     </p>
+                    <ConnectWithMe className="mt-4" />
                   </div>
                 </div>
               </div>

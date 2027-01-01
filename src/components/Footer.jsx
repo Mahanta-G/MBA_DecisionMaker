@@ -1,7 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useSiteStats } from "@/components/SiteStatsProvider";
+import ConnectWithMe from "@/components/ConnectWithMe";
 import { formatCount } from "@/utils/milestones";
 import { ArrowUpIcon } from "@/components/icons";
 
@@ -11,6 +13,34 @@ export default function Footer() {
 
   return (
     <footer className="app-footer mt-auto border-t border-slate-200/80 bg-white/85">
+      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 px-4 py-3 text-center sm:flex-row sm:text-left">
+          <div className="flex items-center gap-3">
+            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+              <Image
+                src="/Gaurab.jpg"
+                alt="Gaurab Mahanta, builder of CAT Helper"
+                fill
+                sizes="44px"
+                className="object-cover object-[48%_20%]"
+              />
+            </div>
+            <div>
+              <p className="text-xs font-bold text-slate-800">
+                Gaurab Mahanta (Kaito)
+              </p>
+              <p className="mt-0.5 text-[10px] text-slate-500">
+                Builder of CAT Helper
+              </p>
+            </div>
+          </div>
+          <ConnectWithMe
+            tone="light"
+            compact
+            className="sm:ml-auto sm:justify-end"
+          />
+        </div>
+      </div>
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 pb-24 pt-6 text-center text-[11px] text-slate-500 sm:px-6 lg:flex-row lg:px-8 lg:text-left">
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
           <p className="font-semibold text-slate-600">

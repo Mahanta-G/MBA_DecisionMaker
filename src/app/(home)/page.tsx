@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
@@ -30,6 +31,7 @@ import ProfileSummaryCard, {
 import MethodologyNotice from "@/components/MethodologyNotice";
 import TargetCutoffNotice from "@/components/TargetCutoffNotice";
 import WhatIfPanel from "@/components/WhatIfPanel";
+import ConnectWithMe from "@/components/ConnectWithMe";
 import DataSourceCredit from "@/components/DataSourceCredit";
 import { TargetFlagPill } from "@/components/TargetCatCell";
 import {
@@ -625,7 +627,27 @@ export default function Home() {
           </div>
 
           <div className="surface-dark rounded-2xl p-6 sm:p-7">
-            <h2 className="text-lg font-black tracking-[-0.02em]">
+            <div className="flex items-center gap-3.5">
+              <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-white/[0.06]">
+                <Image
+                  src="/Gaurab.jpg"
+                  alt="Gaurab Mahanta, builder of CAT Helper"
+                  fill
+                  sizes="80px"
+                  className="object-cover object-[48%_20%]"
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-black text-white">
+                  Gaurab Mahanta (Kaito)
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-400">
+                  Builder of CAT Helper
+                </p>
+              </div>
+            </div>
+            <ConnectWithMe className="mt-4" />
+            <h2 className="mt-5 text-lg font-black tracking-[-0.02em]">
               Why I built CAT Helper
             </h2>
             <p className="mt-3 text-sm leading-6 text-slate-200">
