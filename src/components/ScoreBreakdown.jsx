@@ -11,7 +11,7 @@ import MethodologyNotice from "@/components/MethodologyNotice";
 import {
   formatNumber,
   formatPercent,
-  piCallLabel,
+  currentScoreLabel,
   piCallScore,
   toFiniteNumber,
 } from "@/utils/format";
@@ -354,7 +354,7 @@ export default function ScoreBreakdown({ result }) {
                 {formatNumber(piCallScore(result), 2)}
               </p>
               <p className="text-[11px] text-slate-500">
-                {piCallLabel(result)}
+                {currentScoreLabel(result)}
               </p>
               <p className="text-[11px] text-slate-500">
                 Cutoff {formatNumber(result.targetPiCutoff, 2)}

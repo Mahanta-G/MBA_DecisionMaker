@@ -57,7 +57,7 @@ import {
   formatLpa,
   formatNumber,
   formatPercent,
-  piCallLabel,
+  currentScoreLabel,
   piCallScore,
   toFiniteNumber,
 } from "@/utils/format";
@@ -863,7 +863,7 @@ export default function CollegePrediction() {
       render: (item) => (
         <>
           <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            {piCallLabel(item)}
+            {currentScoreLabel(item)}
           </p>
           <p className="font-bold text-slate-800">
             {formatNumber(piCallScore(item), 1)}

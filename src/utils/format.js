@@ -64,6 +64,12 @@ export function piCallLabel(result) {
   return result?.targetPiCutoffType === "percentile" ? "CAT percentile" : "CAT score";
 }
 
+export function currentScoreLabel(result) {
+  return result?.targetPiCutoffType === "percentile"
+    ? "Current percentile"
+    : "Current score";
+}
+
 export function piCallScore(result) {
   return result?.targetPiCutoffType === "percentile"
     ? result?.piScoreForCutoff
