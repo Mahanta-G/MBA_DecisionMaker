@@ -33,6 +33,7 @@ export default function ConnectWithMe({
   tone = "dark",
   className = "",
   compact = false,
+  inlineOnDesktop = false,
 }) {
   const isDark = tone !== "light";
   const label = (
@@ -89,9 +90,19 @@ export default function ConnectWithMe({
   }
 
   return (
-    <div className={className}>
+    <div
+      className={`${
+        inlineOnDesktop ? "flex flex-col lg:flex-row lg:items-center lg:gap-4" : ""
+      } ${className}`}
+    >
       {label}
-      <div className="mt-2.5 grid grid-cols-2 gap-2">{links}</div>
+      <div
+        className={`mt-2.5 grid grid-cols-2 gap-2 ${
+          inlineOnDesktop ? "lg:mt-0 lg:flex lg:flex-wrap lg:items-center lg:gap-2" : ""
+        }`}
+      >
+        {links}
+      </div>
     </div>
   );
 }

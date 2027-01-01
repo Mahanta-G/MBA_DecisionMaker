@@ -585,111 +585,122 @@ export default function Home() {
   return (
     <main className="min-h-[calc(100dvh-4rem)] pb-28 lg:pb-10">
       <section className="landing-hero relative overflow-hidden border-b border-slate-200/80 bg-white">
-        <div className="relative mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[1.35fr_.65fr] lg:items-center lg:px-8 lg:py-16">
-          <div>
+        <div className="relative mx-auto flex max-w-7xl flex-col gap-8 px-4 py-12 sm:px-6 lg:px-8 lg:py-14">
+          <div className="lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:items-center lg:gap-8">
             <h1 className="max-w-3xl text-4xl font-black leading-[0.98] tracking-[-0.04em] text-slate-950 sm:text-5xl lg:text-6xl">
               Know where you stand.
               <span className="block text-[color:var(--accent-warm)]">
                 Decide where to go.
               </span>
             </h1>
-            <p className="mt-5 max-w-[65ch] text-base leading-7 text-slate-600">
-              Check your chances of getting a college call, find the CAT score you need,
-              and compare B-schools that actually fit your profile, all in one free place.
-            </p>
-            <div className="mt-6 flex flex-wrap gap-2">
-              <StatusPill tone="indigo">37 B-schools</StatusPill>
-              <StatusPill tone="emerald">Placement data from 2022</StatusPill>
-              <StatusPill tone="amber">GD/PI difficulty check</StatusPill>
-              <StatusPill>Recent cutoff history</StatusPill>
+            <div className="mt-5 lg:mt-0">
+              <p className="max-w-[65ch] text-base leading-7 text-slate-600">
+                Check your chances of getting a college call, find the CAT score you need,
+                and compare B-schools that actually fit your profile, all in one free place.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-2">
+                <StatusPill tone="indigo">37 B-schools</StatusPill>
+                <StatusPill tone="emerald">Placement data from 2022</StatusPill>
+                <StatusPill tone="amber">GD/PI difficulty check</StatusPill>
+                <StatusPill>Recent cutoff history</StatusPill>
+              </div>
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleCheckMyChances}
+                  className="group btn-primary"
+                  data-cursor-button="true"
+                >
+                  Check my chances
+                  <ArrowDownIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-y-0.5" />
+                </button>
+                <Link
+                  href="/college-comparison"
+                  className="btn-secondary"
+                  data-cursor-button="true"
+                >
+                  Compare colleges
+                </Link>
+              </div>
+              <p className="mt-3 text-xs text-slate-500">
+                Free to use. No sign-up needed to try the calculator.
+              </p>
             </div>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={handleCheckMyChances}
-                className="group btn-primary"
-                data-cursor-button="true"
-              >
-                Check my chances
-                <ArrowDownIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-y-0.5" />
-              </button>
-              <Link
-                href="/college-comparison"
-                className="btn-secondary"
-                data-cursor-button="true"
-              >
-                Compare colleges
-              </Link>
-            </div>
-            <p className="mt-3 text-xs text-slate-500">
-              Free to use. No sign-up needed to try the calculator.
-            </p>
           </div>
 
-          <div className="surface-dark rounded-2xl p-6 sm:p-7">
-            <div className="flex items-center gap-3">
-              <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-white/[0.06]">
-                <Image
-                  src="/Gaurab.jpg"
-                  alt="Gaurab Mahanta, builder of CAT Helper"
-                  fill
-                  sizes="48px"
-                  className="object-cover object-[48%_20%]"
-                />
+          <div className="surface-dark rounded-2xl p-6 sm:p-7 lg:p-8">
+            <div className="lg:flex lg:items-center lg:justify-between lg:gap-8">
+              <div className="flex items-center gap-3">
+                <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-white/[0.06]">
+                  <Image
+                    src="/Gaurab.jpg"
+                    alt="Gaurab Mahanta, builder of CAT Helper"
+                    fill
+                    sizes="48px"
+                    className="object-cover object-[48%_20%]"
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-black text-white">
+                    Gaurab Mahanta (Kaito)
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-slate-400">
+                    Builder of CAT Helper
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-black text-white">
-                  Gaurab Mahanta (Kaito)
-                </p>
-                <p className="mt-0.5 text-[11px] text-slate-400">
-                  Builder of CAT Helper
-                </p>
-              </div>
+              <ConnectWithMe
+                inlineOnDesktop
+                className="mt-4 lg:mt-0"
+              />
             </div>
-            <ConnectWithMe className="mt-4" />
-            <h2 className="mt-5 text-lg font-black tracking-[-0.02em]">
-              Why I built CAT Helper
-            </h2>
-            <p className="mt-3 text-sm leading-6 text-slate-200">
-              Hi, I&apos;m Gaurab, a two-time 94+ percentiler in CAT. Preparing for CAT
-              and getting into a B-school already costs aspirants so much - exam fees,
-              coaching, mock tests, GD/PI and interview preparation, and travel for
-              interviews. On top of that, many online CAT helpers that are actually good
-              sit behind paywalls.
-            </p>
-            <p className="mt-3 text-sm leading-6 text-slate-300">
-              CAT is only the first step. Your school and college marks, work experience,
-              category, and other profile details also matter, and even a very high
-              percentile does not guarantee a call or a seat.
-            </p>
-            <p className="mt-3 text-sm leading-6 text-slate-300">
-              So I built CAT Helper as a free, independent place to check your chances,
-              see what to improve, compare colleges, and plan your GD/PI preparation. I
-              started it on my own using RTI data from previous years, so it is still an
-              early calculator and may not be 100% accurate yet - there may be some
-              discrepancies. With verified data, corrections, and interview experiences
-              from the community, I hope it keeps growing until it becomes one of the
-              best CAT helpers with near-100% accuracy.
-            </p>
-            <p className="mt-3 text-sm leading-6 text-slate-300">
-              I cannot remove the CAT form fee or the cost of travelling to interviews,
-              but if this can cut down what we spend on coaching centres, paid CAT
-              helpers, mock tests, and interview prep - and save aspirants some of their
-              hard-earned money - it will be worth it.
-            </p>
-            <p className="mt-3 text-sm leading-6 text-slate-300">
-              And if the predictor says you are short by some points for an
-              institution, do not take that as a no directly. It is a predictor, not a
-              final decision - take it as how much tougher it may be and how much more
-              hard work it could take.
-            </p>
-            <DataSourceCredit
-              className="mt-3 text-slate-400"
-              linkClassName="text-rose-200 hover:text-white"
-            />
-            <p className="mt-4 text-xs font-semibold text-rose-200">
-              No ads. No selling your data. Built by an aspirant, for aspirants.
-            </p>
+            <div className="mt-5 lg:mt-6 lg:border-t lg:border-white/10 lg:pt-5">
+              <h2 className="text-lg font-black tracking-[-0.02em]">
+                Why I built CAT Helper
+              </h2>
+              <div className="mt-3 space-y-3 text-sm leading-6 text-slate-300 lg:columns-2 lg:gap-8 lg:space-y-0 xl:gap-10">
+                <p className="break-inside-avoid text-slate-200 lg:mb-3">
+                  Hi, I&apos;m Gaurab, a two-time 94+ percentiler in CAT. Preparing for CAT
+                  and getting into a B-school already costs aspirants so much - exam fees,
+                  coaching, mock tests, GD/PI and interview preparation, and travel for
+                  interviews. On top of that, many online CAT helpers that are actually good
+                  sit behind paywalls.
+                </p>
+                <p className="break-inside-avoid lg:mb-3">
+                  CAT is only the first step. Your school and college marks, work experience,
+                  category, and other profile details also matter, and even a very high
+                  percentile does not guarantee a call or a seat.
+                </p>
+                <p className="break-inside-avoid lg:mb-3">
+                  So I built CAT Helper as a free, independent place to check your chances,
+                  see what to improve, compare colleges, and plan your GD/PI preparation. I
+                  started it on my own using RTI data from previous years, so it is still an
+                  early calculator and may not be 100% accurate yet - there may be some
+                  discrepancies. With verified data, corrections, and interview experiences
+                  from the community, I hope it keeps growing until it becomes one of the
+                  best CAT helpers with near-100% accuracy.
+                </p>
+                <p className="break-inside-avoid lg:mb-3">
+                  I cannot remove the CAT form fee or the cost of travelling to interviews,
+                  but if this can cut down what we spend on coaching centres, paid CAT
+                  helpers, mock tests, and interview prep - and save aspirants some of their
+                  hard-earned money - it will be worth it.
+                </p>
+                <p className="break-inside-avoid lg:mb-0">
+                  And if the predictor says you are short by some points for an
+                  institution, do not take that as a no directly. It is a predictor, not a
+                  final decision - take it as how much tougher it may be and how much more
+                  hard work it could take.
+                </p>
+              </div>
+              <DataSourceCredit
+                className="mt-3 text-slate-400 lg:mt-4"
+                linkClassName="text-rose-200 hover:text-white"
+              />
+              <p className="mt-4 text-xs font-semibold text-rose-200">
+                No ads. No selling your data. Built by an aspirant, for aspirants.
+              </p>
+            </div>
           </div>
         </div>
       </section>
