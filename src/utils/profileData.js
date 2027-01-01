@@ -15,6 +15,7 @@ const ACADEMIC_PROFILE_FIELDS = [
   "class_10_percentage",
   "class_12_percentage",
   "graduation_percentage",
+  "masters_percentage",
 ];
 
 const PROFILE_FLAG_FIELDS = [

@@ -104,18 +104,6 @@ export default function WhatIfPanel({
   const overallMarks = toFiniteNumber(simulatedProfile.overall_marks);
   const workEx = toFiniteNumber(simulatedProfile.work_ex_months) ?? 0;
   const graduation = toFiniteNumber(simulatedProfile.graduation_percentage);
-  const workExCurve =
-    workEx < 12 || workEx > 36
-      ? 0
-      : workEx < 15
-        ? 25
-        : workEx < 18
-          ? 50
-          : workEx < 21
-            ? 75
-            : workEx <= 24
-              ? 100
-              : Math.max(0, ((36 - workEx) / 12) * 100);
 
   const updateOverallMarks = (rawValue) => {
     const value = clamp(rawValue, 0, 204);
@@ -269,12 +257,12 @@ export default function WhatIfPanel({
             <div className="mt-3">
               <RangeControl
                 label="Work experience"
-                value={clamp(workEx, 0, 48)}
+                value={clamp(workEx, 0, 60)}
                 display={`${formatNumber(workEx, 0)} mo`}
                 min={0}
-                max={48}
+                max={60}
                 step={1}
-                hint={`Work experience score: ${formatNumber(workExCurve, 0)} out of 100. Many colleges give the most points around 21–24 months, then reduce the score after 36 months.`}
+                hint="Many colleges give the most points around 21–24 months, then reduce the score at higher experience."
                 onChange={(value) => onChange({ work_ex_months: value })}
               />
             </div>
@@ -330,12 +318,12 @@ export default function WhatIfPanel({
               <div className="mt-3">
                 <RangeControl
                   label="Work experience"
-                  value={clamp(workEx, 0, 48)}
+                  value={clamp(workEx, 0, 60)}
                   display={`${formatNumber(workEx, 0)} mo`}
                   min={0}
-                  max={48}
+                  max={60}
                   step={1}
-                  hint={`Work experience score: ${formatNumber(workExCurve, 0)} out of 100. Many colleges give the most points around 21–24 months, then reduce the score after 36 months.`}
+                  hint="Many colleges give the most points around 21–24 months, then reduce the score at higher experience."
                   onChange={(value) => onChange({ work_ex_months: value })}
                 />
               </div>

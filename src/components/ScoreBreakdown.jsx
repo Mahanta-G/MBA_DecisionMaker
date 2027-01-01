@@ -151,7 +151,7 @@ function DiversityCard({ items, total, stage }) {
 }
 
 function BreakdownList({ title, subtitle, items, totalWeight, accent = "indigo" }) {
-  const normalized = totalWeight > 100;
+  const overHundred = totalWeight > 100;
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
@@ -162,10 +162,12 @@ function BreakdownList({ title, subtitle, items, totalWeight, accent = "indigo" 
           {subtitle && <p className="mt-1 text-xs text-slate-400">{subtitle}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <StatusPill tone={normalized ? "amber" : "slate"}>
+          <StatusPill tone="slate">
             Weight {formatNumber(totalWeight, 2)}%
           </StatusPill>
-          {normalized && <StatusPill tone="amber">Scaled to 100%</StatusPill>}
+          {overHundred && (
+            <StatusPill tone="slate">Total above 100% kept as published</StatusPill>
+          )}
         </div>
       </div>
       <div className="space-y-3">
@@ -237,9 +239,7 @@ function BreakdownList({ title, subtitle, items, totalWeight, accent = "indigo" 
                     ? `Contribution ${formatNumber(item.contribution, 2)} pts`
                     : awaitingGdpi
                       ? `${formatNumber(item.maxContribution, 2)} pts max`
-                      : normalized
-                        ? `Original ${formatNumber(item.rawContribution, 2)} pts, scaled to ${formatNumber(item.contribution, 2)} pts`
-                        : `Contribution ${formatNumber(item.contribution, 2)} pts`}
+                      : `Contribution ${formatNumber(item.contribution, 2)} pts`}
                 </span>
               </div>
             </div>
@@ -423,12 +423,7 @@ export default function ScoreBreakdown({ result }) {
           />
 
           <div className="flex flex-wrap gap-2">
-            {piTotal > 100 && (
-              <StatusPill tone="amber">
-                PI weightings above 100% were scaled to 100%
-              </StatusPill>
-            )}
-            {piTotal > 0 && piTotal <= 100 && (
+            {piTotal > 0 && (
               <StatusPill tone="slate">
                 PI weight total {formatNumber(piTotal, 2)}% · kept as published
               </StatusPill>
@@ -634,12 +629,7 @@ export default function ScoreBreakdown({ result }) {
           />
 
           <div className="flex flex-wrap gap-2">
-            {csTotal > 100 && (
-              <StatusPill tone="amber">
-                Final-score weightings above 100% were scaled to 100%
-              </StatusPill>
-            )}
-            {csTotal > 0 && csTotal <= 100 && (
+            {csTotal > 0 && (
               <StatusPill tone="slate">
                 Final-score weight total {formatNumber(csTotal, 2)}% · kept as
                 published

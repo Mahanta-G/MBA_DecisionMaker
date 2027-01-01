@@ -14,6 +14,7 @@ const COMPONENT_LABELS = {
   "10th": "Class 10",
   "12th": "Class 12",
   grad: "Graduation",
+  pgProf: "PG & professional",
   workEx: "Work experience",
   gdpi: "GD/PI",
 };
@@ -312,6 +313,103 @@ const nearestSlab = (levelSlabs, percentage) => {
  * the source of truth. `academic_slabs` provides the achievement ratio only;
  * it never becomes the final max when the stage weightage defines one.
  */
+const getCustomHigherEdGroups = (slabs) => {
+  const groups = { grad4yr: [], grad3yr: [], masters: [] };
+  (Array.isArray(slabs) ? slabs : []).forEach((row) => {
+    const level = normalizeText(row?.level);
+    if (
+      ["grad4yr", "grad4years", "grad4year", "4yr", "4year", "tracka"].includes(
+        level,
+      )
+    ) {
+      groups.grad4yr.push(row);
+    } else if (
+      ["grad3yr", "grad3years", "grad3year", "3yr", "3year", "trackb"].includes(
+        level,
+      )
+    ) {
+      groups.grad3yr.push(row);
+    } else if (
+      ["masters", "master", "postgrad", "mastersdegree"].includes(level)
+    ) {
+      groups.masters.push(row);
+    }
+  });
+  return groups.grad4yr.length || groups.grad3yr.length || groups.masters.length
+    ? groups
+    : null;
+};
+
+const isTrackAHigherEdDegree = (profile) => {
+  const stream = normalizeText(profile?.academic_stream);
+  return (
+    stream.includes("engineering") ||
+    stream === "engg" ||
+    stream.includes("btech") ||
+    stream.includes("bpharm") ||
+    stream.includes("mbbs") ||
+    stream.includes("design") ||
+    stream.includes("architecture")
+  );
+};
+
+const getCustomHigherEducationScore = (
+  profile,
+  slabs,
+  evaluation,
+  authoritativeMaxPoints = 0,
+) => {
+  const groups = getCustomHigherEdGroups(slabs);
+  if (!groups) return null;
+
+  const maxPoints = Math.max(0, number(authoritativeMaxPoints));
+  const pointsKey = `points_awarded_${evaluation}`;
+  const slabPoints = (slab) =>
+    slab ? Math.max(0, number(slab?.[pointsKey])) : 0;
+  const maxSlabPoints = (group) =>
+    group.length
+      ? Math.max(...group.map((row) => Math.max(0, number(row?.[pointsKey]))))
+      : 0;
+  const rawMaxPoints = Math.max(
+    maxSlabPoints(groups.grad4yr),
+    maxSlabPoints(groups.grad3yr) + maxSlabPoints(groups.masters),
+    1,
+  );
+  const graduation = finiteNumber(profile?.graduation_percentage);
+  const trackA = isTrackAHigherEdDegree(profile);
+  let rawPoints = 0;
+
+  if (graduation !== null) {
+    if (trackA) {
+      rawPoints = slabPoints(nearestSlab(groups.grad4yr, graduation));
+    } else {
+      rawPoints = slabPoints(nearestSlab(groups.grad3yr, graduation));
+      if (hasFlag(profile?.has_masters)) {
+        const mastersPercentage = finiteNumber(profile?.masters_percentage);
+        if (mastersPercentage !== null) {
+          rawPoints += slabPoints(nearestSlab(groups.masters, mastersPercentage));
+        }
+      }
+    }
+  }
+
+  const ratio =
+    rawMaxPoints > 0 ? clamp(rawPoints / rawMaxPoints, 0, 1) : 0;
+  const points = maxPoints > 0 ? ratio * maxPoints : 0;
+
+  return {
+    points,
+    score: maxPoints > 0 ? ratio * 100 : 0,
+    ratio,
+    percentage: graduation,
+    maxPoints,
+    slabMaxPoints: rawMaxPoints,
+    slab: null,
+    customHigherEd: true,
+    track: trackA ? "trackA" : "trackB",
+  };
+};
+
 const getAcademicScore = (
   profile,
   slabs,
@@ -319,6 +417,15 @@ const getAcademicScore = (
   evaluation,
   authoritativeMaxPoints = 0,
 ) => {
+  if (level === "grad") {
+    const customHigherEd = getCustomHigherEducationScore(
+      profile,
+      slabs,
+      evaluation,
+      authoritativeMaxPoints,
+    );
+    if (customHigherEd) return customHigherEd;
+  }
   const percentage = academicValue(profile, level);
   const maxPoints = Math.max(0, number(authoritativeMaxPoints));
   const levelSlabs = slabs.filter(
@@ -417,6 +524,31 @@ const workExperienceScore = (months) => {
   if (value < 21) return 75;
   if (value <= 24) return 100;
   return Math.max(0, ((36 - value) / 12) * 100);
+};
+
+const vgsomWorkExperienceScore = (months) => {
+  const value = number(months);
+  if (!Number.isFinite(value) || value < 6 || value >= 60) return 0;
+  if (value <= 24) {
+    return clamp(((value - 6) / (24 - 6)) * 100, 0, 100);
+  }
+  return clamp((1 - (value - 24) / (60 - 24)) * 100, 0, 100);
+};
+
+const pgProfessionalScore = (profile) => {
+  const stream = normalizeText(profile?.academic_stream);
+  const hasEngineeringMasters =
+    hasFlag(profile?.has_masters) &&
+    (stream.includes("engineering") ||
+      stream === "engg" ||
+      stream.includes("btech") ||
+      stream.includes("bpharm"));
+  const qualification = normalizeText(profile?.professional_qualification);
+  const hasProfessionalPoint =
+    hasFlag(profile?.has_prof_qualification) ||
+    ["ca", "cs", "cma", "icwa", "cfa", "frm"].includes(qualification);
+  const earned = Number(hasEngineeringMasters) + Number(hasProfessionalPoint);
+  return clamp((earned / 2) * 100, 0, 100);
 };
 
 const hasProfessionalQualification = (profile) => {
@@ -540,6 +672,22 @@ function getAcademicLevelWeights(weightRow) {
   return levelWeights;
 }
 
+function getExtraAcademicWeight(weightRow) {
+  const profileWeight = weightValue(weightRow, "acad_profile_weight");
+  const levelWeights = getAcademicLevelWeights(weightRow);
+  const levelTotal = Object.values(levelWeights).reduce(
+    (total, weight) => total + weight,
+    0,
+  );
+  const hasExplicitLevels =
+    weightValue(weightRow, "class_10_weight") > 0 ||
+    weightValue(weightRow, "class_12_weight") > 0 ||
+    weightValue(weightRow, "grad_weight") > 0;
+  if (!hasExplicitLevels) return 0;
+  const extra = profileWeight - levelTotal;
+  return extra > 0.000001 ? extra : 0;
+}
+
 const componentWeights = (weightRow) => {
   const weights = {};
   const catWeight = weightValue(weightRow, "cat_score_weight");
@@ -567,6 +715,10 @@ const componentWeights = (weightRow) => {
   Object.entries(levelWeights).forEach(([level, weight]) => {
     if (weight > 0) weights[level] = weight;
   });
+  const extraAcademicWeight = getExtraAcademicWeight(weightRow);
+  if (extraAcademicWeight > 0) {
+    weights.pgProf = extraAcademicWeight;
+  }
 
   if (weightValue(weightRow, "work_ex_weight") > 0) {
     weights.workEx = weightValue(weightRow, "work_ex_weight");
@@ -660,7 +812,12 @@ const scoreComponents = ({
     points[level] = academic.points;
   });
   if (weights.workEx) {
-    components.workEx = workExperienceScore(profile?.work_ex_months);
+    components.workEx = getCustomHigherEdGroups(slabs)
+      ? vgsomWorkExperienceScore(profile?.work_ex_months)
+      : workExperienceScore(profile?.work_ex_months);
+  }
+  if (weights.pgProf) {
+    components.pgProf = pgProfessionalScore(profile);
   }
   if (weights.gdpi) {
     components.gdpi = clamp(gdpiScore, 0, 100);
@@ -678,15 +835,14 @@ const scoreComponents = ({
     },
     0,
   );
-  const factor = totalWeight > 100 ? 100 / totalWeight : 1;
 
   return {
-    // Weighted non-diversity points, already scaled only when the raw weight
-    // pool exceeds 100. Diversity bonus points are added by the caller.
-    score: weightedPoints * factor,
+    // Total weights are used exactly as published. Do not rescale totals
+    // above 100 (for example, a 110-point or 42-point composite).
+    score: weightedPoints,
     weightedPoints,
-    factor,
-    normalized: totalWeight > 100,
+    factor: 1,
+    normalized: false,
     components,
     points,
     weights,
@@ -1463,6 +1619,19 @@ const buildTargetProfileBreakdown = (calculation, diversity, factor) => {
       label: "Work experience",
       points: rawPoints * factor,
       maxPoints: workWeight * factor,
+      rawPoints,
+    });
+  }
+
+  const pgProfWeight = number(calculation?.weights?.pgProf);
+  if (pgProfWeight > 0) {
+    const rawPoints =
+      (number(calculation?.components?.pgProf) / 100) * pgProfWeight;
+    items.push({
+      key: "pgProf",
+      label: COMPONENT_LABELS.pgProf,
+      points: rawPoints * factor,
+      maxPoints: pgProfWeight * factor,
       rawPoints,
     });
   }

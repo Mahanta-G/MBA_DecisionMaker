@@ -23,6 +23,7 @@ const NUMERIC_FIELDS = [
   "class_10_percentage",
   "class_12_percentage",
   "graduation_percentage",
+  "masters_percentage",
   "work_ex_months",
 ];
 const DIVERSITY_FIELDS = [
@@ -47,6 +48,7 @@ const USER_PROFILE_COLUMNS = [
   "class_10_percentage",
   "class_12_percentage",
   "graduation_percentage",
+  "masters_percentage",
   "gender",
   "academic_stream",
   "professional_qualification",
@@ -73,6 +75,7 @@ export const EMPTY_PROFILE = {
   class_10_percentage: null,
   class_12_percentage: null,
   graduation_percentage: null,
+  masters_percentage: null,
   gender: "Male",
   academic_stream: "Engineering",
   professional_qualification: "None",
@@ -309,6 +312,11 @@ async function upsertUserProfileForUser(userId, profile) {
     ) {
       delete payload.email;
       delete payload.full_name;
+    } else if (
+      "masters_percentage" in payload &&
+      isMissingProfileColumnError(error, ["masters_percentage"])
+    ) {
+      delete payload.masters_percentage;
     } else {
       break;
     }
@@ -343,6 +351,11 @@ export async function updateUserProfileFields(userId, fields = {}) {
     ) {
       delete payload.email;
       delete payload.full_name;
+    } else if (
+      "masters_percentage" in payload &&
+      isMissingProfileColumnError(error, ["masters_percentage"])
+    ) {
+      delete payload.masters_percentage;
     } else {
       break;
     }

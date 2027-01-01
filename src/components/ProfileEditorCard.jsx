@@ -239,6 +239,7 @@ export default function ProfileEditorCard({
                 "CFA",
                 "CS",
                 "ICWA",
+                "FRM",
                 "Professional Certificate",
                 "Other",
               ]}
@@ -320,6 +321,17 @@ export default function ProfileEditorCard({
               />
             ))}
           </div>
+          {profile.has_masters === 1 && (
+            <div className="mt-3">
+              <InputField
+                field="masters_percentage"
+                label="Master's %"
+                ariaLabel="Enter Master's Percentage"
+                value={profile.masters_percentage}
+                onChange={(value) => updateNumber("masters_percentage", value)}
+              />
+            </div>
+          )}
         </section>
 
         <section>
