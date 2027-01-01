@@ -174,6 +174,10 @@ function BreakdownList({ title, subtitle, items, totalWeight, accent = "indigo" 
           const awaitingGdpi = item.key === "gdpi" && item.value === 0;
           const isDiversity = item.isDiversity === true;
           const diversityEmpty = isDiversity && item.value === 0;
+          const applicationRating =
+            item.key === "appRating" && item.applicationRating
+              ? item.applicationRating
+              : null;
           const progressValue = isDiversity
             ? item.weight > 0
               ? Math.min(100, (item.value / item.weight) * 100)
@@ -226,7 +230,15 @@ function BreakdownList({ title, subtitle, items, totalWeight, accent = "indigo" 
                       : `Raw bonus ${formatNumber(item.rawContribution, 2)} pts`
                     : awaitingGdpi
                       ? "Maximum GD/PI contribution"
-                      : `Sub-score ${formatNumber(item.value, 1)}/100`}
+                      : applicationRating
+                        ? `Raw AR ${formatNumber(
+                            applicationRating.rawPoints,
+                            2,
+                          )} / ${formatNumber(
+                            applicationRating.rawMaxPoints,
+                            2,
+                          )} pts`
+                        : `Sub-score ${formatNumber(item.value, 1)}/100`}
                 </span>
                 <span>
                   {isDiversity
@@ -236,6 +248,35 @@ function BreakdownList({ title, subtitle, items, totalWeight, accent = "indigo" 
                       : `Contribution ${formatNumber(item.contribution, 2)} pts`}
                 </span>
               </div>
+              {applicationRating?.details?.length > 0 && (
+                <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                  {applicationRating.details.map((detail) => (
+                    <div
+                      key={detail.key}
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-2"
+                    >
+                      <p className="text-[9px] font-bold uppercase tracking-[0.1em] text-slate-400">
+                        {detail.label}
+                      </p>
+                      <p className="mt-0.5 text-[11px] font-bold tabular-nums text-slate-700">
+                        {formatNumber(detail.rawPoints, 1)} /{" "}
+                        {formatNumber(detail.maxRawPoints, 1)} pts
+                      </p>
+                      {detail.key === "workEx" &&
+                        detail.months !== null &&
+                        detail.months !== undefined && (
+                          <p className="mt-0.5 text-[9px] font-semibold text-slate-400">
+                            {formatNumber(
+                              detail.months,
+                              Number.isInteger(Number(detail.months)) ? 0 : 1,
+                            )}{" "}
+                            months
+                          </p>
+                        )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           );
         })}

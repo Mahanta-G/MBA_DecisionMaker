@@ -14,6 +14,7 @@ const COMPONENT_LABELS = {
   "10th": "Class 10",
   "12th": "Class 12",
   grad: "Graduation",
+  appRating: "Application rating",
   pgProf: "PG & professional",
   prePi: "Pre-PI composite",
   workEx: "Work experience",
@@ -606,6 +607,138 @@ const vgsomWorkExperienceScore = (months) => {
   return clamp((1 - (value - 24) / (60 - 24)) * 100, 0, 100);
 };
 
+const WORK_EXPERIENCE_LEVELS = new Set([
+  "workex",
+  "workexp",
+  "workexperience",
+  "experience",
+  "we",
+]);
+
+const isWorkExperienceSlab = (row) =>
+  WORK_EXPERIENCE_LEVELS.has(normalizeText(row?.level));
+
+const getWorkExperienceApplicationRating = (profile, slabs, evaluation) => {
+  const pointsKey = `points_awarded_${evaluation}`;
+  const workSlabs = (Array.isArray(slabs) ? slabs : [])
+    .filter(isWorkExperienceSlab)
+    .sort(
+      (left, right) =>
+        number(left?.min_percentage) - number(right?.min_percentage),
+    );
+  const maxPoints = workSlabs.length
+    ? Math.max(
+        ...workSlabs.map((row) => Math.max(0, number(row?.[pointsKey]))),
+      )
+    : 0;
+  const months = finiteNumber(profile?.work_ex_months);
+  if (!workSlabs.length || months === null || months < 0) {
+    return { points: 0, maxPoints, months, slab: null };
+  }
+
+  // Work-experience bands are [min, max): 12 months starts the 12-18 band.
+  const matched = workSlabs.find((row) => {
+    const first = number(row?.min_percentage);
+    const second = number(row?.max_percentage, first);
+    const low = Math.min(first, second);
+    const high = Math.max(first, second);
+    return months >= low && months < high;
+  });
+  const points = matched ? Math.max(0, number(matched[pointsKey])) : 0;
+
+  return {
+    points,
+    maxPoints,
+    months,
+    slab: matched
+      ? {
+          min_percentage: number(matched.min_percentage),
+          max_percentage: number(
+            matched.max_percentage,
+            number(matched.min_percentage),
+          ),
+          point_type: matched.point_type ?? "absolute",
+          points_awarded_pi: number(matched.points_awarded_pi),
+          points_awarded_cs: number(matched.points_awarded_cs),
+        }
+      : null,
+  };
+};
+
+/**
+ * Raw Application Rating Score (ARS): Class 10 + Class 12 + Graduation +
+ * work experience. For IIM Shillong the raw maximum is 44 (10 + 10 + 10 + 14),
+ * which is then normalised to the configured application rating weight.
+ */
+const getApplicationRatingScore = (profile, slabs, evaluation, weight = 0) => {
+  const maxWeight = Math.max(0, number(weight));
+  const allSlabs = Array.isArray(slabs) ? slabs : [];
+  const ratingSlabs = allSlabs.filter(
+    (row) => normalizeLevel(row?.level) !== null || isWorkExperienceSlab(row),
+  );
+  const details = [];
+  let rawPoints = 0;
+  let rawMaxPoints = 0;
+
+  LEVELS.forEach((level) => {
+    const levelSlabs = ratingSlabs.filter(
+      (row) => normalizeLevel(row?.level) === level,
+    );
+    const maxRawPoints = levelSlabs.length
+      ? Math.max(
+          ...levelSlabs.map((row) =>
+            Math.max(0, number(row?.[`points_awarded_${evaluation}`])),
+          ),
+        )
+      : 0;
+    rawMaxPoints += maxRawPoints;
+    const academic = getAcademicScore(
+      profile,
+      ratingSlabs,
+      level,
+      evaluation,
+      maxRawPoints,
+    );
+    const earned = Math.max(0, number(academic.points));
+    rawPoints += earned;
+    details.push({
+      key: level,
+      label: LEVEL_LABELS[level],
+      rawPoints: earned,
+      maxRawPoints,
+      percentage: academic.percentage,
+    });
+  });
+
+  const workEx = getWorkExperienceApplicationRating(
+    profile,
+    ratingSlabs,
+    evaluation,
+  );
+  rawMaxPoints += workEx.maxPoints;
+  rawPoints += workEx.points;
+  details.push({
+    key: "workEx",
+    label: "Work experience",
+    rawPoints: workEx.points,
+    maxRawPoints: workEx.maxPoints,
+    months: workEx.months,
+  });
+
+  const ratio =
+    rawMaxPoints > 0 ? clamp(rawPoints / rawMaxPoints, 0, 1) : 0;
+
+  return {
+    points: ratio * maxWeight,
+    score: ratio * 100,
+    ratio,
+    rawPoints,
+    rawMaxPoints,
+    maxPoints: maxWeight,
+    details,
+  };
+};
+
 const pgProfessionalScore = (profile) => {
   const stream = normalizeText(profile?.academic_stream);
   const hasEngineeringMasters =
@@ -782,17 +915,25 @@ const componentWeights = (weightRow) => {
     weights.cat = catWeight;
   }
 
-  const levelWeights = getAcademicLevelWeights(weightRow);
-  Object.entries(levelWeights).forEach(([level, weight]) => {
-    if (weight > 0) weights[level] = weight;
-  });
-  const extraAcademicWeight = getExtraAcademicWeight(weightRow);
-  if (extraAcademicWeight > 0) {
-    weights.pgProf = extraAcademicWeight;
-  }
+  const applicationRatingWeight = weightValue(
+    weightRow,
+    "application_rating_weight",
+  );
+  if (applicationRatingWeight > 0) {
+    weights.appRating = applicationRatingWeight;
+  } else {
+    const levelWeights = getAcademicLevelWeights(weightRow);
+    Object.entries(levelWeights).forEach(([level, weight]) => {
+      if (weight > 0) weights[level] = weight;
+    });
+    const extraAcademicWeight = getExtraAcademicWeight(weightRow);
+    if (extraAcademicWeight > 0) {
+      weights.pgProf = extraAcademicWeight;
+    }
 
-  if (weightValue(weightRow, "work_ex_weight") > 0) {
-    weights.workEx = weightValue(weightRow, "work_ex_weight");
+    if (weightValue(weightRow, "work_ex_weight") > 0) {
+      weights.workEx = weightValue(weightRow, "work_ex_weight");
+    }
   }
   if (weightValue(weightRow, "pre_pi_composite") > 0) {
     weights.prePi = weightValue(weightRow, "pre_pi_composite");
@@ -827,6 +968,8 @@ const buildBreakdown = (calculation, diversityBonus = 0, diversityWeight = 0) =>
         maxContribution: weight * factor,
         factor,
         normalized: factor < 1,
+        applicationRating:
+          key === "appRating" ? calculation.applicationRating ?? null : undefined,
       };
     });
 
@@ -862,6 +1005,7 @@ const scoreComponents = ({
     String(catOption ?? "").toLowerCase() === "percentile";
   const components = {};
   const points = {};
+  let applicationRating = null;
 
   if (weights.cat) {
     components.cat = usePercentiles
@@ -886,6 +1030,16 @@ const scoreComponents = ({
     components[level] = academic.score;
     points[level] = academic.points;
   });
+  if (weights.appRating) {
+    applicationRating = getApplicationRatingScore(
+      profile,
+      slabs,
+      evaluation,
+      weights.appRating,
+    );
+    components.appRating = applicationRating.score;
+    points.appRating = applicationRating.points;
+  }
   if (weights.workEx) {
     components.workEx = getCustomHigherEdGroups(slabs)
       ? vgsomWorkExperienceScore(profile?.work_ex_months)
@@ -924,6 +1078,7 @@ const scoreComponents = ({
     components,
     points,
     weights,
+    applicationRating,
     totalWeight,
     rawTotalWeight: totalWeight,
   };
@@ -1760,6 +1915,19 @@ const sectionalPercentileFloor = (targets) => {
 
 const buildTargetProfileBreakdown = (calculation, diversity, factor) => {
   const items = [];
+  const applicationRatingWeight = number(
+    calculation?.weights?.appRating,
+  );
+  if (applicationRatingWeight > 0) {
+    const rawPoints = number(calculation?.points?.appRating);
+    items.push({
+      key: "appRating",
+      label: "Application rating",
+      points: rawPoints * factor,
+      maxPoints: applicationRatingWeight * factor,
+      rawPoints,
+    });
+  }
   LEVELS.forEach((level) => {
     const weight = number(calculation?.weights?.[level]);
     if (!(weight > 0)) return;
