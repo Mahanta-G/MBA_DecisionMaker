@@ -175,6 +175,10 @@ function PredictionResultsCard({
   const theadRef = useRef(null);
   const [theadHeight, setTheadHeight] = useState(0);
   const [pinCollegeColumn, setPinCollegeColumn] = useState(false);
+  const [breakdownView, setBreakdownView] = useState({
+    id: null,
+    screen: "call",
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -190,6 +194,21 @@ function PredictionResultsCard({
       observer.disconnect();
     };
   }, [open, rows.length, activeColumnKeys.length]);
+
+  const expandedRowOpen =
+    !isTarget &&
+    Boolean(user) &&
+    Boolean(expandedId) &&
+    rows.some(
+      (item) => String(item.institute?.institute_id) === String(expandedId),
+    );
+  const breakdownScreen =
+    expandedId !== null && String(breakdownView.id) === String(expandedId)
+      ? breakdownView.screen
+      : "call";
+  const changeBreakdownScreen = (screen) => {
+    setBreakdownView({ id: expandedId, screen });
+  };
 
   return (
     <Card className="overflow-hidden">
@@ -248,13 +267,14 @@ function PredictionResultsCard({
               <TableScrollHint show={overflowing}>
                 Swipe or scroll left or right to see all colleges and scores
               </TableScrollHint>
-              <div
-                ref={scrollRef}
-                className="max-h-[76vh] overflow-auto thin-scrollbar"
-                role="region"
-                aria-label={`${title} table`}
-                tabIndex={0}
-              >
+              <div className="relative">
+                <div
+                  ref={scrollRef}
+                  className="max-h-[76vh] overflow-auto thin-scrollbar"
+                  role="region"
+                  aria-label={`${title} table`}
+                  tabIndex={0}
+                >
                 <table className="w-full min-w-[1200px] text-left text-sm">
                   <thead
                     ref={theadRef}
@@ -393,7 +413,10 @@ function PredictionResultsCard({
                                 {isTarget ? (
                                   <TargetScoreBreakdown result={item} />
                                 ) : (
-                                  <ScoreBreakdown result={item} />
+                                  <ScoreBreakdown
+                                    result={item}
+                                    activeScreen={breakdownScreen}
+                                  />
                                 )}
                               </div>
                             </td>
@@ -403,6 +426,63 @@ function PredictionResultsCard({
                     );
                   })}
                 </table>
+                </div>
+                {expandedRowOpen && (
+                  <div className="pointer-events-none absolute inset-x-0 bottom-4 z-40 flex justify-center px-3">
+                    <div className="pointer-events-auto flex shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-white/95 p-1.5 shadow-[0_18px_45px_-18px_rgba(15,23,42,0.55)] backdrop-blur">
+                      <span className="hidden pl-2 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 lg:inline">
+                        Breakdown
+                      </span>
+                      <div
+                        role="tablist"
+                        aria-label="Breakdown view"
+                        className="inline-flex shrink-0 rounded-full bg-slate-100 p-1"
+                      >
+                        <button
+                          type="button"
+                          role="tab"
+                          id="breakdown-call-tab"
+                          aria-selected={breakdownScreen === "call"}
+                          aria-controls="breakdown-call-panel"
+                          onClick={() => changeBreakdownScreen("call")}
+                          className={`whitespace-nowrap rounded-full px-3.5 py-2 text-[11px] font-bold transition ${
+                            breakdownScreen === "call"
+                              ? "bg-indigo-600 text-white shadow-sm"
+                              : "text-slate-600 hover:bg-white hover:text-slate-900"
+                          }`}
+                        >
+                          Call chance
+                        </button>
+                        <button
+                          type="button"
+                          role="tab"
+                          id="breakdown-conversion-tab"
+                          aria-selected={breakdownScreen === "conversion"}
+                          aria-controls="breakdown-conversion-panel"
+                          onClick={() => changeBreakdownScreen("conversion")}
+                          className={`whitespace-nowrap rounded-full px-3.5 py-2 text-[11px] font-bold transition ${
+                            breakdownScreen === "conversion"
+                              ? "bg-indigo-600 text-white shadow-sm"
+                              : "text-slate-600 hover:bg-white hover:text-slate-900"
+                          }`}
+                        >
+                          Conversion chance
+                        </button>
+                      </div>
+                      <div className="mr-1 hidden md:block">
+                        <StatusPill
+                          tone={
+                            breakdownScreen === "call" ? "indigo" : "emerald"
+                          }
+                        >
+                          {breakdownScreen === "call"
+                            ? "Getting the call"
+                            : "After the call"}
+                        </StatusPill>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
               {footerNote && (
                 <div className="border-t border-slate-100 bg-slate-50/60 px-5 py-3 text-[11px] leading-5 text-slate-500">

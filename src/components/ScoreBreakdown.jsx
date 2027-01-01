@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   ChanceBadge,
   DifficultyBadge,
@@ -245,8 +244,7 @@ function BreakdownList({ title, subtitle, items, totalWeight, accent = "indigo" 
   );
 }
 
-export default function ScoreBreakdown({ result }) {
-  const [activeScreen, setActiveScreen] = useState("call");
+export default function ScoreBreakdown({ result, activeScreen = "call" }) {
   if (!result) return null;
 
   const piItems = Array.isArray(result.piBreakdown) ? result.piBreakdown : [];
@@ -313,49 +311,7 @@ export default function ScoreBreakdown({ result }) {
     toFiniteNumber(result.targetPiCutoff);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="tablist"
-          aria-label="Breakdown view"
-          className="inline-flex rounded-xl border border-slate-200 bg-white p-1"
-        >
-          <button
-            type="button"
-            role="tab"
-            id="breakdown-call-tab"
-            aria-selected={activeScreen === "call"}
-            aria-controls="breakdown-call-panel"
-            onClick={() => setActiveScreen("call")}
-            className={`rounded-lg px-3.5 py-2 text-[11px] font-bold transition ${
-              activeScreen === "call"
-                ? "bg-indigo-600 text-white shadow-sm"
-                : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-            }`}
-          >
-            Call chance
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id="breakdown-conversion-tab"
-            aria-selected={activeScreen === "conversion"}
-            aria-controls="breakdown-conversion-panel"
-            onClick={() => setActiveScreen("conversion")}
-            className={`rounded-lg px-3.5 py-2 text-[11px] font-bold transition ${
-              activeScreen === "conversion"
-                ? "bg-indigo-600 text-white shadow-sm"
-                : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-            }`}
-          >
-            Conversion chance
-          </button>
-        </div>
-        <StatusPill tone={activeScreen === "call" ? "indigo" : "emerald"}>
-          {activeScreen === "call" ? "Getting the call" : "After the call"}
-        </StatusPill>
-      </div>
-
+    <div className="space-y-5 pb-16">
       <MethodologyNotice compact variant="cutoff" />
 
       {result.pwdCutoffNote && (
