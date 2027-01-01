@@ -78,12 +78,12 @@ export const COMPARISON_METRICS = {
     reason: "This is a single score, not a multi-year trend.",
   },
   pi_cutoff: {
-    label: "CAT call cutoff",
+    label: "Predicted CAT call cutoff",
     shortLabel: "Call cutoff",
     kind: "single",
     format: formatNumber,
     supportsLine: false,
-    reason: "This is one cutoff value, not a multi-year trend.",
+    reason: "This is the predicted next-year call cutoff, not a multi-year trend.",
   },
   pre_gdpi_cs: {
     label: "Score before GD/PI",

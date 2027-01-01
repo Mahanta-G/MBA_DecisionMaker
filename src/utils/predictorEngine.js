@@ -1192,14 +1192,14 @@ const averageOf = (values) =>
     : null;
 
 /**
- * Forward-looking cutoff used only in target mode. Actual-mode predictions keep
- * using the latest published cutoff. The projection stays close to the latest
- * observed cutoff:
+ * Forward-looking cutoff used to compare current scores against the next-year
+ * cutoff in actual mode and to invert the call target in target mode. The
+ * projection stays close to the latest observed cutoff:
  * - rising latest year: add a small capped YoY step (0.5 for percentiles,
  *   up to 2 composite points), so 90 -> 95 becomes 95.5 rather than 100;
  * - falling latest year: move most of the way back toward the higher previous
  *   cutoff (capped at that previous cutoff, and at +2 for composite scores);
- * - flat latest year: use the latest cutoff directly.
+ * - flat latest year: keep the latest cutoff for the next year.
  */
 const projectTargetCutoff = (history, options = {}) => {
   const rows = (Array.isArray(history) ? history : [])
@@ -1466,6 +1466,18 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
   const piCutoffProjection = projectTargetCutoff(piCutoffProjectionHistory, {
     cutoffType: piCutoffType,
   });
+  const latestPiCutoff = piCutoffNormalized;
+  const latestPiCutoffYear =
+    piCutoffProjection.latestYear ??
+    (isPresent(piCutoff?.year) ? number(piCutoff.year) : null);
+  const predictedPiCutoff = piCutoffProjection.value ?? piCutoffNormalized;
+  const predictedPiCutoffYear =
+    latestPiCutoffYear === null
+      ? piCutoffProjection.projectedYear ?? null
+      : Math.max(
+          number(piCutoffProjection.projectedYear, latestPiCutoffYear),
+          latestPiCutoffYear + 1,
+        );
 
   const diversityRows = rows(
     instituteBundle,
@@ -1533,8 +1545,8 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
       ? resolvedCatPercentile(profile)
       : calculatedPiScore;
   const meetsPiCutoff =
-    piCutoffNormalized === null ||
-    (piScoreForCutoff !== null && piScoreForCutoff >= piCutoffNormalized);
+    predictedPiCutoff === null ||
+    (piScoreForCutoff !== null && piScoreForCutoff >= predictedPiCutoff);
   const eligibleForCall = clearedSectionals && meetsPiCutoff;
   const isEligible = eligibleForCall;
 
@@ -1667,9 +1679,9 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
       ? resolvedCatPercentile(profile) ?? 0
       : calculatedPiScore;
   let chancePercentage = 50;
-  if (piCutoffNormalized !== null) {
+  if (predictedPiCutoff !== null) {
     chancePercentage = clamp(
-      Math.round(50 + (predictionScore - piCutoffNormalized) * 5),
+      Math.round(50 + (predictionScore - predictedPiCutoff) * 5),
       0,
       100,
     );
@@ -1715,7 +1727,7 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
                   : "Very hard";
 
   const unmetReasons = [...unmetCriteria];
-  if (!meetsPiCutoff && piCutoffNormalized !== null) {
+  if (!meetsPiCutoff && predictedPiCutoff !== null) {
     const safeCallScore = Number.isFinite(Number(piScoreForCutoff))
       ? Number(piScoreForCutoff).toFixed(2)
       : "N/A";
@@ -1723,8 +1735,8 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
       piCutoffType === "percentile"
         ? `CAT overall percentile ${
             piScoreForCutoff === null ? "not provided" : piScoreForCutoff
-          } is below the call cutoff ${piCutoffNormalized}`
-        : `PI call score ${safeCallScore} is below the call cutoff ${piCutoffNormalized.toFixed(2)}`,
+          } is below the predicted call cutoff ${predictedPiCutoff}`
+        : `PI call score ${safeCallScore} is below the predicted call cutoff ${predictedPiCutoff.toFixed(2)}`,
     );
   }
 
@@ -1783,13 +1795,15 @@ function evaluateInstitute(profile = {}, instituteBundle = {}) {
     calculatedPiScore,
     calculatedCsScore,
     csScoreAtFullGdpi: csAtFullGdpi,
-    targetPiCutoff: piCutoffNormalized,
+    targetPiCutoff: predictedPiCutoff,
+    latestPiCutoff,
     rawPiCutoff,
     targetPiCutoffType: piCutoffType,
-    piCutoffYear: isPresent(piCutoff?.year) ? number(piCutoff.year) : null,
+    piCutoffYear: predictedPiCutoffYear,
+    latestPiCutoffYear,
     piCutoffHistory,
-    projectedPiCutoff: piCutoffProjection.value ?? piCutoffNormalized,
-    piCutoffProjectedYear: piCutoffProjection.projectedYear,
+    projectedPiCutoff: predictedPiCutoff,
+    piCutoffProjectedYear: predictedPiCutoffYear,
     piCutoffProjectionMethod: piCutoffProjection.method,
     piCutoffHasProjection: piCutoffProjection.method !== "Latest Cutoff",
     piScoreForCutoff,
@@ -1983,8 +1997,8 @@ const buildTargetProfileBreakdown = (calculation, diversity, factor) => {
 
 /**
  * Invert the Pre-PI call cutoff for aspirants who have not taken CAT yet.
- * The actual-mode evaluator continues to use the latest published cutoff; this
- * forward-looking mode may use a YoY-projected call threshold.
+ * Both modes use the same projected cutoff; this mode works back to the CAT
+ * score needed for that threshold.
  */
 function evaluateInstituteTarget(profile = {}, instituteBundle = {}) {
   profile = profile ?? {};

@@ -938,22 +938,31 @@ export default function CollegePrediction() {
     piCall: {
       label: "Current score vs PI cutoff",
       sortKey: "piCall",
-      render: (item) => (
-        <>
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            {currentScoreLabel(item)}
-          </p>
-          <p className="font-bold text-slate-800">
-            {formatNumber(piCallScore(item), 1)}
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500">
-            Cutoff {formatNumber(item.targetPiCutoff, 1)}
-          </p>
-          <p className="mt-0.5 text-[10px] uppercase tracking-wider text-slate-400">
-            {displayText(item.targetPiCutoffType, "N/A")}
-          </p>
-        </>
-      ),
+      render: (item) => {
+        const predictedCutoff =
+          toFiniteNumber(item.projectedPiCutoff) ??
+          toFiniteNumber(item.targetPiCutoff);
+        const predictedYear =
+          toFiniteNumber(item.piCutoffProjectedYear) ??
+          toFiniteNumber(item.piCutoffYear);
+        return (
+          <>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              {currentScoreLabel(item)}
+            </p>
+            <p className="font-bold text-slate-800">
+              {formatNumber(piCallScore(item), 1)}
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              Predicted cutoff {formatNumber(predictedCutoff, 1)}
+            </p>
+            <p className="mt-0.5 text-[10px] uppercase tracking-wider text-slate-400">
+              {displayText(item.targetPiCutoffType, "N/A")}
+              {predictedYear ? ` · ${predictedYear}` : ""}
+            </p>
+          </>
+        );
+      },
     },
     gdpi: {
       label: "GD/PI score needed",
@@ -1112,18 +1121,19 @@ export default function CollegePrediction() {
 
   const tableFooterNote = isTarget ? (
     <>
-      This works backwards from each college&apos;s call cutoff using your profile
-      details. It assumes similar performance across all sections; minimum
+      This works backwards from each college&apos;s predicted call cutoff using your
+      profile details. It assumes similar performance across all sections; minimum
       sectional and academic requirements still apply separately. The actual-score
-      view uses the latest published cutoff. If the predictor says you are short by
-      some points or a college looks out of reach, do not take it as a no directly.
-      It is a predictor, not a final decision. Take it as how much tougher it may be
-      and how much more hard work it could take.
+      view compares your score with the predicted next-year cutoff. If the predictor
+      says you are short by some points or a college looks out of reach, do not take
+      it as a no directly. It is a predictor, not a final decision. Take it as how
+      much tougher it may be and how much more hard work it could take.
     </>
   ) : (
     <>
       Some cutoff values on a 0–1 scale are converted to a 0–100 scale for
-      comparison. Fees are in INR and placement uses the latest average stipend on
+      comparison. Call cutoffs use the predicted next-year value from recent cutoff
+      trends. Fees are in INR and placement uses the latest average stipend on
       record. Waitlist context is available inside each detailed breakdown. If a
       college looks out of reach or your profile is short by some points, do not take
       it as a no directly. It is a predictor, not a final decision. Take it as how

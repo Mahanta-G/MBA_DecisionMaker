@@ -333,16 +333,20 @@ export default function ScoreBreakdown({ result, activeScreen = "call" }) {
       toFiniteNumber(row?.year) !== null &&
       toFiniteNumber(row?.value) !== null,
   );
-  const piCutoffYearNumber = toFiniteNumber(result.piCutoffYear);
+  const latestPiCutoffYearNumber = toFiniteNumber(
+    result.latestPiCutoffYear ?? result.piCutoffYear,
+  );
+  const latestPiCutoffValue = toFiniteNumber(
+    result.latestPiCutoff ?? result.targetPiCutoff,
+  );
   const piChartHistory =
     validPiCutoffHistory.length > 0
       ? validPiCutoffHistory
-      : piCutoffYearNumber !== null &&
-          toFiniteNumber(result.targetPiCutoff) !== null
+      : latestPiCutoffYearNumber !== null && latestPiCutoffValue !== null
         ? [
             {
-              year: piCutoffYearNumber,
-              value: toFiniteNumber(result.targetPiCutoff),
+              year: latestPiCutoffYearNumber,
+              value: latestPiCutoffValue,
               cutoffType: result.targetPiCutoffType ?? null,
             },
           ]
@@ -350,6 +354,9 @@ export default function ScoreBreakdown({ result, activeScreen = "call" }) {
   const piProjectedCutoff =
     toFiniteNumber(result.projectedPiCutoff) ??
     toFiniteNumber(result.targetPiCutoff);
+  const piProjectedCutoffYear = toFiniteNumber(
+    result.piCutoffProjectedYear ?? result.piCutoffYear,
+  );
 
   return (
     <div className="space-y-5 pb-16">
@@ -380,12 +387,12 @@ export default function ScoreBreakdown({ result, activeScreen = "call" }) {
                 {currentScoreLabel(result)}
               </p>
               <p className="text-[11px] text-slate-500">
-                Cutoff {formatNumber(result.targetPiCutoff, 2)}
+                Predicted cutoff {formatNumber(piProjectedCutoff, 2)}
               </p>
               <p className="text-[10px] text-slate-400">
-                {result.piCutoffYear
-                  ? `Latest ${result.piCutoffYear}`
-                  : "Latest available"}
+                {piProjectedCutoffYear
+                  ? `Predicted ${piProjectedCutoffYear}`
+                  : "Predicted cutoff"}
               </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-3">
@@ -451,7 +458,7 @@ export default function ScoreBreakdown({ result, activeScreen = "call" }) {
             historicalLabel="Past cutoff"
             projectionLabel="Projected cutoff"
             cutoffLabel="PI call cutoff"
-            usageNote="The actual-score view uses the latest published call cutoff directly. The dashed point shows a simple trend estimate for the next year."
+            usageNote="Your current score is compared against the predicted next-year cutoff. The dashed point is that trend estimate, while past points are published cutoffs."
           />
 
           <DiversityCard

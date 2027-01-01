@@ -210,13 +210,13 @@ function CollegeResultCard({
         ? "CAT score needed"
         : "Target";
   const cutoffIsPercentile = result.targetPiCutoffType === "percentile";
-  const cutoffLabel = cutoffIsPercentile ? "Cutoff %ile" : "Call cutoff";
+  const cutoffLabel = cutoffIsPercentile ? "Predicted %ile" : "Predicted cutoff";
   const cutoffValue =
     result.targetPiCutoff === null || result.targetPiCutoff === undefined
       ? "N/A"
       : formatNumber(result.targetPiCutoff, 2);
-  const cutoffTitle = `${piCallLabel(result)} cutoff${
-    result.piCutoffYear ? ` · latest ${result.piCutoffYear}` : ""
+  const cutoffTitle = `${piCallLabel(result)} predicted cutoff${
+    result.piCutoffYear ? ` · ${result.piCutoffYear}` : ""
   }`;
   const sectionalRows = result.targetSectionals
     ? (
@@ -867,9 +867,10 @@ export default function Home() {
                   <>
                     Best match ranks college tier 60%, GD/PI score needed 20%, and return
                     on investment 20%. Only colleges where you have a realistic chance of
-                    a call are shown. These are estimates based on the latest available
-                    cutoffs - not an admission guarantee. Avg placement uses the most
-                    recent average stipend on record. If the predictor says a college is
+                    a call are shown. These are estimates based on predicted next-year
+                    cutoffs from recent trends, not an admission guarantee. Avg
+                    placement uses the most recent average stipend on record. If the
+                    predictor says a college is
                     out of reach or you are short by some points, do not take it as a no
                     directly - take it as how much tougher it may be and how much more
                     hard work it could take.
